@@ -1,0 +1,289 @@
+// ══════════════════════════════════════════════════════════════════════
+// Génère app/main.html (+ app/main/) à partir de app/test.html.
+//
+//   cd outils && npm install && node construire-main.js
+//
+// Ce que fait la génération, sans toucher à la logique du jeu :
+//   1. Le CSS part dans app/main/style.css (mis en cache par le navigateur).
+//   2. Le code du jeu part dans app/main/jeu.js.
+//   3. Le CONTENU (POI, cartes, récits, quêtes, traduction anglaise) sort du
+//      code vers app/main/contenu/*.jsonc : du JSON avec commentaires, que
+//      lisent aussi bien le navigateur (chargeur de main.html) que Unity
+//      (Newtonsoft.Json ignore les commentaires). Dans jeu.js, chaque
+//      déclaration devient `const POIS = CONTENU.POIS;`.
+//   4. L'image base64 de la Voûte V2 (≈ 550 Ko) devient un fichier .jpg, et les
+//      icônes de la mappe pointent vers leurs versions allégées (optimiser-icones.js).
+//   5. Sauvegarde isolée : préfixe localStorage `main_v1__`.
+//
+// Tant que test.html reste la version de référence, ne pas éditer main.html
+// ni app/main/ à la main : relancer ce script. Le contrôle final vérifie que
+// chaque donnée extraite relue depuis le .jsonc est identique à l'originale.
+// ══════════════════════════════════════════════════════════════════════
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const util = require('util');
+const acorn = require('acorn');
+
+const APP = path.join(__dirname, '..', 'app');
+const SRC = path.join(APP, 'test.html');
+const OUT = path.join(APP, 'main');
+
+// Contenu extrait, par fichier. Clés = noms des constantes dans le code.
+const CONTENU = {
+    carte:  ['POIS', 'DUST_POINTS', 'ORB_POINTS', 'ECHO_POINTS', 'SCROLL_POINTS', 'LOOT_POINTS',
+             'CARNET_RESOURCE_POINTS', 'INFO_POINTS', 'PANNEAU_POINTS', 'GEO_ZONES', 'TEST_ZONES'],
+    cartes: ['COLLECTIONS', 'COLLECTION_DEFS', 'RARITY_CONFIG', 'OB_TUTORIAL_CARD', 'CARD_FLAVOR_TEXTS', 'V2_CARD_META'],
+    recits: ['CARD_DIALOGUES', 'ECHO_TEXTS', 'INTRO_BD_STEPS', 'JSB_ENTRIES', 'VF_CONTEMPLATIONS', 'VN_MOTS_CLES'],
+    quetes: ['GRAPPE_QUESTS', 'LOCAL_QUESTS', 'PLAYER_RANKS'],
+    en:     ['I18N_EN'],
+};
+const PREFIXE_TEST = 'indextest_v2__';
+const PREFIXE_MAIN = 'main_v1__';
+
+let html = fs.readFileSync(SRC, 'utf8');
+const NL = html.includes('\r\n') ? '\r\n' : '\n';
+const rien = (msg) => { console.error('ÉCHEC : ' + msg); process.exit(1); };
+
+// Icônes allégées (optimiser-icones.js) : ./assets/Icons/X.png[?v=N] → <prefixe>x.webp
+const ICONES = path.join(OUT, 'img', 'icones');
+function remplacerIcones(texte, prefixe) {
+    return texte.replace(/\.\/assets\/Icons\/([^'"?)]+?)\.png(\?v=\d+)?/g, (tout, nom) => {
+        const web = nom.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.webp';
+        return fs.existsSync(path.join(ICONES, web)) ? prefixe + web : tout;
+    });
+}
+
+// ── Scripts en ligne ───────────────────────────────────────────────────
+const scripts = [];
+const reScript = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
+let m;
+while ((m = reScript.exec(html))) scripts.push({ debut: m.index, fin: m.index + m[0].length, code: m[1] });
+const jeuBloc = scripts.reduce((a, b) => (b.code.length > a.code.length ? b : a));
+let code = jeuBloc.code;
+
+// ── 1. Contenu : littéraux JS → JSONC (commentaires conservés) ─────────
+const commentaires = [];
+const ast = acorn.parse(code, { ecmaVersion: 'latest', onComment: (bloc, t, s, e) => commentaires.push({ s, e }) });
+const voulus = new Map();
+Object.entries(CONTENU).forEach(([f, noms]) => noms.forEach(n => voulus.set(n, f)));
+const trouves = [];
+for (const st of ast.body) {
+    if (st.type !== 'VariableDeclaration') continue;
+    for (const d of st.declarations) {
+        if (d.id.type === 'Identifier' && voulus.has(d.id.name)) trouves.push({ nom: d.id.name, fichier: voulus.get(d.id.name), init: d.init });
+    }
+}
+for (const n of voulus.keys()) if (!trouves.some(t => t.nom === n)) rien('déclaration introuvable : ' + n);
+
+// Copie récursive vers des objets « normaux » (le contexte vm a ses propres prototypes).
+const normalise = (v) => Array.isArray(v) ? Array.from(v, normalise)
+    : (v && typeof v === 'object') ? Object.fromEntries(Object.keys(v).map(k => [k, normalise(v[k])])) : v;
+
+// Réécrit le texte source d'un littéral en JSONC : guillemets doubles, clés
+// citées, virgules finales retirées ; espaces et commentaires d'origine gardés.
+// Expressions composées (concaténations…) : remplacées d'abord par leur valeur
+// calculée ; leurs commentaires internes sont replacés juste devant.
+function plierExpressions(noeud) {
+    const remp = [];
+    const simple = (n) => n.type === 'Literal' || (n.type === 'TemplateLiteral' && n.expressions.length === 0)
+        || (n.type === 'UnaryExpression' && n.operator === '-' && n.argument.type === 'Literal');
+    (function visite(n) {
+        if (!n) return;
+        if (n.type === 'ObjectExpression') return n.properties.forEach(p => visite(p.value));
+        if (n.type === 'ArrayExpression') return n.elements.forEach(visite);
+        if (simple(n)) return;
+        const val = vm.runInNewContext('(' + code.slice(n.start, n.end) + ')', Object.create(null));
+        const notes = commentaires.filter(c => c.s >= n.start && c.e <= n.end)
+            .map(c => { const t = code.slice(c.s, c.e); return t.startsWith('//') ? '/*' + t.slice(2) + ' */ ' : t + ' '; }).join('');
+        remp.push({ s: n.start, e: n.end, t: notes + JSON.stringify(val) });
+    })(noeud);
+    let src = code.slice(noeud.start, noeud.end);
+    remp.sort((a, b) => b.s - a.s).forEach(r => { src = src.slice(0, r.s - noeud.start) + r.t + src.slice(r.e - noeud.start); });
+    return src;
+}
+function versJsonc(noeud) {
+    const src = plierExpressions(noeud);
+    const jetons = [...acorn.tokenizer(src, { ecmaVersion: 'latest' })];
+    let out = '', curseur = 0;
+    for (let i = 0; i < jetons.length; i++) {
+        const j = jetons[i], suivant = jetons[i + 1];
+        out += src.slice(curseur, j.start);
+        curseur = j.end;
+        const lab = j.type.label;
+        // Clé calculée ['texte']: … → "texte": …
+        if (lab === '[' && suivant && suivant.type.label === 'string'
+            && jetons[i + 2] && jetons[i + 2].type.label === ']' && jetons[i + 3] && jetons[i + 3].type.label === ':') {
+            out += JSON.stringify(suivant.value);
+            curseur = jetons[i + 2].end;
+            i += 2;
+            continue;
+        }
+        // Même chose avec un gabarit sans expression : [`texte`]: …
+        if (lab === '[' && suivant && suivant.type.label === '`' && jetons[i + 2] && jetons[i + 2].type.label === 'template'
+            && jetons[i + 3] && jetons[i + 3].type.label === '`' && jetons[i + 4] && jetons[i + 4].type.label === ']'
+            && jetons[i + 5] && jetons[i + 5].type.label === ':') {
+            out += JSON.stringify(jetons[i + 2].value);
+            curseur = jetons[i + 4].end;
+            i += 4;
+            continue;
+        }
+        if (lab === ',' && suivant && (suivant.type.label === '}' || suivant.type.label === ']')) continue;
+        if (lab === 'string') { out += JSON.stringify(j.value); continue; }
+        if (lab === 'num') { out += (suivant && suivant.type.label === ':') ? JSON.stringify(String(j.value)) : JSON.stringify(j.value); continue; }   // clé numérique → texte
+        if (lab === '`') continue;
+        if (lab === 'template') { out += JSON.stringify(j.value); continue; }
+        if (lab === 'name') { out += JSON.stringify(j.value); continue; }   // clé non citée
+        if (lab === 'true' || lab === 'false' || lab === 'null') { out += lab; continue; }
+        if (['{', '}', '[', ']', ',', ':', '+/-'].includes(lab)) { out += src.slice(j.start, j.end); continue; }
+        rien('jeton inattendu « ' + src.slice(j.start, j.end) + ' » (' + lab + ')');
+    }
+    return out + src.slice(curseur);
+}
+// Même règle que le chargeur de main.html : on retire les commentaires hors chaînes.
+function sansCommentaires(t) {
+    let o = '', i = 0, chaine = false;
+    while (i < t.length) {
+        const c = t[i];
+        if (chaine) { o += c; if (c === '\\') { o += t[i + 1]; i += 2; continue; } if (c === '"') chaine = false; i++; continue; }
+        if (c === '"') { chaine = true; o += c; i++; continue; }
+        if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; continue; }
+        if (c === '/' && t[i + 1] === '*') { i = t.indexOf('*/', i + 2) + 2; continue; }
+        o += c; i++;
+    }
+    return o;
+}
+
+const fichiers = {};
+for (const t of trouves) {
+    const valeur = normalise(vm.runInNewContext('(' + code.slice(t.init.start, t.init.end) + ')', Object.create(null)));
+    const jsonc = versJsonc(t.init);
+    const relu = JSON.parse(sansCommentaires(jsonc));
+    if (!util.isDeepStrictEqual(relu, valeur)) rien(t.nom + ' : la version JSONC relue diffère de l\'originale');
+    (fichiers[t.fichier] = fichiers[t.fichier] || []).push({ nom: t.nom, jsonc });
+}
+
+// Remplacements dans le code, de la fin vers le début (positions stables).
+trouves.sort((a, b) => b.init.start - a.init.start).forEach(t => {
+    code = code.slice(0, t.init.start) + 'CONTENU.' + t.nom + code.slice(t.init.end);
+});
+
+// ── 2. Image base64 de la Voûte V2 → fichier ───────────────────────────
+const reB64 = /(const V2_LYON_MAP_DATA_URI = )'data:image\/jpeg;base64,([A-Za-z0-9+/=]+)'/;
+const b64 = code.match(reB64);
+if (!b64) rien('V2_LYON_MAP_DATA_URI introuvable');
+fs.mkdirSync(path.join(OUT, 'img'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'img', 'carte-lyon-v2.jpg'), Buffer.from(b64[2], 'base64'));
+code = code.replace(reB64, "$1'./main/img/carte-lyon-v2.jpg'");
+
+// ── Écriture du contenu ────────────────────────────────────────────────
+fs.mkdirSync(path.join(OUT, 'contenu'), { recursive: true });
+const entete = (f) => '// ExpLore — contenu « ' + f + ' », généré depuis app/test.html par outils/construire-main.js.' + NL
+    + '// JSON avec commentaires (JSONC). Clés = noms des constantes du code.' + NL;
+Object.entries(fichiers).forEach(([f, blocs]) => {
+    const corps = blocs.map(b => '    ' + JSON.stringify(b.nom) + ': ' + remplacerIcones(b.jsonc, './main/img/icones/')).join(',' + NL + NL);
+    fs.writeFileSync(path.join(OUT, 'contenu', f + '.jsonc'), entete(f) + '{' + NL + corps + NL + '}' + NL);
+});
+const listeFichiers = Object.keys(CONTENU).map(f => './main/contenu/' + f + '.jsonc');
+
+// ── Code du jeu ────────────────────────────────────────────────────────
+fs.writeFileSync(path.join(OUT, 'jeu.js'),
+    '// ExpLore — code du jeu, généré depuis app/test.html par outils/construire-main.js.' + NL
+    + '// Le contenu (window.CONTENU) est chargé avant ce fichier par main.html.' + NL + remplacerIcones(code, './main/img/icones/'));
+
+// ── 3. CSS → fichier ───────────────────────────────────────────────────
+const reStyle = /<style[^>]*>([\s\S]*?)<\/style>/;
+const css = html.match(reStyle);
+if (!css) rien('bloc <style> introuvable');
+fs.writeFileSync(path.join(OUT, 'style.css'), remplacerIcones(css[1], './img/icones/').replace(/url\((['"]?)\.\/assets\//g, 'url($1../assets/'));
+
+// ── main.html ──────────────────────────────────────────────────────────
+const chargeur = `<script>
+        // ── Démarrage de main.html ──────────────────────────────────────
+        // 1. Charge le contenu (main/contenu/*.jsonc) en parallèle.
+        // 2. Puis exécute le code du jeu (main/jeu.js, déjà préchargé).
+        // Le jeu attend des événements 'load' / 'DOMContentLoaded' qui ont
+        // pu passer pendant le chargement : leurs écouteurs posés après coup
+        // sont exécutés aussitôt, dans l'ordre.
+        (function () {
+            const FICHIERS = ${JSON.stringify(listeFichiers)};
+            function rattraper(cible, type, passe) {
+                const ajouter = cible.addEventListener;
+                cible.addEventListener = function (t, fn, opts) {
+                    if (t === type && passe()) {
+                        setTimeout(() => { typeof fn === 'function' ? fn.call(cible, new Event(t)) : fn.handleEvent(new Event(t)); }, 0);
+                        return;
+                    }
+                    return ajouter.call(this, t, fn, opts);
+                };
+            }
+            rattraper(window, 'load', () => document.readyState === 'complete');
+            rattraper(document, 'DOMContentLoaded', () => document.readyState !== 'loading');
+            // JSONC → JSON : retire les commentaires hors chaînes.
+            function sansCommentaires(t) {
+                let o = '', i = 0, chaine = false;
+                while (i < t.length) {
+                    const c = t[i];
+                    if (chaine) { o += c; if (c === '\\\\') { o += t[i + 1]; i += 2; continue; } if (c === '"') chaine = false; i++; continue; }
+                    if (c === '"') { chaine = true; o += c; i++; continue; }
+                    if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\\n') i++; continue; }
+                    if (c === '/' && t[i + 1] === '*') { i = t.indexOf('*/', i + 2) + 2; continue; }
+                    o += c; i++;
+                }
+                return o;
+            }
+            Promise.all(FICHIERS.map(f => fetch(f).then(r => {
+                if (!r.ok) throw new Error(f + ' : ' + r.status);
+                return r.text();
+            }).then(t => JSON.parse(sansCommentaires(t)))))
+                .then(parts => {
+                    window.CONTENU = Object.assign({}, ...parts);
+                    const s = document.createElement('script');
+                    s.src = './main/jeu.js';
+                    s.onerror = () => echec(new Error('jeu.js'));
+                    document.body.appendChild(s);
+                })
+                .catch(echec);
+            function echec(e) {
+                console.error('[main] démarrage impossible', e);
+                const b = document.createElement('button');
+                b.textContent = '↻';
+                b.setAttribute('aria-label', 'Recharger');
+                b.style.cssText = 'position:fixed;inset:auto 0 calc(24px + env(safe-area-inset-bottom)) 0;margin:auto;width:64px;height:64px;'
+                    + 'border-radius:50%;border:1px solid rgba(201,164,92,.6);background:#1a0f2e;color:#f3e9d2;font-size:28px;z-index:100001;';
+                b.onclick = () => location.reload();
+                document.body.appendChild(b);
+            }
+        })();
+    </script>`;
+
+// Remplacements dans le HTML, de la fin vers le début.
+const remplacements = [];
+remplacements.push({ debut: jeuBloc.debut, fin: jeuBloc.fin, texte: chargeur });
+const blocPrefixe = scripts.find(s => s.code.includes("'" + PREFIXE_TEST + "'"));
+if (!blocPrefixe) rien('préfixe de sauvegarde introuvable');
+remplacements.push({ debut: blocPrefixe.debut, fin: blocPrefixe.fin,
+    texte: html.slice(blocPrefixe.debut, blocPrefixe.fin)
+        .replace("'" + PREFIXE_TEST + "'", "'" + PREFIXE_MAIN + "'")
+        .replace(/\/\/ indextest\.html[^\n]*\n(\s*\/\/[^\n]*\n)*/, '// main.html : sauvegarde isolée de test.html et index.html (même origine).' + NL + '        ') });
+const st = html.match(reStyle);
+const prechargements = ['<link rel="stylesheet" href="./main/style.css">',
+    '<link rel="preload" href="./main/jeu.js" as="script">',
+    ...listeFichiers.map(f => '<link rel="preload" href="' + f + '" as="fetch" crossorigin>')].join(NL + '    ');
+remplacements.push({ debut: st.index, fin: st.index + st[0].length, texte: prechargements });
+remplacements.sort((a, b) => b.debut - a.debut).forEach(r => { html = html.slice(0, r.debut) + r.texte + html.slice(r.fin); });
+html = html.replace('./manifest-test.json', './manifest-main.json');
+fs.writeFileSync(path.join(APP, 'main.html'), remplacerIcones(html, './main/img/icones/'));
+
+// Manifeste PWA propre à main.html (sinon l'icône installée ouvrirait test.html).
+const man = JSON.parse(fs.readFileSync(path.join(APP, 'manifest-test.json'), 'utf8'));
+Object.assign(man, { id: './main.html', start_url: './main.html', name: 'ExpLore', short_name: 'ExpLore',
+    description: 'Explorateurs de la Mémoire' });
+fs.writeFileSync(path.join(APP, 'manifest-main.json'), JSON.stringify(man, null, 2) + '\n');
+
+const ko = (p) => (fs.statSync(p).size / 1024).toFixed(0) + ' Ko';
+console.log('main.html          ', ko(path.join(APP, 'main.html')));
+console.log('main/jeu.js        ', ko(path.join(OUT, 'jeu.js')));
+console.log('main/style.css     ', ko(path.join(OUT, 'style.css')));
+Object.keys(fichiers).forEach(f => console.log(('main/contenu/' + f + '.jsonc').padEnd(20), ko(path.join(OUT, 'contenu', f + '.jsonc'))));
+console.log('Contenu extrait et vérifié :', trouves.length, 'blocs');

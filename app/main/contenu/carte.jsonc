@@ -1,0 +1,1115 @@
+// ExpLore — contenu « carte », généré depuis app/test.html par outils/construire-main.js.
+// JSON avec commentaires (JSONC). Clés = noms des constantes du code.
+{
+    "POIS": [
+            // localCardId = carte ancrée dans Lyon
+            // thematicPool = cartes universelles liées au THÈME du lieu (pas à Lyon)
+
+            // ── Parcours "Lyon, ville du livre" ──
+            // gated: 'ville_du_livre' → cachés tant que le rendez-vous Bellecour n'est
+            // pas validé. Coordonnées à ajuster librement (David teste au joystick).
+            // Désactivés pendant le test 1 (disabled: true), réactivés pour le test 2
+            // (Bellecour). Le flag reste disponible pour un prochain report.
+            // Place Bellecour : première carte de la grappe, au centre de la place
+            // (statue équestre). Apparaît avec le parcours, à la validation du RDV.
+            { "id": "vdl_bellecour",   "name": "Place Bellecour",           "lat": 45.7578, "lng": 4.832,
+              "localCardId": "card6", "thematicPool": [], "gated": "ville_du_livre" },
+            // Office du Tourisme (pavillon est de Bellecour) : hors parcours, visible
+            // dès la collecte des clefs de la ville, pendant le tutoriel (cf. _obPoiOuvert).
+            { "id": "office_tourisme",  "name": "Office du Tourisme",        "lat": 45.75694, "lng": 4.83271,
+              "localCardId": "card_office_tourisme", "thematicPool": [] },
+            { "id": "bellecordiere",   "name": "Rue Bellecordière",         "lat": 45.7664, "lng": 4.8344,
+              "localCardId": "card_louise_labe", "thematicPool": [], "gated": "ville_du_livre" },
+            { "id": "gryphe",          "name": "Rue Mercière (Gryphe)",     "lat": 45.7616, "lng": 4.833,
+              "localCardId": "card_gryphe", "thematicPool": [], "gated": "ville_du_livre", "radius": 65 },
+            { "id": "dolet",           "name": "Rue Mercière (Dolet)",      "lat": 45.764, "lng": 4.8325,
+              "localCardId": "card_dolet", "thematicPool": [], "gated": "ville_du_livre", "radius": 65 },
+            // Presse de Gutenberg, 13 rue de la Poulaillerie (fiche « La presse », David 04/11).
+            // Identifiant historique gardé (sauvegardes) : ce n'est PAS la presse de la Doloire.
+            { "id": "presse_doloire",  "name": "Rue de la Poulaillerie (presse de Gutenberg)", "lat": 45.76424, "lng": 4.83468,
+              "localCardId": "card_presse_gutenberg", "thematicPool": [], "gated": "ville_du_livre", "radius": 65 },
+            { "id": "palais_st_jean",  "name": "Palais Saint-Jean",         "lat": 45.7599, "lng": 4.828,
+              "localCardId": "card_palais_st_jean", "thematicPool": [], "gated": "ville_du_livre", "radius": 65 },
+
+            { "id": "fourviere",        "name": "Basilique de Fourvière",    "lat": 45.7624, "lng": 4.8227,
+            "localCardId": "card11",
+            "thematicPool": ["tc_masque","tc_commedia","tc_cabinet","tc_bibliotheque","tc_saone"] },
+
+            // Statue de Saint-Exupéry, à l'ouest de la place : déplacé du centre pour
+            // laisser la place à la carte Place Bellecour (vdl_bellecour). À ajuster.
+            { "id": "bellecour",        "name": "Place Bellecour (Saint-Exupéry)", "lat": 45.7572, "lng": 4.8302,
+            "localCardId": "card1",
+            "thematicPool": ["tc_moliere","tc_masque","tc_commedia","tc_imprimerie","tc_celestins"] },
+
+            { "id": "vieux_lyon",       "name": "Vieux-Lyon",                "lat": 45.764, "lng": 4.827,
+            "localCardId": "card4", "radius": 65,    // Vieux-Lyon : dérive GPS
+            "thematicPool": ["tc_masque","tc_commedia","tc_gutenberg","tc_imprimerie","tc_saone","tc_ver_a_soie"] },
+
+            { "id": "parc_tete_or",     "name": "Parc de la Tête d'Or",    "lat": 45.7775, "lng": 4.85448,
+            "localCardId": "card16",
+            "thematicPool": ["tc_darwin","tc_linne","tc_herbier","tc_cabinet"] },
+
+            { "id": "confluence",       "name": "Musée des Confluences",     "lat": 45.7326, "lng": 4.8181,
+            "localCardId": "card21",
+            "thematicPool": ["tc_microscope","tc_darwin","tc_cabinet","tc_bibliotheque","tc_rhone","tc_saone"] },
+
+            { "id": "terreaux",         "name": "Place des Terreaux",        "lat": 45.7695, "lng": 4.8318,
+            "localCardId": "card9",
+            "thematicPool": ["tc_moliere","tc_masque","tc_commedia","tc_imprimerie","tc_celestins"] },
+
+            { "id": "opera",            "name": "Opéra de Lyon",             "lat": 45.7662, "lng": 4.8382,
+            "localCardId": "card7",
+            "thematicPool": ["tc_moliere","tc_masque","tc_commedia","tc_imprimerie"] },
+
+            { "id": "hotel_ville",      "name": "Hôtel de Ville",            "lat": 45.769, "lng": 4.8368,
+            "localCardId": "card8",
+            "thematicPool": ["tc_academie","tc_bibliotheque","tc_cabinet","tc_gutenberg","tc_jacquard"] },
+
+            { "id": "theatre_romain",   "name": "Théâtre Romain",            "lat": 45.7605, "lng": 4.8205,
+            "localCardId": "card12",
+            "thematicPool": ["tc_masque","tc_commedia","tc_moliere","tc_cabinet"] },
+
+            { "id": "saint_jean",       "name": "Cathédrale Saint-Jean",     "lat": 45.7606, "lng": 4.8268,
+            "localCardId": "card13", "radius": 65,   // Vieux-Lyon : dérive GPS
+            "thematicPool": ["tc_microscope","tc_academie","tc_bibliotheque","tc_cabinet"] },
+
+            { "id": "institut_lumiere", "name": "Institut Lumière",          "lat": 45.7432, "lng": 4.8687,
+            "localCardId": "card2",
+            "thematicPool": ["tc_microscope","tc_marie_curie","tc_imprimerie","tc_gutenberg"] },
+
+            { "id": "halles_bocuse",    "name": "Halles Paul Bocuse",        "lat": 45.7638, "lng": 4.8542,
+            "localCardId": "card3",
+            "thematicPool": ["tc_cabinet","tc_imprimerie","tc_ibn_battuta","tc_gutenberg"] },
+
+            { "id": "croix_rousse",     "name": "Plateau de la Croix-Rousse","lat": 45.7726, "lng": 4.8274,
+            "localCardId": "card24",
+            "thematicPool": ["tc_imprimerie","tc_gutenberg","tc_masque","tc_commedia","tc_ver_a_soie","tc_jacquard"] },
+
+            // A9 (David, 19/10) : le musée donne sa propre carte. La Fontaine Bartholdi
+            // (card10) est rattachée à la place des Terreaux, où elle se trouve.
+            // Désactivé pour le test (David, 19/10) : la carte du musée n'a pas encore
+            // de contenu propre (carnet générique de _default).
+            { "id": "beaux_arts",       "name": "Musée des Beaux-Arts",      "lat": 45.7652, "lng": 4.8325, "disabled": true,
+            "localCardId": "card19",
+            "thematicPool": ["tc_masque","tc_moliere","tc_cabinet","tc_bibliotheque"] },
+
+            { "id": "guillotiere",      "name": "Pont de la Guillotière",    "lat": 45.75192, "lng": 4.83643,
+            "localCardId": "card5",
+            "thematicPool": ["tc_ibn_battuta","tc_gutenberg","tc_imprimerie","tc_bibliotheque","tc_rhone"] },
+
+            { "id": "part_dieu",        "name": "Tour Part-Dieu",            "lat": 45.7607, "lng": 4.8597,
+            "localCardId": "card22",
+            "thematicPool": ["tc_microscope","tc_marie_curie","tc_academie","tc_imprimerie"] },
+
+            { "id": "jardins_curiosites","name": "Jardin des Curiosités",    "lat": 45.7583, "lng": 4.8193,
+            "localCardId": "card17",
+            "thematicPool": ["tc_darwin","tc_linne","tc_herbier","tc_microscope"] },
+
+            { "id": "saint_nizier",     "name": "Église Saint-Nizier",       "lat": 45.7649, "lng": 4.8337,
+            "localCardId": "card20",
+            "thematicPool": ["tc_masque","tc_commedia","tc_bibliotheque","tc_gutenberg"] },
+
+            // ── Nouveaux POI cartes-lieu (test 1, §2.1) ──
+            // localCardId → stubs à contenu éditorial. thematicPool : assignation
+            // provisoire (le doc listait des collections, pas des cartes précises) ;
+            // seul brotteaux→tc_rhone est explicite dans le doc. À affiner.
+            { "id": "ainay",        "name": "Saint-Martin d'Ainay",      "lat": 45.753, "lng": 4.8302,
+            "localCardId": "local_ainay",
+            "thematicPool": ["tc_saone"] },
+
+            { "id": "brotteaux",    "name": "Gare des Brotteaux",         "lat": 45.767, "lng": 4.855,
+            "localCardId": "local_brotteaux",
+            "thematicPool": ["tc_rhone"] },
+
+            { "id": "jean_mace",    "name": "Jean Macé",                  "lat": 45.745, "lng": 4.844,
+            "localCardId": "local_jean_mace",
+            "thematicPool": ["tc_jacquard"] },
+
+            { "id": "tony_garnier", "name": "Halle Tony Garnier",         "lat": 45.737, "lng": 4.824,
+            "localCardId": "local_tony_garnier",
+            "thematicPool": [] }
+        ],
+
+    "DUST_POINTS": [
+            { "id": "dust1", "lat": 45.735, "lng": 4.815 },
+            { "id": "dust2", "lat": 45.735, "lng": 4.81783 },
+            { "id": "dust3", "lat": 45.73535, "lng": 4.81977 },
+            { "id": "dust4", "lat": 45.735, "lng": 4.8235 },
+            { "id": "dust5", "lat": 45.735, "lng": 4.82633 },
+            { "id": "dust6", "lat": 45.735, "lng": 4.82916 },
+            { "id": "dust7", "lat": 45.735, "lng": 4.832 },
+            { "id": "dust8", "lat": 45.735, "lng": 4.83483 },
+            { "id": "dust9", "lat": 45.735, "lng": 4.83766 },
+            { "id": "dust10", "lat": 45.735, "lng": 4.84049 },
+            { "id": "dust11", "lat": 45.735, "lng": 4.84333 },
+            { "id": "dust12", "lat": 45.735, "lng": 4.84616 },
+            { "id": "dust13", "lat": 45.735, "lng": 4.84899 },
+            { "id": "dust14", "lat": 45.735, "lng": 4.85183 },
+            { "id": "dust15", "lat": 45.735, "lng": 4.85466 },
+            { "id": "dust16", "lat": 45.735, "lng": 4.85749 },
+            { "id": "dust17", "lat": 45.735, "lng": 4.86032 },
+            { "id": "dust18", "lat": 45.735, "lng": 4.86316 },
+            { "id": "dust19", "lat": 45.735, "lng": 4.86599 },
+            { "id": "dust20", "lat": 45.735, "lng": 4.86882 },
+            { "id": "dust21", "lat": 45.73671, "lng": 4.81642 },
+            { "id": "dust22", "lat": 45.73671, "lng": 4.81925 },
+            { "id": "dust23", "lat": 45.73738, "lng": 4.82123 },
+            { "id": "dust24", "lat": 45.73671, "lng": 4.82491 },
+            { "id": "dust25", "lat": 45.73671, "lng": 4.82775 },
+            { "id": "dust26", "lat": 45.73671, "lng": 4.83058 },
+            { "id": "dust27", "lat": 45.73671, "lng": 4.83341 },
+            { "id": "dust28", "lat": 45.73671, "lng": 4.83625 },
+            { "id": "dust29", "lat": 45.73671, "lng": 4.83908 },
+            { "id": "dust30", "lat": 45.73671, "lng": 4.84191 },
+            { "id": "dust31", "lat": 45.73671, "lng": 4.84474 },
+            { "id": "dust32", "lat": 45.73671, "lng": 4.84758 },
+            { "id": "dust33", "lat": 45.73671, "lng": 4.85041 },
+            { "id": "dust34", "lat": 45.73671, "lng": 4.85324 },
+            { "id": "dust35", "lat": 45.73671, "lng": 4.85607 },
+            { "id": "dust36", "lat": 45.73671, "lng": 4.85891 },
+            { "id": "dust37", "lat": 45.73671, "lng": 4.86174 },
+            { "id": "dust38", "lat": 45.73671, "lng": 4.86457 },
+            { "id": "dust39", "lat": 45.73671, "lng": 4.86741 },
+            { "id": "dust40", "lat": 45.73842, "lng": 4.815 },
+            { "id": "dust41", "lat": 45.73842, "lng": 4.81783 },
+            { "id": "dust42", "lat": 45.73842, "lng": 4.82067 },
+            { "id": "dust43", "lat": 45.73784, "lng": 4.82449 },
+            { "id": "dust44", "lat": 45.73842, "lng": 4.82633 },
+            { "id": "dust45", "lat": 45.73842, "lng": 4.82916 },
+            { "id": "dust46", "lat": 45.73842, "lng": 4.832 },
+            { "id": "dust47", "lat": 45.73842, "lng": 4.83483 },
+            { "id": "dust48", "lat": 45.73842, "lng": 4.83766 },
+            { "id": "dust49", "lat": 45.73842, "lng": 4.84049 },
+            { "id": "dust50", "lat": 45.73842, "lng": 4.84333 },
+            { "id": "dust51", "lat": 45.73842, "lng": 4.84616 },
+            { "id": "dust52", "lat": 45.73842, "lng": 4.84899 },
+            { "id": "dust53", "lat": 45.73842, "lng": 4.85183 },
+            { "id": "dust54", "lat": 45.73842, "lng": 4.85466 },
+            { "id": "dust55", "lat": 45.73842, "lng": 4.85749 },
+            { "id": "dust56", "lat": 45.73842, "lng": 4.86032 },
+            { "id": "dust57", "lat": 45.73842, "lng": 4.86316 },
+            { "id": "dust58", "lat": 45.73842, "lng": 4.86599 },
+            { "id": "dust59", "lat": 45.73842, "lng": 4.86882 },
+            { "id": "dust60", "lat": 45.74013, "lng": 4.81642 },
+            { "id": "dust61", "lat": 45.74013, "lng": 4.81925 },
+            { "id": "dust62", "lat": 45.74013, "lng": 4.82208 },
+            { "id": "dust63", "lat": 45.74067, "lng": 4.82388 },
+            { "id": "dust64", "lat": 45.74013, "lng": 4.82775 },
+            { "id": "dust65", "lat": 45.74013, "lng": 4.83058 },
+            { "id": "dust66", "lat": 45.74013, "lng": 4.83341 },
+            { "id": "dust67", "lat": 45.74013, "lng": 4.83625 },
+            { "id": "dust68", "lat": 45.74013, "lng": 4.83908 },
+            { "id": "dust69", "lat": 45.74013, "lng": 4.84191 },
+            { "id": "dust70", "lat": 45.74013, "lng": 4.84474 },
+            { "id": "dust71", "lat": 45.74013, "lng": 4.84758 },
+            { "id": "dust72", "lat": 45.74013, "lng": 4.85041 },
+            { "id": "dust73", "lat": 45.74013, "lng": 4.85324 },
+            { "id": "dust74", "lat": 45.74013, "lng": 4.85607 },
+            { "id": "dust75", "lat": 45.74013, "lng": 4.85891 },
+            { "id": "dust76", "lat": 45.74013, "lng": 4.86174 },
+            { "id": "dust77", "lat": 45.74013, "lng": 4.86457 },
+            { "id": "dust78", "lat": 45.74013, "lng": 4.86741 },
+            { "id": "dust79", "lat": 45.74198, "lng": 4.81466 },
+            { "id": "dust80", "lat": 45.74202, "lng": 4.81828 },
+            { "id": "dust81", "lat": 45.74185, "lng": 4.82067 },
+            { "id": "dust82", "lat": 45.74185, "lng": 4.8235 },
+            { "id": "dust83", "lat": 45.74252, "lng": 4.82548 },
+            { "id": "dust84", "lat": 45.74185, "lng": 4.82916 },
+            { "id": "dust85", "lat": 45.74185, "lng": 4.832 },
+            { "id": "dust86", "lat": 45.74185, "lng": 4.83483 },
+            { "id": "dust87", "lat": 45.74185, "lng": 4.83766 },
+            { "id": "dust88", "lat": 45.74185, "lng": 4.84049 },
+            { "id": "dust89", "lat": 45.74185, "lng": 4.84333 },
+            { "id": "dust90", "lat": 45.74185, "lng": 4.84616 },
+            { "id": "dust91", "lat": 45.74185, "lng": 4.84899 },
+            { "id": "dust92", "lat": 45.74185, "lng": 4.85183 },
+            { "id": "dust93", "lat": 45.74185, "lng": 4.85466 },
+            { "id": "dust94", "lat": 45.74185, "lng": 4.85749 },
+            { "id": "dust95", "lat": 45.74185, "lng": 4.86032 },
+            { "id": "dust96", "lat": 45.74185, "lng": 4.86316 },
+            { "id": "dust97", "lat": 45.74185, "lng": 4.86599 },
+            { "id": "dust98", "lat": 45.74185, "lng": 4.86882 },
+            { "id": "dust99", "lat": 45.74356, "lng": 4.81642 },
+            { "id": "dust100", "lat": 45.74356, "lng": 4.81925 },
+            { "id": "dust101", "lat": 45.74356, "lng": 4.82208 },
+            { "id": "dust102", "lat": 45.74356, "lng": 4.82491 },
+            { "id": "dust103", "lat": 45.74423, "lng": 4.8269 },
+            { "id": "dust104", "lat": 45.74356, "lng": 4.83058 },
+            { "id": "dust105", "lat": 45.74356, "lng": 4.83341 },
+            { "id": "dust106", "lat": 45.74356, "lng": 4.83625 },
+            { "id": "dust107", "lat": 45.74356, "lng": 4.83908 },
+            { "id": "dust108", "lat": 45.74356, "lng": 4.84191 },
+            { "id": "dust109", "lat": 45.74356, "lng": 4.84474 },
+            { "id": "dust110", "lat": 45.74356, "lng": 4.84758 },
+            { "id": "dust111", "lat": 45.74356, "lng": 4.85041 },
+            { "id": "dust112", "lat": 45.74356, "lng": 4.85324 },
+            { "id": "dust113", "lat": 45.74356, "lng": 4.85607 },
+            { "id": "dust114", "lat": 45.74356, "lng": 4.85891 },
+            { "id": "dust115", "lat": 45.74356, "lng": 4.86174 },
+            { "id": "dust116", "lat": 45.74356, "lng": 4.86457 },
+            { "id": "dust117", "lat": 45.74356, "lng": 4.86741 },
+            { "id": "dust118", "lat": 45.74486, "lng": 4.81568 },
+            { "id": "dust119", "lat": 45.74527, "lng": 4.81783 },
+            { "id": "dust120", "lat": 45.74527, "lng": 4.82067 },
+            { "id": "dust121", "lat": 45.74527, "lng": 4.8235 },
+            { "id": "dust122", "lat": 45.74527, "lng": 4.82633 },
+            { "id": "dust123", "lat": 45.74573, "lng": 4.82821 },
+            { "id": "dust124", "lat": 45.74527, "lng": 4.832 },
+            { "id": "dust125", "lat": 45.74527, "lng": 4.83483 },
+            { "id": "dust126", "lat": 45.74527, "lng": 4.83766 },
+            { "id": "dust127", "lat": 45.74527, "lng": 4.84049 },
+            { "id": "dust128", "lat": 45.74527, "lng": 4.84333 },
+            { "id": "dust129", "lat": 45.74527, "lng": 4.84616 },
+            { "id": "dust130", "lat": 45.74527, "lng": 4.84899 },
+            { "id": "dust131", "lat": 45.74527, "lng": 4.85183 },
+            { "id": "dust132", "lat": 45.74527, "lng": 4.85466 },
+            { "id": "dust133", "lat": 45.74527, "lng": 4.85749 },
+            { "id": "dust134", "lat": 45.74527, "lng": 4.86032 },
+            { "id": "dust135", "lat": 45.74527, "lng": 4.86316 },
+            { "id": "dust136", "lat": 45.74527, "lng": 4.86599 },
+            { "id": "dust137", "lat": 45.74527, "lng": 4.86882 },
+            { "id": "dust138", "lat": 45.74658, "lng": 4.81694 },
+            { "id": "dust139", "lat": 45.74698, "lng": 4.81925 },
+            { "id": "dust140", "lat": 45.74698, "lng": 4.82208 },
+            { "id": "dust141", "lat": 45.74698, "lng": 4.82491 },
+            { "id": "dust142", "lat": 45.74698, "lng": 4.82775 },
+            { "id": "dust143", "lat": 45.74757, "lng": 4.8298 },
+            { "id": "dust144", "lat": 45.74698, "lng": 4.83341 },
+            { "id": "dust145", "lat": 45.74698, "lng": 4.83625 },
+            { "id": "dust146", "lat": 45.74698, "lng": 4.83908 },
+            { "id": "dust147", "lat": 45.74698, "lng": 4.84191 },
+            { "id": "dust148", "lat": 45.74698, "lng": 4.84474 },
+            { "id": "dust149", "lat": 45.74698, "lng": 4.84758 },
+            { "id": "dust150", "lat": 45.74698, "lng": 4.85041 },
+            { "id": "dust151", "lat": 45.74698, "lng": 4.85324 },
+            { "id": "dust152", "lat": 45.74698, "lng": 4.85607 },
+            { "id": "dust153", "lat": 45.74698, "lng": 4.85891 },
+            { "id": "dust154", "lat": 45.74698, "lng": 4.86174 },
+            { "id": "dust155", "lat": 45.74698, "lng": 4.86457 },
+            { "id": "dust156", "lat": 45.74698, "lng": 4.86741 },
+            { "id": "dust157", "lat": 45.74869, "lng": 4.815 },
+            { "id": "dust158", "lat": 45.74947, "lng": 4.81719 },
+            { "id": "dust159", "lat": 45.74869, "lng": 4.82067 },
+            { "id": "dust160", "lat": 45.74869, "lng": 4.8235 },
+            { "id": "dust161", "lat": 45.74869, "lng": 4.82633 },
+            { "id": "dust162", "lat": 45.74869, "lng": 4.82916 },
+            { "id": "dust163", "lat": 45.74904, "lng": 4.8311 },
+            { "id": "dust164", "lat": 45.74869, "lng": 4.83483 },
+            { "id": "dust165", "lat": 45.74869, "lng": 4.83766 },
+            { "id": "dust166", "lat": 45.74869, "lng": 4.84049 },
+            { "id": "dust167", "lat": 45.74869, "lng": 4.84333 },
+            { "id": "dust168", "lat": 45.74869, "lng": 4.84616 },
+            { "id": "dust169", "lat": 45.74869, "lng": 4.84899 },
+            { "id": "dust170", "lat": 45.74869, "lng": 4.85183 },
+            { "id": "dust171", "lat": 45.74869, "lng": 4.85466 },
+            { "id": "dust172", "lat": 45.74869, "lng": 4.85749 },
+            { "id": "dust173", "lat": 45.74869, "lng": 4.86032 },
+            { "id": "dust174", "lat": 45.74869, "lng": 4.86316 },
+            { "id": "dust175", "lat": 45.74869, "lng": 4.86599 },
+            { "id": "dust176", "lat": 45.74869, "lng": 4.86882 },
+            { "id": "dust177", "lat": 45.7504, "lng": 4.81642 },
+            { "id": "dust178", "lat": 45.7504, "lng": 4.81925 },
+            { "id": "dust179", "lat": 45.7504, "lng": 4.82208 },
+            { "id": "dust180", "lat": 45.7504, "lng": 4.82491 },
+            { "id": "dust181", "lat": 45.7504, "lng": 4.82775 },
+            { "id": "dust182", "lat": 45.7504, "lng": 4.83058 },
+            { "id": "dust183", "lat": 45.75107, "lng": 4.83256 },
+            { "id": "dust184", "lat": 45.7504, "lng": 4.83625 },
+            { "id": "dust185", "lat": 45.7504, "lng": 4.83908 },
+            { "id": "dust186", "lat": 45.7504, "lng": 4.84191 },
+            { "id": "dust187", "lat": 45.7504, "lng": 4.84474 },
+            { "id": "dust188", "lat": 45.7504, "lng": 4.84758 },
+            { "id": "dust189", "lat": 45.7504, "lng": 4.85041 },
+            { "id": "dust190", "lat": 45.7504, "lng": 4.85324 },
+            { "id": "dust191", "lat": 45.7504, "lng": 4.85607 },
+            { "id": "dust192", "lat": 45.7504, "lng": 4.85891 },
+            { "id": "dust193", "lat": 45.7504, "lng": 4.86174 },
+            { "id": "dust194", "lat": 45.7504, "lng": 4.86457 },
+            { "id": "dust195", "lat": 45.7504, "lng": 4.86741 },
+            { "id": "dust196", "lat": 45.75211, "lng": 4.815 },
+            { "id": "dust197", "lat": 45.75211, "lng": 4.81783 },
+            { "id": "dust198", "lat": 45.75211, "lng": 4.82067 },
+            { "id": "dust199", "lat": 45.75194, "lng": 4.8238 },
+            { "id": "dust200", "lat": 45.75211, "lng": 4.82633 },
+            { "id": "dust201", "lat": 45.75211, "lng": 4.82916 },
+            { "id": "dust202", "lat": 45.75211, "lng": 4.832 },
+            { "id": "dust203", "lat": 45.75273, "lng": 4.83373 },
+            { "id": "dust204", "lat": 45.75211, "lng": 4.83766 },
+            { "id": "dust205", "lat": 45.75211, "lng": 4.84049 },
+            { "id": "dust206", "lat": 45.75211, "lng": 4.84333 },
+            { "id": "dust207", "lat": 45.75211, "lng": 4.84616 },
+            { "id": "dust208", "lat": 45.75211, "lng": 4.84899 },
+            { "id": "dust209", "lat": 45.75211, "lng": 4.85183 },
+            { "id": "dust210", "lat": 45.75211, "lng": 4.85466 },
+            { "id": "dust211", "lat": 45.75211, "lng": 4.85749 },
+            { "id": "dust212", "lat": 45.75211, "lng": 4.86032 },
+            { "id": "dust213", "lat": 45.75211, "lng": 4.86316 },
+            { "id": "dust214", "lat": 45.75211, "lng": 4.86599 },
+            { "id": "dust215", "lat": 45.75211, "lng": 4.86882 },
+            { "id": "dust216", "lat": 45.75383, "lng": 4.81642 },
+            { "id": "dust217", "lat": 45.75383, "lng": 4.81925 },
+            { "id": "dust218", "lat": 45.75383, "lng": 4.82208 },
+            { "id": "dust219", "lat": 45.75383, "lng": 4.8253 },
+            { "id": "dust220", "lat": 45.75383, "lng": 4.82775 },
+            { "id": "dust221", "lat": 45.75383, "lng": 4.83058 },
+            { "id": "dust222", "lat": 45.75383, "lng": 4.83341 },
+            { "id": "dust223", "lat": 45.75324, "lng": 4.83739 },
+            { "id": "dust224", "lat": 45.75383, "lng": 4.83908 },
+            { "id": "dust225", "lat": 45.75383, "lng": 4.84191 },
+            { "id": "dust226", "lat": 45.75383, "lng": 4.84474 },
+            { "id": "dust227", "lat": 45.75383, "lng": 4.84758 },
+            { "id": "dust228", "lat": 45.75383, "lng": 4.85041 },
+            { "id": "dust229", "lat": 45.75383, "lng": 4.85324 },
+            { "id": "dust230", "lat": 45.75383, "lng": 4.85607 },
+            { "id": "dust231", "lat": 45.75383, "lng": 4.85891 },
+            { "id": "dust232", "lat": 45.75383, "lng": 4.86174 },
+            { "id": "dust233", "lat": 45.75383, "lng": 4.86457 },
+            { "id": "dust234", "lat": 45.75383, "lng": 4.86741 },
+            { "id": "dust235", "lat": 45.75554, "lng": 4.815 },
+            { "id": "dust236", "lat": 45.75554, "lng": 4.81783 },
+            { "id": "dust237", "lat": 45.75554, "lng": 4.82067 },
+            { "id": "dust238", "lat": 45.75554, "lng": 4.8235 },
+            { "id": "dust239", "lat": 45.75554, "lng": 4.82633 },
+            { "id": "dust240", "lat": 45.75554, "lng": 4.82916 },
+            { "id": "dust241", "lat": 45.75554, "lng": 4.832 },
+            { "id": "dust242", "lat": 45.75554, "lng": 4.83483 },
+            { "id": "dust243", "lat": 45.7549, "lng": 4.83856 },
+            { "id": "dust244", "lat": 45.75554, "lng": 4.84049 },
+            { "id": "dust245", "lat": 45.75554, "lng": 4.84333 },
+            { "id": "dust246", "lat": 45.75554, "lng": 4.84616 },
+            { "id": "dust247", "lat": 45.75554, "lng": 4.84899 },
+            { "id": "dust248", "lat": 45.75554, "lng": 4.85183 },
+            { "id": "dust249", "lat": 45.75554, "lng": 4.85466 },
+            { "id": "dust250", "lat": 45.75554, "lng": 4.85749 },
+            { "id": "dust251", "lat": 45.75554, "lng": 4.86032 },
+            { "id": "dust252", "lat": 45.75554, "lng": 4.86316 },
+            { "id": "dust253", "lat": 45.75554, "lng": 4.86599 },
+            { "id": "dust254", "lat": 45.75554, "lng": 4.86882 },
+            { "id": "dust255", "lat": 45.75725, "lng": 4.81642 },
+            { "id": "dust256", "lat": 45.75725, "lng": 4.81925 },
+            { "id": "dust257", "lat": 45.75725, "lng": 4.82208 },
+            { "id": "dust258", "lat": 45.75725, "lng": 4.82491 },
+            { "id": "dust259", "lat": 45.75725, "lng": 4.82775 },
+            { "id": "dust260", "lat": 45.75725, "lng": 4.83058 },
+            { "id": "dust261", "lat": 45.75725, "lng": 4.83341 },
+            { "id": "dust262", "lat": 45.75725, "lng": 4.83625 },
+            { "id": "dust263", "lat": 45.75683, "lng": 4.84007 },
+            { "id": "dust264", "lat": 45.75725, "lng": 4.84191 },
+            { "id": "dust265", "lat": 45.75725, "lng": 4.84474 },
+            { "id": "dust266", "lat": 45.75725, "lng": 4.84758 },
+            { "id": "dust267", "lat": 45.75725, "lng": 4.85041 },
+            { "id": "dust268", "lat": 45.75725, "lng": 4.85324 },
+            { "id": "dust269", "lat": 45.75725, "lng": 4.85607 },
+            { "id": "dust270", "lat": 45.75725, "lng": 4.85891 },
+            { "id": "dust271", "lat": 45.75725, "lng": 4.86174 },
+            { "id": "dust272", "lat": 45.75725, "lng": 4.86457 },
+            { "id": "dust273", "lat": 45.75725, "lng": 4.86741 },
+            { "id": "dust274", "lat": 45.75896, "lng": 4.815 },
+            { "id": "dust275", "lat": 45.75896, "lng": 4.81783 },
+            { "id": "dust276", "lat": 45.75896, "lng": 4.82067 },
+            { "id": "dust277", "lat": 45.75896, "lng": 4.8235 },
+            { "id": "dust278", "lat": 45.75896, "lng": 4.82633 },
+            { "id": "dust279", "lat": 45.75896, "lng": 4.82916 },
+            { "id": "dust280", "lat": 45.75896, "lng": 4.832 },
+            { "id": "dust281", "lat": 45.75896, "lng": 4.83483 },
+            { "id": "dust282", "lat": 45.75896, "lng": 4.83766 },
+            { "id": "dust283", "lat": 45.75896, "lng": 4.84049 },
+            { "id": "dust284", "lat": 45.75896, "lng": 4.84333 },
+            { "id": "dust285", "lat": 45.75896, "lng": 4.84616 },
+            { "id": "dust286", "lat": 45.75896, "lng": 4.84899 },
+            { "id": "dust287", "lat": 45.75896, "lng": 4.85183 },
+            { "id": "dust288", "lat": 45.75896, "lng": 4.85466 },
+            { "id": "dust289", "lat": 45.75896, "lng": 4.85749 },
+            { "id": "dust290", "lat": 45.75896, "lng": 4.86032 },
+            { "id": "dust291", "lat": 45.75896, "lng": 4.86316 },
+            { "id": "dust292", "lat": 45.75896, "lng": 4.86599 },
+            { "id": "dust293", "lat": 45.75896, "lng": 4.86882 },
+            { "id": "dust294", "lat": 45.76067, "lng": 4.81642 },
+            { "id": "dust295", "lat": 45.76067, "lng": 4.81925 },
+            { "id": "dust296", "lat": 45.76067, "lng": 4.82208 },
+            { "id": "dust297", "lat": 45.76067, "lng": 4.82491 },
+            { "id": "dust298", "lat": 45.76067, "lng": 4.82775 },
+            { "id": "dust299", "lat": 45.76067, "lng": 4.83084 },
+            { "id": "dust300", "lat": 45.76067, "lng": 4.83341 },
+            { "id": "dust301", "lat": 45.76067, "lng": 4.83625 },
+            { "id": "dust302", "lat": 45.76093, "lng": 4.83812 },
+            { "id": "dust303", "lat": 45.76067, "lng": 4.84191 },
+            { "id": "dust304", "lat": 45.76067, "lng": 4.84474 },
+            { "id": "dust305", "lat": 45.76067, "lng": 4.84758 },
+            { "id": "dust306", "lat": 45.76067, "lng": 4.85041 },
+            { "id": "dust307", "lat": 45.76067, "lng": 4.85324 },
+            { "id": "dust308", "lat": 45.76067, "lng": 4.85607 },
+            { "id": "dust309", "lat": 45.76067, "lng": 4.85891 },
+            { "id": "dust310", "lat": 45.76067, "lng": 4.86174 },
+            { "id": "dust311", "lat": 45.76067, "lng": 4.86457 },
+            { "id": "dust312", "lat": 45.76067, "lng": 4.86741 },
+            { "id": "dust313", "lat": 45.76238, "lng": 4.815 },
+            { "id": "dust314", "lat": 45.76238, "lng": 4.81783 },
+            { "id": "dust315", "lat": 45.76238, "lng": 4.82067 },
+            { "id": "dust316", "lat": 45.76238, "lng": 4.8235 },
+            { "id": "dust317", "lat": 45.76238, "lng": 4.82633 },
+            { "id": "dust318", "lat": 45.76238, "lng": 4.82916 },
+            { "id": "dust319", "lat": 45.76238, "lng": 4.832 },
+            { "id": "dust320", "lat": 45.76238, "lng": 4.83483 },
+            { "id": "dust321", "lat": 45.76238, "lng": 4.83766 },
+            { "id": "dust322", "lat": 45.76238, "lng": 4.84088 },
+            { "id": "dust323", "lat": 45.76238, "lng": 4.84333 },
+            { "id": "dust324", "lat": 45.76238, "lng": 4.84616 },
+            { "id": "dust325", "lat": 45.76238, "lng": 4.84899 },
+            { "id": "dust326", "lat": 45.76238, "lng": 4.85183 },
+            { "id": "dust327", "lat": 45.76238, "lng": 4.85466 },
+            { "id": "dust328", "lat": 45.76238, "lng": 4.85749 },
+            { "id": "dust329", "lat": 45.76238, "lng": 4.86032 },
+            { "id": "dust330", "lat": 45.76238, "lng": 4.86316 },
+            { "id": "dust331", "lat": 45.76238, "lng": 4.86599 },
+            { "id": "dust332", "lat": 45.76238, "lng": 4.86882 },
+            { "id": "dust333", "lat": 45.76409, "lng": 4.81642 },
+            { "id": "dust334", "lat": 45.76409, "lng": 4.81925 },
+            { "id": "dust335", "lat": 45.76409, "lng": 4.82208 },
+            { "id": "dust336", "lat": 45.76409, "lng": 4.82491 },
+            { "id": "dust337", "lat": 45.76409, "lng": 4.82775 },
+            { "id": "dust338", "lat": 45.76409, "lng": 4.83148 },
+            { "id": "dust339", "lat": 45.76409, "lng": 4.83341 },
+            { "id": "dust340", "lat": 45.76409, "lng": 4.83625 },
+            { "id": "dust341", "lat": 45.76422, "lng": 4.83847 },
+            { "id": "dust342", "lat": 45.76409, "lng": 4.84191 },
+            { "id": "dust343", "lat": 45.76409, "lng": 4.84474 },
+            { "id": "dust344", "lat": 45.76409, "lng": 4.84758 },
+            { "id": "dust345", "lat": 45.76409, "lng": 4.85041 },
+            { "id": "dust346", "lat": 45.76409, "lng": 4.85324 },
+            { "id": "dust347", "lat": 45.76409, "lng": 4.85607 },
+            { "id": "dust348", "lat": 45.76409, "lng": 4.85891 },
+            { "id": "dust349", "lat": 45.76409, "lng": 4.86174 },
+            { "id": "dust350", "lat": 45.76409, "lng": 4.86457 },
+            { "id": "dust351", "lat": 45.76409, "lng": 4.86741 },
+            { "id": "dust352", "lat": 45.76581, "lng": 4.815 },
+            { "id": "dust353", "lat": 45.76581, "lng": 4.81783 },
+            { "id": "dust354", "lat": 45.76581, "lng": 4.82067 },
+            { "id": "dust355", "lat": 45.76581, "lng": 4.8235 },
+            { "id": "dust356", "lat": 45.76581, "lng": 4.82633 },
+            { "id": "dust357", "lat": 45.76585, "lng": 4.82891 },
+            { "id": "dust358", "lat": 45.76581, "lng": 4.832 },
+            { "id": "dust359", "lat": 45.76581, "lng": 4.83483 },
+            { "id": "dust360", "lat": 45.76581, "lng": 4.83766 },
+            { "id": "dust361", "lat": 45.76581, "lng": 4.84101 },
+            { "id": "dust362", "lat": 45.76581, "lng": 4.84333 },
+            { "id": "dust363", "lat": 45.76581, "lng": 4.84616 },
+            { "id": "dust364", "lat": 45.76581, "lng": 4.84899 },
+            { "id": "dust365", "lat": 45.76581, "lng": 4.85183 },
+            { "id": "dust366", "lat": 45.76581, "lng": 4.85466 },
+            { "id": "dust367", "lat": 45.76581, "lng": 4.85749 },
+            { "id": "dust368", "lat": 45.76581, "lng": 4.86032 },
+            { "id": "dust369", "lat": 45.76581, "lng": 4.86316 },
+            { "id": "dust370", "lat": 45.76581, "lng": 4.86599 },
+            { "id": "dust371", "lat": 45.76581, "lng": 4.86882 },
+            { "id": "dust372", "lat": 45.76785, "lng": 4.81686 },
+            { "id": "dust373", "lat": 45.76752, "lng": 4.81925 },
+            { "id": "dust374", "lat": 45.76718, "lng": 4.82224 },
+            { "id": "dust375", "lat": 45.76752, "lng": 4.82491 },
+            { "id": "dust376", "lat": 45.76752, "lng": 4.82775 },
+            { "id": "dust377", "lat": 45.76752, "lng": 4.83058 },
+            { "id": "dust378", "lat": 45.76752, "lng": 4.83341 },
+            { "id": "dust379", "lat": 45.76752, "lng": 4.83625 },
+            { "id": "dust380", "lat": 45.7677, "lng": 4.83822 },
+            { "id": "dust381", "lat": 45.76752, "lng": 4.84191 },
+            { "id": "dust382", "lat": 45.76752, "lng": 4.84474 },
+            { "id": "dust383", "lat": 45.76752, "lng": 4.84758 },
+            { "id": "dust384", "lat": 45.76752, "lng": 4.85041 },
+            { "id": "dust385", "lat": 45.76752, "lng": 4.85324 },
+            { "id": "dust386", "lat": 45.76752, "lng": 4.85607 },
+            { "id": "dust387", "lat": 45.76752, "lng": 4.85891 },
+            { "id": "dust388", "lat": 45.76752, "lng": 4.86174 },
+            { "id": "dust389", "lat": 45.76752, "lng": 4.86457 },
+            { "id": "dust390", "lat": 45.76752, "lng": 4.86741 },
+            { "id": "dust391", "lat": 45.76923, "lng": 4.815 },
+            { "id": "dust392", "lat": 45.76923, "lng": 4.81783 },
+            { "id": "dust393", "lat": 45.76923, "lng": 4.82067 },
+            { "id": "dust394", "lat": 45.76923, "lng": 4.8235 },
+            { "id": "dust395", "lat": 45.76923, "lng": 4.82633 },
+            { "id": "dust396", "lat": 45.76923, "lng": 4.82916 },
+            { "id": "dust397", "lat": 45.76923, "lng": 4.832 },
+            { "id": "dust398", "lat": 45.76923, "lng": 4.83483 },
+            { "id": "dust399", "lat": 45.76923, "lng": 4.83766 },
+            { "id": "dust400", "lat": 45.76923, "lng": 4.84075 },
+            { "id": "dust401", "lat": 45.76923, "lng": 4.84333 },
+            { "id": "dust402", "lat": 45.76923, "lng": 4.84616 },
+            { "id": "dust403", "lat": 45.76923, "lng": 4.84899 },
+            { "id": "dust404", "lat": 45.76923, "lng": 4.85183 },
+            { "id": "dust405", "lat": 45.76923, "lng": 4.85466 },
+            { "id": "dust406", "lat": 45.76923, "lng": 4.85749 },
+            { "id": "dust407", "lat": 45.76923, "lng": 4.86032 },
+            { "id": "dust408", "lat": 45.76923, "lng": 4.86316 },
+            { "id": "dust409", "lat": 45.76923, "lng": 4.86599 },
+            { "id": "dust410", "lat": 45.76923, "lng": 4.86882 },
+            { "id": "dust411", "lat": 45.77094, "lng": 4.81642 },
+            { "id": "dust412", "lat": 45.77094, "lng": 4.81925 },
+            { "id": "dust413", "lat": 45.77094, "lng": 4.82208 },
+            { "id": "dust414", "lat": 45.77094, "lng": 4.82491 },
+            { "id": "dust415", "lat": 45.77094, "lng": 4.82775 },
+            { "id": "dust416", "lat": 45.77094, "lng": 4.83058 },
+            { "id": "dust417", "lat": 45.77094, "lng": 4.83341 },
+            { "id": "dust418", "lat": 45.77094, "lng": 4.83625 },
+            { "id": "dust419", "lat": 45.77094, "lng": 4.83818 },
+            { "id": "dust420", "lat": 45.77094, "lng": 4.84191 },
+            { "id": "dust421", "lat": 45.77094, "lng": 4.84474 },
+            { "id": "dust422", "lat": 45.77094, "lng": 4.84758 },
+            { "id": "dust423", "lat": 45.77094, "lng": 4.85041 },
+            { "id": "dust424", "lat": 45.77094, "lng": 4.85324 },
+            { "id": "dust425", "lat": 45.77094, "lng": 4.85607 },
+            { "id": "dust426", "lat": 45.77094, "lng": 4.85891 },
+            { "id": "dust427", "lat": 45.77094, "lng": 4.86174 },
+            { "id": "dust428", "lat": 45.77094, "lng": 4.86457 },
+            { "id": "dust429", "lat": 45.77094, "lng": 4.86741 },
+            { "id": "dust430", "lat": 45.77265, "lng": 4.815 },
+            { "id": "dust431", "lat": 45.77265, "lng": 4.81783 },
+            { "id": "dust432", "lat": 45.77265, "lng": 4.82067 },
+            { "id": "dust433", "lat": 45.77265, "lng": 4.8235 },
+            { "id": "dust434", "lat": 45.77265, "lng": 4.82633 },
+            { "id": "dust435", "lat": 45.77265, "lng": 4.82916 },
+            { "id": "dust436", "lat": 45.77265, "lng": 4.832 },
+            { "id": "dust437", "lat": 45.77265, "lng": 4.83483 },
+            { "id": "dust438", "lat": 45.77265, "lng": 4.83766 },
+            { "id": "dust439", "lat": 45.77265, "lng": 4.84088 },
+            { "id": "dust440", "lat": 45.77265, "lng": 4.84333 },
+            { "id": "dust441", "lat": 45.77265, "lng": 4.84616 },
+            { "id": "dust442", "lat": 45.77265, "lng": 4.84899 },
+            { "id": "dust443", "lat": 45.77265, "lng": 4.85183 },
+            { "id": "dust444", "lat": 45.77265, "lng": 4.85466 },
+            { "id": "dust445", "lat": 45.77265, "lng": 4.85749 },
+            { "id": "dust446", "lat": 45.77265, "lng": 4.86032 },
+            { "id": "dust447", "lat": 45.77265, "lng": 4.86316 },
+            { "id": "dust448", "lat": 45.77265, "lng": 4.86599 },
+            { "id": "dust449", "lat": 45.77265, "lng": 4.86882 },
+            { "id": "dust450", "lat": 45.77436, "lng": 4.81642 },
+            { "id": "dust451", "lat": 45.77436, "lng": 4.81925 },
+            { "id": "dust452", "lat": 45.77436, "lng": 4.82208 },
+            { "id": "dust453", "lat": 45.77436, "lng": 4.82491 },
+            { "id": "dust454", "lat": 45.77436, "lng": 4.82775 },
+            { "id": "dust455", "lat": 45.77436, "lng": 4.83058 },
+            { "id": "dust456", "lat": 45.77436, "lng": 4.83341 },
+            { "id": "dust457", "lat": 45.77436, "lng": 4.83625 },
+            { "id": "dust458", "lat": 45.77436, "lng": 4.83908 },
+            { "id": "dust459", "lat": 45.77436, "lng": 4.84191 },
+            { "id": "dust460", "lat": 45.77436, "lng": 4.84474 },
+            { "id": "dust461", "lat": 45.77436, "lng": 4.84758 },
+            { "id": "dust462", "lat": 45.77436, "lng": 4.85041 },
+            { "id": "dust463", "lat": 45.77436, "lng": 4.85324 },
+            { "id": "dust464", "lat": 45.77436, "lng": 4.85607 },
+            { "id": "dust465", "lat": 45.77436, "lng": 4.85891 },
+            { "id": "dust466", "lat": 45.77436, "lng": 4.86174 },
+            { "id": "dust467", "lat": 45.77436, "lng": 4.86457 },
+            { "id": "dust468", "lat": 45.77436, "lng": 4.86741 },
+            { "id": "dust469", "lat": 45.77608, "lng": 4.815 },
+            { "id": "dust470", "lat": 45.77608, "lng": 4.81783 },
+            { "id": "dust471", "lat": 45.77608, "lng": 4.82067 },
+            { "id": "dust472", "lat": 45.77608, "lng": 4.8235 },
+            { "id": "dust473", "lat": 45.77608, "lng": 4.82633 },
+            { "id": "dust474", "lat": 45.77608, "lng": 4.82916 },
+            { "id": "dust475", "lat": 45.77608, "lng": 4.832 },
+            { "id": "dust476", "lat": 45.77608, "lng": 4.83483 },
+            { "id": "dust477", "lat": 45.77608, "lng": 4.83766 },
+            { "id": "dust478", "lat": 45.77629, "lng": 4.84007 },
+            { "id": "dust479", "lat": 45.77608, "lng": 4.84333 },
+            { "id": "dust480", "lat": 45.77608, "lng": 4.84616 },
+            { "id": "dust481", "lat": 45.77608, "lng": 4.84899 },
+            { "id": "dust482", "lat": 45.77608, "lng": 4.85183 },
+            { "id": "dust483", "lat": 45.77608, "lng": 4.85466 },
+            { "id": "dust484", "lat": 45.77608, "lng": 4.85749 },
+            { "id": "dust485", "lat": 45.77608, "lng": 4.86032 },
+            { "id": "dust486", "lat": 45.77608, "lng": 4.86316 },
+            { "id": "dust487", "lat": 45.77608, "lng": 4.86599 },
+            { "id": "dust488", "lat": 45.77608, "lng": 4.86882 },
+            { "id": "dust489", "lat": 45.77779, "lng": 4.81642 },
+            { "id": "dust490", "lat": 45.77779, "lng": 4.81925 },
+            { "id": "dust491", "lat": 45.77779, "lng": 4.82208 },
+            { "id": "dust492", "lat": 45.77779, "lng": 4.82491 },
+            { "id": "dust493", "lat": 45.77779, "lng": 4.82775 },
+            { "id": "dust494", "lat": 45.77779, "lng": 4.83058 },
+            { "id": "dust495", "lat": 45.77779, "lng": 4.83341 },
+            { "id": "dust496", "lat": 45.77779, "lng": 4.83625 },
+            { "id": "dust497", "lat": 45.77779, "lng": 4.83908 },
+            { "id": "dust498", "lat": 45.77832, "lng": 4.84104 },
+            { "id": "dust499", "lat": 45.77779, "lng": 4.84474 },
+            { "id": "dust500", "lat": 45.77752, "lng": 4.84755 },
+            { "id": "dust501", "lat": 45.77779, "lng": 4.85041 },
+            { "id": "dust502", "lat": 45.77779, "lng": 4.85324 },
+            { "id": "dust503", "lat": 45.77779, "lng": 4.85607 },
+            { "id": "dust504", "lat": 45.77779, "lng": 4.85891 },
+            { "id": "dust505", "lat": 45.77779, "lng": 4.86174 },
+            { "id": "dust506", "lat": 45.77779, "lng": 4.86457 },
+            { "id": "dust507", "lat": 45.77779, "lng": 4.86741 },
+            { "id": "dust508", "lat": 45.7795, "lng": 4.815 },
+            { "id": "dust509", "lat": 45.7795, "lng": 4.81783 },
+            { "id": "dust510", "lat": 45.7795, "lng": 4.82067 },
+            { "id": "dust511", "lat": 45.7795, "lng": 4.8235 },
+            { "id": "dust512", "lat": 45.7795, "lng": 4.82633 },
+            { "id": "dust513", "lat": 45.7795, "lng": 4.82916 },
+            { "id": "dust514", "lat": 45.7795, "lng": 4.832 },
+            { "id": "dust515", "lat": 45.7795, "lng": 4.83483 },
+            { "id": "dust516", "lat": 45.7795, "lng": 4.83766 },
+            { "id": "dust517", "lat": 45.7795, "lng": 4.84049 },
+            { "id": "dust518", "lat": 45.77932, "lng": 4.84433 },
+            { "id": "dust519", "lat": 45.7795, "lng": 4.84616 },
+            { "id": "dust520", "lat": 45.77983, "lng": 4.84838 },
+            { "id": "dust521", "lat": 45.78011, "lng": 4.85128 },
+            { "id": "dust522", "lat": 45.7795, "lng": 4.85466 },
+            { "id": "dust523", "lat": 45.7795, "lng": 4.85749 },
+            { "id": "dust524", "lat": 45.7795, "lng": 4.86032 },
+            { "id": "dust525", "lat": 45.7795, "lng": 4.86316 },
+            { "id": "dust526", "lat": 45.7795, "lng": 4.86599 },
+            { "id": "dust527", "lat": 45.7795, "lng": 4.86882 }
+        ],
+
+    "ORB_POINTS": [
+            { "id": "orb1",  "lat": 45.7615, "lng": 4.8275 },
+            { "id": "orb2",  "lat": 45.7645, "lng": 4.8345 },
+            { "id": "orb3",  "lat": 45.76706, "lng": 4.82968 },
+            { "id": "orb4",  "lat": 45.7598, "lng": 4.8355 },
+            { "id": "orb5",  "lat": 45.7705, "lng": 4.831 },
+            { "id": "orb6",  "lat": 45.758, "lng": 4.824 },
+            // ── Densification zone B (test 1, §3.1) ──
+            { "id": "orb_zoneB_1", "lat": 45.755, "lng": 4.842 }, // Entre Guillotière et Jean Macé
+            { "id": "orb_zoneB_2", "lat": 45.75, "lng": 4.85 }, // Vers Part-Dieu sud
+            { "id": "orb_zoneB_3", "lat": 45.73513, "lng": 4.81966 }, // Vers Tony Garnier
+            // ── Densification zone B supplémentaire (rive gauche) ──
+            { "id": "orb_zoneB_4", "lat": 45.76, "lng": 4.846 }, // Brotteaux sud
+            { "id": "orb_zoneB_5", "lat": 45.753, "lng": 4.856 }, // Part-Dieu est
+            { "id": "orb_zoneB_6", "lat": 45.747, "lng": 4.849 }, // Jean Macé est
+            { "id": "orb_zoneB_7", "lat": 45.742, "lng": 4.833 }, // Jean Macé ouest
+            { "id": "orb_zoneB_8", "lat": 45.744, "lng": 4.858 }, // Monplaisir nord
+            { "id": "orb_zoneB_9", "lat": 45.738, "lng": 4.827 } // Tony Garnier nord
+        ],
+
+    "CARNET_RESOURCE_POINTS": [
+            // Presqu'île
+            { "id": "carnet_r1",  "lat": 45.767, "lng": 4.833 },
+            { "id": "carnet_r2",  "lat": 45.7615, "lng": 4.8345 },
+            { "id": "carnet_r3",  "lat": 45.7588, "lng": 4.8338 },
+            { "id": "carnet_r4",  "lat": 45.7548, "lng": 4.8328 },
+            // Vieux Lyon
+            { "id": "carnet_r5",  "lat": 45.765, "lng": 4.827 },
+            { "id": "carnet_r6",  "lat": 45.7625, "lng": 4.8285 },
+            { "id": "carnet_r7",  "lat": 45.76, "lng": 4.826 },
+            // Croix-Rousse
+            { "id": "carnet_r8",  "lat": 45.7745, "lng": 4.8295 },
+            { "id": "carnet_r9",  "lat": 45.772, "lng": 4.827 },
+            { "id": "carnet_r10", "lat": 45.777, "lng": 4.833 },
+            // Part-Dieu / 3e
+            { "id": "carnet_r11", "lat": 45.76, "lng": 4.855 },
+            { "id": "carnet_r12", "lat": 45.756, "lng": 4.848 },
+            { "id": "carnet_r13", "lat": 45.753, "lng": 4.84 },
+            // Confluence / 7e
+            { "id": "carnet_r14", "lat": 45.73928, "lng": 4.82267 },
+            { "id": "carnet_r15", "lat": 45.744, "lng": 4.826 },
+            // Tête d'Or / 6e
+            { "id": "carnet_r16", "lat": 45.772, "lng": 4.854 },
+            { "id": "carnet_r17", "lat": 45.7745, "lng": 4.848 },
+            // Fourvière
+            { "id": "carnet_r18", "lat": 45.7625, "lng": 4.821 },
+            // ── Densification (v0.14.2) ──
+            // Bellecour / Cordeliers (Presqu'île centre — coeur touristique)
+            { "id": "carnet_r19", "lat": 45.758, "lng": 4.832 },
+            { "id": "carnet_r20", "lat": 45.7665, "lng": 4.8355 },
+            // Guillotière / 7e
+            { "id": "carnet_r21", "lat": 45.751, "lng": 4.842 },
+            // Brotteaux / 6e
+            { "id": "carnet_r22", "lat": 45.77, "lng": 4.8485 },
+            // Saint-Just / 5e (montée)
+            { "id": "carnet_r23", "lat": 45.7575, "lng": 4.8195 },
+            // Monplaisir / 8e (lien Frères Lumière)
+            { "id": "carnet_r24", "lat": 45.7445, "lng": 4.8645 }
+        ],
+
+    "SCROLL_POINTS": [
+            { "id": "scroll1", "lat": 45.7635, "lng": 4.8265, "name": "Chronique de Fourvière" },
+            { "id": "scroll2", "lat": 45.7655, "lng": 4.8325, "name": "Mémoires du Vieux-Lyon" },
+            { "id": "scroll3", "lat": 45.7582, "lng": 4.831, "name": "Récit de la Confluence" },
+            { "id": "scroll4", "lat": 45.769, "lng": 4.837, "name": "Légendes de la Presqu'île" },
+            // ── Densification zone B (test 1, §3.1) — noms à définir éditorialement ──
+            { "id": "scroll_zoneB_1", "lat": 45.762, "lng": 4.848, "name": "[à définir — Brotteaux]" },
+            { "id": "scroll_zoneB_2", "lat": 45.74, "lng": 4.855, "name": "[à définir — Monplaisir]" },
+            // ── Test 2 (Bellecour) : dans le périmètre, à un léger détour ──
+            // Place du Change (au bout du Vieux-Lyon) ; place des Célestins (entre
+            // Bellecour et la rue Mercière). Facultatifs : ils nourrissent le panneau
+            // de la rue Mercière, sans être prérequis de rien.
+            { "id": "scroll_change",    "lat": 45.7644, "lng": 4.8281, "name": "Feuillet de la place du Change" },
+            { "id": "scroll_celestins", "lat": 45.7598, "lng": 4.8318, "name": "Feuillet des Célestins" }
+        ],
+
+    "LOOT_POINTS": [
+            { "id": "loot1",  "lat": 45.7568, "lng": 4.842 },
+            { "id": "loot2",  "lat": 45.7728, "lng": 4.8185 },
+            { "id": "loot3",  "lat": 45.749, "lng": 4.83 },
+            { "id": "loot4",  "lat": 45.766, "lng": 4.847 },
+            { "id": "loot5",  "lat": 45.775, "lng": 4.8355 },
+            { "id": "loot6",  "lat": 45.753, "lng": 4.815 },
+            { "id": "loot7",  "lat": 45.7688, "lng": 4.822 },
+            { "id": "loot8",  "lat": 45.7415, "lng": 4.85 },
+            // Près du bassin central (testables)
+            { "id": "loot_c1", "lat": 45.7582, "lng": 4.8308 },
+            { "id": "loot_c2", "lat": 45.7575, "lng": 4.8335 },
+            { "id": "loot_c3", "lat": 45.7595, "lng": 4.8295 },
+            { "id": "loot_c4", "lat": 45.7565, "lng": 4.8318 },
+            { "id": "loot_c5", "lat": 45.7588, "lng": 4.835 },
+            // ── Densification zone B (test 1, §3.1) ──
+            { "id": "loot_zoneB_1", "lat": 45.757, "lng": 4.84 }, // Guillotière est
+            { "id": "loot_zoneB_2", "lat": 45.745, "lng": 4.835 }, // Entre Jean Macé et Tony Garnier
+            { "id": "loot_zoneB_3", "lat": 45.75, "lng": 4.86 }, // Est de Part-Dieu
+            // ── Densification zone B supplémentaire (rive gauche) ──
+            { "id": "loot_zoneB_4", "lat": 45.764, "lng": 4.851 }, // Brotteaux est
+            { "id": "loot_zoneB_5", "lat": 45.758, "lng": 4.847 }, // Brotteaux / Part-Dieu
+            { "id": "loot_zoneB_6", "lat": 45.749, "lng": 4.856 }, // Part-Dieu sud
+            { "id": "loot_zoneB_7", "lat": 45.743, "lng": 4.841 }, // Jean Macé
+            { "id": "loot_zoneB_8", "lat": 45.737, "lng": 4.834 }, // Monplaisir ouest
+            { "id": "loot_zoneB_9", "lat": 45.734, "lng": 4.826 } // Tony Garnier sud
+        ],
+
+    "ECHO_POINTS": [
+            { "id": "echo1",  "supertype": "histoire", "lat": 45.7558, "lng": 4.8195 }, // Vieux-Lyon sud
+            { "id": "echo2",  "supertype": "nature",   "lat": 45.77784, "lng": 4.85065 }, // Tête d'Or nord
+            { "id": "echo3",  "supertype": "science",  "lat": 45.7335, "lng": 4.8175 }, // Confluence
+            { "id": "echo4",  "supertype": "arts",     "lat": 45.771, "lng": 4.826 }, // Croix-Rousse
+            { "id": "echo5",  "supertype": "societe",  "lat": 45.7445, "lng": 4.8695 }, // Monplaisir
+            { "id": "echo6",  "supertype": "histoire", "lat": 45.7615, "lng": 4.82 }, // Fourvière est
+            { "id": "echo7",  "supertype": "nature",   "lat": 45.7505, "lng": 4.836 }, // Gerland
+            { "id": "echo8",  "supertype": "science",  "lat": 45.7668, "lng": 4.869 }, // Part-Dieu
+            { "id": "echo9",  "supertype": "arts",     "lat": 45.748, "lng": 4.822 }, // Point du Jour
+            { "id": "echo10", "supertype": "societe",  "lat": 45.77424, "lng": 4.84183 }, // Cité Internationale
+            { "id": "echo11", "supertype": "histoire", "lat": 45.764, "lng": 4.828 }, // Cathédrale St-Jean
+            { "id": "echo12", "supertype": "nature",   "lat": 45.759, "lng": 4.816 }, // Parc des Hauteurs
+            { "id": "echo13", "supertype": "science",  "lat": 45.7395, "lng": 4.834 }, // Campus LyonTech
+            { "id": "echo14", "supertype": "arts",     "lat": 45.77, "lng": 4.8355 }, // Place des Terreaux
+            { "id": "echo15", "supertype": "societe",  "lat": 45.756, "lng": 4.847 }, // Guillotière
+            { "id": "echo16", "supertype": "histoire", "lat": 45.7725, "lng": 4.833 }, // Boulevard Croix-Rousse
+            { "id": "echo17", "supertype": "nature",   "lat": 45.782, "lng": 4.8565 }, // Lac Tête d'Or
+            { "id": "echo18", "supertype": "science",  "lat": 45.753, "lng": 4.852 }, // Préfecture
+            { "id": "echo19", "supertype": "arts",     "lat": 45.758, "lng": 4.833 }, // Place Bellecour
+            { "id": "echo20", "supertype": "societe",  "lat": 45.747, "lng": 4.841 } // Place du Pont
+        ],
+
+    "INFO_POINTS": [
+            // ── Test 2 (Bellecour) : passerelle du Palais de Justice ──
+            // [PROVISOIRE — texte à valider par David]
+            {
+                "id": "info_passerelle", "lat": 45.7622, "lng": 4.8287, "icon": "🌉",
+                "title": "Passerelle du Palais de Justice",
+                "text": "Une passerelle pour piétons, et rien d'autre : d'un côté la presqu'île et la rue Mercière, de l'autre les vingt-quatre colonnes du palais de justice et le Vieux-Lyon. Au XVIe siècle, pas de passerelle ici. Les livres traversaient la Saône en barque."
+            },
+            {
+                "id": "info_bellecour", "lat": 45.7578, "lng": 4.8325, "icon": "🏟️",
+                "title": "Place Bellecour",
+                "text": "Avec ses 62 000 m², Bellecour est l'une des plus grandes places d'Europe entièrement piétonne. Tracée au XVIIe siècle, elle est dominée par la statue équestre de Louis XIV, inaugurée en 1828. Détruite à la Révolution, la place fut entièrement reconstruite sous Napoléon."
+            },
+            {
+                "id": "info_fourviere", "lat": 45.7624, "lng": 4.8232, "icon": "⛪",
+                "title": "Basilique de Fourvière",
+                "text": "Érigée entre 1872 et 1884 par Pierre Bossan, la Basilique Notre-Dame de Fourvière est un vœu des Lyonnais après l'épreuve de la guerre franco-prussienne. Sa silhouette néo-byzantine domine toute la ville depuis \"la colline qui prie\". Les mosaïques intérieures sont parmi les plus riches de France."
+            },
+            {
+                "id": "info_vieux_lyon", "lat": 45.7638, "lng": 4.8268, "icon": "🏘️",
+                "title": "Le Vieux-Lyon",
+                "text": "Classé au patrimoine mondial de l'UNESCO, le Vieux-Lyon est le plus grand ensemble Renaissance d'Europe après Venise. Il se distingue par ses célèbres traboules — passages couverts traversant les immeubles — empruntés autrefois par les canuts pour transporter leurs soies à l'abri des intempéries."
+            },
+            {
+                "id": "info_terreaux", "lat": 45.7678, "lng": 4.834, "icon": "⛲",
+                "title": "Place des Terreaux",
+                "text": "La fontaine monumentale qui orne la place fut sculptée par Frédéric-Auguste Bartholdi — le même artiste qui créa la Statue de la Liberté — et inaugurée en 1892. La place tire son nom des remblais de la rivière des Maisons, qui coulait ici avant d'être canalisée au XVIIe siècle."
+            },
+            {
+                "id": "info_opera", "lat": 45.7673, "lng": 4.8361, "icon": "🎭",
+                "title": "Opéra de Lyon",
+                "text": "Inauguré en 1831 dans un style néoclassique, l'Opéra de Lyon fut entièrement rénové par l'architecte Jean Nouvel entre 1985 et 1993. Il est reconnaissable à sa spectaculaire verrière cylindrique semi-translucide ajoutée sur l'édifice d'origine, qui illumine la nuit de rouge et devient un repère du paysage urbain."
+            },
+            {
+                "id": "info_confluence", "lat": 45.7326, "lng": 4.8185, "icon": "🌊",
+                "title": "La Confluence",
+                "text": "À la pointe sud de la Presqu'île, le Rhône et la Saône se rejoignent dans un paysage autrefois industriel. Le Musée des Confluences, inauguré en 2014, est une oeuvre architecturale du cabinet Coop Himmelb(l)au. Ce musée de sciences et sociétés interroge les grands récits de l'humanité à travers plus de 2 millions d'objets."
+            },
+            {
+                "id": "info_saint_jean", "lat": 45.7606, "lng": 4.827, "icon": "🕍",
+                "title": "Cathédrale Saint-Jean",
+                "text": "La cathédrale Saint-Jean-Baptiste de Lyon fut construite entre le XIIe et le XVe siècle. Elle abrite l'une des plus remarquables horloges astronomiques du monde médiéval (XIVe siècle), qui indique encore aujourd'hui la date des fêtes religieuses. C'est ici que se déroule le mariage de Henri IV et Marie de Médicis en 1600."
+            },
+            {
+                "id": "info_institut_lumiere", "lat": 45.7432, "lng": 4.869, "icon": "🎬",
+                "title": "Institut Lumière",
+                "text": "C'est dans cette villa bourgeoise que les frères Auguste et Louis Lumière organisèrent la première séance publique du cinématographe le 28 décembre 1895. Aujourd'hui transformée en musée, la villa conserve les appareils originaux et retrace la naissance du 7e art à Lyon, officiellement reconnue comme capitale du cinéma."
+            },
+
+            // ══════════════════════════════════════════════════════════════
+            //  Panoramas supplémentaires (test 1) — placeholders. Densifient la
+            //  couverture (rive gauche, Croix-Rousse, Confluence, Monplaisir) :
+            //  comptent désormais dans le % des zones. Textes/titres à rédiger.
+            // ══════════════════════════════════════════════════════════════
+            // ── Zone EST (avec pan_guillotiere + pan_saxe) ──
+            {
+                "id": "info_jeanmace", "lat": 45.745, "lng": 4.843, "icon": "🎓",
+                "title": "[à définir — Jean Macé]",
+                "text": "[à définir — panorama Jean Macé]"
+            },
+            {
+                "id": "info_guillotiere_place", "lat": 45.75, "lng": 4.842, "icon": "🌉",
+                "title": "[à définir — Place Guillotière]",
+                "text": "[à définir — panorama Place de la Guillotière]"
+            },
+            // ── Zone BROTTEAUX / Part-Dieu (avec pan_brotteaux) ──
+            {
+                "id": "info_brotteaux_gare", "lat": 45.767, "lng": 4.854, "icon": "🚂",
+                "title": "[à définir — Gare des Brotteaux]",
+                "text": "[à définir — panorama Gare des Brotteaux]"
+            },
+            {
+                "id": "info_partdieu", "lat": 45.7605, "lng": 4.8555, "icon": "🏙️",
+                "title": "[à définir — Part-Dieu]",
+                "text": "[à définir — panorama Part-Dieu]"
+            },
+            // ── Zone CROIX-ROUSSE (plateau, avec pan_croixrousse) ──
+            {
+                "id": "info_place_croixrousse", "lat": 45.777, "lng": 4.834, "icon": "🧵",
+                "title": "[à définir — Place de la Croix-Rousse]",
+                "text": "[à définir — panorama Place de la Croix-Rousse]"
+            },
+            {
+                "id": "info_gros_caillou", "lat": 45.776, "lng": 4.837, "icon": "🪨",
+                "title": "[à définir — Gros Caillou]",
+                "text": "[à définir — panorama du Gros Caillou]"
+            },
+            // ── Zone CONFLUENCE (avec info_confluence + pan_confluence) ──
+            {
+                "id": "info_confluence_nautique", "lat": 45.736, "lng": 4.82, "icon": "🚤",
+                "title": "[à définir — Confluence nautique]",
+                "text": "[à définir — panorama Confluence / darse nautique]"
+            },
+            // ── Zone MONPLAISIR / cinéma (avec info_institut_lumiere + pan_monplaisir) ──
+            {
+                "id": "info_monplaisir_lumiere", "lat": 45.741, "lng": 4.864, "icon": "🎬",
+                "title": "[à définir — Monplaisir]",
+                "text": "[à définir — panorama quartier Monplaisir / cinéma]"
+            }
+        ],
+
+    "PANNEAU_POINTS": [
+            // ── Test 2 (Bellecour) : rue Mercière ──
+            // [PROVISOIRE — textes à valider par David] Court et facultatif : la
+            // lecture est le premier poste de dépassement horaire.
+            {
+                "id": "pan_merciere", "lat": 45.7619, "lng": 4.8328,
+                "title": "La rue Mercière",
+                "complexity": "simple",
+                "slots": [{ "id": 0, "special": null }, { "id": 1, "special": null }],
+                "contents": [
+                    { "title": "La rue des imprimeurs", "audio": "Au XVIe siècle, cette rue étroite concentre l'essentiel des ateliers d'imprimerie de Lyon. On y compose, on y corrige, on y tire les feuilles, et on les vend sur place aux marchands des foires." },
+                    { "title": "Ce qui en reste", "audio": "Les enseignes ont disparu, les presses aussi. Restent le tracé de la rue et quelques façades anciennes. Le reste, il faut le chercher ailleurs, ou dans les cartes." }
+                ],
+                "rewardTier": 1
+            },
+            {
+                "id": "pan_croixrousse", "lat": 45.7755, "lng": 4.8295,
+                "title": "La Montée de la Grande-Côte",
+                "complexity": "simple",
+                "slots": [{ "id": 0, "special": null }, { "id": 1, "special": null }],
+                "contents": [
+                    { "title": "Les canuts et la soie", "audio": "La Croix-Rousse fut le quartier des canuts — ces tisserands lyonnais qui fabriquaient les soieries les plus prisées d'Europe. Au XIXe siècle, plus de 30 000 métiers à tisser battaient dans ces immeubles aux fenêtres hautes, construits spécialement pour laisser entrer la lumière nécessaire au travail de la soie." },
+                    { "title": "La révolte de 1831", "audio": "En novembre 1831, les canuts se soulevèrent pour réclamer un tarif minimum garanti. Leur cri — 'Vivre en travaillant ou mourir en combattant' — résonna dans toute la France. Ce fut l'une des premières grandes révoltes ouvrières de l'ère industrielle, trois semaines avant que l'armée ne reprenne la ville." }
+                ],
+                "rewardTier": 1
+            },
+            {
+                "id": "pan_guillotiere", "lat": 45.749, "lng": 4.844,
+                "title": "Le Pont de la Guillotière",
+                "complexity": "moyen",
+                "slots": [
+                    { "id": 0, "special": null },
+                    { "id": 1, "special": null },
+                    { "id": 2, "special": { "type": "meteo", "condition": "rain" } }
+                ],
+                "contents": [
+                    { "title": "Le plus vieux pont de Lyon", "audio": "Le pont de la Guillotière est le plus ancien pont encore debout de Lyon. Sa construction débuta au XIIe siècle sous l'impulsion des frères Pontifes, un ordre religieux voué à la construction de ponts. Pendant cinq siècles, ce fut le seul passage pour traverser le Rhône à Lyon." },
+                    { "title": "Les crues du Rhône", "audio": "Le pont fut emporté ou gravement endommagé plus de vingt fois par les crues du Rhône entre le XIIe et le XIXe siècle. Chaque reconstruction apportait de légères modifications. Le pont actuel date essentiellement du XVIIe siècle, bien que ses fondations soient médiévales." },
+                    { "title": "La mémoire des inondations", "audio": "Par temps de pluie intense, le Rhône peut encore monter de plusieurs mètres en quelques heures à cet endroit. Les anciennes marques de crues gravées sur les piliers — aujourd'hui sous le tablier — témoignent d'inondations cataclysmiques. La crue de 1840 atteignit près de 8 mètres au-dessus du niveau normal." }
+                ],
+                "rewardTier": 2
+            },
+            {
+                "id": "pan_monplaisir", "lat": 45.743, "lng": 4.86,
+                "title": "Le Quartier Lumière",
+                "complexity": "moyen",
+                "slots": [
+                    { "id": 0, "special": null },
+                    { "id": 1, "special": null },
+                    { "id": 2, "special": null },
+                    { "id": 3, "special": { "type": "meteo", "condition": "sun" } }
+                ],
+                "contents": [
+                    { "title": "L'invention du cinéma", "audio": "C'est dans cette villa bourgeoise de Monplaisir que les frères Lumière mirent au point le Cinématographe entre 1894 et 1895. Louis, le plus technique des deux, résout le problème de l'entraînement de la pellicule en s'inspirant du mécanisme des machines à coudre. L'idée lui serait venue en une nuit de fièvre." },
+                    { "title": "La première séance", "audio": "Le 28 décembre 1895, au Salon Indien du Grand Café à Paris, les Lumière organisèrent la première projection publique payante de l'histoire. Mais la toute première démonstration avait eu lieu six mois plus tôt, ici même à Lyon, devant la Société d'Encouragement à l'Industrie Nationale." },
+                    { "title": "Un empire industriel oublié", "audio": "On retient les frères Lumière pour le cinéma, mais leur empire industriel était bien plus vaste. Leur usine de plaques photographiques à Monplaisir employait plus de 2 000 personnes et produisait des millions de plaques par an. C'était l'une des plus grandes entreprises photographiques du monde." },
+                    { "title": "La lumière et la pellicule", "audio": "En pleine lumière, on distingue encore sur la façade de la villa les traces de l'atelier vitré où Louis Lumière développait ses expériences. L'orientation plein sud était délibérée — il avait besoin d'une lumière naturelle constante pour calibrer ses émulsions photographiques. Les jardins servaient de studio de tournage en extérieur." }
+                ],
+                "rewardTier": 2
+            },
+            {
+                "id": "pan_saxe", "lat": 45.754, "lng": 4.845,
+                "title": "Le Marché de la Création",
+                "complexity": "simple",
+                "slots": [{ "id": 0, "special": null }],
+                "contents": [
+                    { "title": "Un marché pas comme les autres", "audio": "Le marché de la Création, qui se tient chaque dimanche sur le boulevard des Belges, est l'un des rares marchés d'artistes en France où seuls les créateurs eux-mêmes peuvent exposer — sans revendeurs ni artisanat importé. Il fut fondé en 1983 par un collectif d'artistes lyonnais refusant les galeries traditionnelles." }
+                ],
+                "rewardTier": 1
+            },
+            {
+                "id": "pan_brotteaux", "lat": 45.7665, "lng": 4.849,
+                "title": "Les Brotteaux",
+                "complexity": "important",
+                "slots": [
+                    { "id": 0, "special": null },
+                    { "id": 1, "special": null },
+                    { "id": 2, "special": null },
+                    { "id": 3, "special": { "type": "meteo", "condition": "night" } },
+                    { "id": 4, "special": { "type": "meteo", "condition": "rain" } }
+                ],
+                "contents": [
+                    { "title": "Les sables du Rhône", "audio": "Le nom 'Brotteaux' vient du vieux français 'brotteau' — un terrain sablonneux formé par les alluvions d'un fleuve. Jusqu'au XVIIIe siècle, cette rive gauche du Rhône n'était qu'un banc de sable et de galets régulièrement inondé. Les Lyonnais y venaient se baigner et pique-niquer en été." },
+                    { "title": "La gare disparue", "audio": "Les Brotteaux abritaient autrefois une gare ferroviaire inaugurée en 1857 — la Gare des Brotteaux — qui fut pendant longtemps la porte d'entrée vers les Alpes et la Côte d'Azur. Rendue obsolète par la gare de la Part-Dieu, elle ferma définitivement en 1983. Sa façade Belle Époque est aujourd'hui un restaurant." },
+                    { "title": "Les fusillés de la Libération", "audio": "En août 1944, lors de la libération de Lyon, des combats acharnés se déroulèrent dans ce quartier. Plusieurs dizaines de résistants furent fusillés par les Allemands dans les dernières heures de l'Occupation. Une plaque commémorative discrète, souvent inaperçue, marque l'emplacement exact de ces exécutions." },
+                    { "title": "La vie nocturne des Brotteaux", "audio": "La nuit, les Brotteaux révèlent leur double nature. Le quartier bourgeois du XIXe siècle — ses immeubles haussmanniens, ses brasseries Art déco — coexiste avec une vie nocturne intense concentrée autour de la rue Moncey. Cette dualité jour/nuit est inscrite dans l'ADN du quartier depuis sa construction." },
+                    { "title": "Les pluies et le fleuve", "audio": "Quand il pleut sur Lyon, les Brotteaux retrouvent une mémoire ancienne. Les caves de plusieurs immeubles portent encore des repères de crues du XIXe siècle. Des riverains racontent que lors des grandes pluies, l'odeur particulière de la vase remonte parfois depuis les sous-sols — vestige des anciens bancs de sable du Rhône." }
+                ],
+                "rewardTier": 3
+            },
+            // ── Panneau supplémentaire (test 1) — placeholder, zone Confluence. ──
+            //  Compte dans le % de la zone. Contenu à rédiger éditorialement.
+            {
+                "id": "pan_confluence", "lat": 45.7345, "lng": 4.8225,
+                "title": "[à définir — Confluence]",
+                "complexity": "simple",
+                "slots": [{ "id": 0, "special": null }, { "id": 1, "special": null }],
+                "contents": [
+                    { "title": "[à définir]", "audio": "[à définir — Confluence, contenu 1]" },
+                    { "title": "[à définir]", "audio": "[à définir — Confluence, contenu 2]" }
+                ],
+                "rewardTier": 1
+            }
+        ],
+
+    "TEST_ZONES": [
+          { "id": "vieux_lyon", "name": "Vieux-Lyon · Fourvière",
+            "polygon": [ {"lat":45.782,"lng":4.812},{"lat":45.782,"lng":4.828},{"lat":45.744,"lng":4.828},{"lat":45.744,"lng":4.812} ] },
+          { "id": "presqu_ile_nord", "name": "Terreaux · Presqu'île nord",
+            "polygon": [ {"lat":45.782,"lng":4.828},{"lat":45.782,"lng":4.841},{"lat":45.76,"lng":4.841},{"lat":45.76,"lng":4.828} ] },
+          { "id": "presqu_ile_sud", "name": "Bellecour · Presqu'île sud",
+            "polygon": [ {"lat":45.76,"lng":4.828},{"lat":45.76,"lng":4.841},{"lat":45.744,"lng":4.841},{"lat":45.744,"lng":4.828} ] },
+          { "id": "rive_gauche_nord", "name": "Brotteaux · Part-Dieu",
+            "polygon": [ {"lat":45.782,"lng":4.841},{"lat":45.782,"lng":4.878},{"lat":45.76,"lng":4.878},{"lat":45.76,"lng":4.841} ] },
+          { "id": "rive_gauche_centre", "name": "Guillotière · Jean Macé",
+            "polygon": [ {"lat":45.76,"lng":4.841},{"lat":45.76,"lng":4.878},{"lat":45.744,"lng":4.878},{"lat":45.744,"lng":4.841} ] },
+          { "id": "confluence", "name": "Confluence",
+            "polygon": [ {"lat":45.744,"lng":4.812},{"lat":45.744,"lng":4.822},{"lat":45.728,"lng":4.822},{"lat":45.728,"lng":4.812} ] },
+          { "id": "rive_gauche_sud", "name": "Gerland · Tony Garnier · Institut Lumière",
+            "polygon": [ {"lat":45.744,"lng":4.822},{"lat":45.744,"lng":4.878},{"lat":45.728,"lng":4.878},{"lat":45.728,"lng":4.822} ] }
+        ],
+
+    "GEO_ZONES": [
+            // ── Europe de l'Ouest (France, Angleterre, Allemagne, Italie nord) ──
+            {
+                "id": "europe_ouest",
+                "name": "Europe",
+                "shape": [
+                    [0.14, 0.12], [0.34, 0.08], [0.54, 0.12],
+                    [0.58, 0.28], [0.52, 0.46], [0.38, 0.52],
+                    [0.18, 0.5], [0.1, 0.36], [0.12, 0.22]
+                ],
+                "fillColor": "rgba(90, 130, 200, 0.12)",
+                "strokeColor": "rgba(120, 160, 230, 0.40)",
+                "labelX": 0.34, "labelY": 0.09,
+                "cards": [
+                    // Lyon (France) — cartes locales lyonnaises
+                    { "id": "card2",          "x": 0.28, "y": 0.28 }, // Frères Lumière — Lyon
+                    { "id": "card4",          "x": 0.26, "y": 0.34 }, // Guignol — Lyon
+                    { "id": "card18",         "x": 0.3, "y": 0.38 }, // Auguste Comte — Lyon
+                    { "id": "card1",          "x": 0.24, "y": 0.42 }, // Saint-Exupéry — Lyon/Paris
+                    // Paris / France
+                    { "id": "tc_moliere",     "x": 0.26, "y": 0.22 }, // Molière — Paris
+                    { "id": "tc_marie_curie", "x": 0.3, "y": 0.18 }, // Marie Curie — Paris (travaux)
+                    // Allemagne
+                    { "id": "tc_gutenberg",   "x": 0.42, "y": 0.2 }, // Gutenberg — Mayence
+                    { "id": "tc_imprimerie",  "x": 0.44, "y": 0.28 }, // L'Imprimerie — Allemagne
+                    // Italie
+                    { "id": "tc_commedia",    "x": 0.38, "y": 0.38 }, // Commedia dell'arte — Italie nord
+                    // Angleterre
+                    { "id": "tc_darwin",      "x": 0.22, "y": 0.16 } // Darwin — Londres/Down House
+                ]
+            },
+            // ── Europe du Nord / Scandinavie ──
+            {
+                "id": "europe_nord",
+                "name": "Europe du Nord",
+                "shape": [
+                    [0.34, 0.02], [0.6, 0.02], [0.66, 0.14],
+                    [0.58, 0.28], [0.54, 0.12], [0.34, 0.08]
+                ],
+                "fillColor": "rgba(52, 211, 153, 0.10)",
+                "strokeColor": "rgba(52, 211, 153, 0.35)",
+                "labelX": 0.5, "labelY": 0.03,
+                "cards": [
+                    { "id": "tc_linne", "x": 0.5, "y": 0.1 } // Linné — Suède
+                ]
+            },
+            // ── Méditerranée & Afrique du Nord ──
+            {
+                "id": "mediterranee",
+                "name": "Méditerranée",
+                "shape": [
+                    [0.18, 0.5], [0.38, 0.52], [0.52, 0.46],
+                    [0.62, 0.5], [0.64, 0.64], [0.5, 0.72],
+                    [0.26, 0.72], [0.14, 0.64]
+                ],
+                "fillColor": "rgba(251, 146, 60, 0.10)",
+                "strokeColor": "rgba(251, 146, 60, 0.35)",
+                "labelX": 0.38, "labelY": 0.73,
+                "cards": [
+                    { "id": "tc_masque",      "x": 0.36, "y": 0.6 }, // Le Masque — Grèce antique
+                    { "id": "tc_academie",    "x": 0.46, "y": 0.56 }, // Académie des Sciences — Paris/Med
+                    { "id": "tc_bibliotheque","x": 0.54, "y": 0.62 }, // Bibliothèque — Alexandrie (Égypte)
+                    { "id": "card12",         "x": 0.3, "y": 0.56 } // Théâtre Romain — Lyon/Rome
+                ]
+            },
+            // ── Moyen-Orient & Asie ──
+            {
+                "id": "asie",
+                "name": "Asie & Moyen-Orient",
+                "shape": [
+                    [0.62, 0.14], [0.96, 0.14], [0.96, 0.7],
+                    [0.72, 0.72], [0.62, 0.64], [0.62, 0.5],
+                    [0.66, 0.14]
+                ],
+                "fillColor": "rgba(244, 114, 182, 0.10)",
+                "strokeColor": "rgba(244, 114, 182, 0.35)",
+                "labelX": 0.78, "labelY": 0.15,
+                "cards": [
+                    { "id": "tc_ibn_battuta", "x": 0.68, "y": 0.3 }, // Ibn Battuta — Maroc/voyages
+                    { "id": "tc_cabinet",     "x": 0.8, "y": 0.4 }, // Cabinet de curiosités — Orient
+                    { "id": "tc_herbier",     "x": 0.86, "y": 0.28 } // L'Herbier — Asie (orig. botanique)
+                ]
+            },
+            // ── Amériques ──
+            {
+                "id": "ameriques",
+                "name": "Amériques",
+                "shape": [
+                    [0.02, 0.14], [0.14, 0.12], [0.18, 0.22],
+                    [0.18, 0.5], [0.14, 0.64], [0.02, 0.68]
+                ],
+                "fillColor": "rgba(56, 189, 248, 0.10)",
+                "strokeColor": "rgba(56, 189, 248, 0.35)",
+                "labelX": 0.08, "labelY": 0.7,
+                "cards": [
+                    { "id": "tc_microscope",  "x": 0.08, "y": 0.28 }, // Le Microscope — Amérique (modern science)
+                    { "id": "card17",         "x": 0.1, "y": 0.44 }, // Jardin Curiosités (placeholder)
+                    { "id": "card21",         "x": 0.1, "y": 0.56 }, // Musée Confluences (placeholder)
+                    { "id": "card15",         "x": 0.08, "y": 0.38 } // Horloge Astronomique
+                ]
+            }
+        ]
+}

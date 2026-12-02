@@ -15326,13 +15326,23 @@
         }
 
         // Choix initial depuis l'overlay : mémorise puis reprend le démarrage.
+        // Carte pas encore chargée : initApp() trouvera la langue au 'load'.
+        let _langAttendInit = false;   // true si initApp() attend le choix
         function chooseLanguage(lang) {
             try { localStorage.setItem(LANG_KEY, lang); } catch(e) {}
             const ov = document.getElementById('langSelectOverlay');
             if (ov) ov.classList.remove('show');
             applyLanguage(lang);
-            if (typeof _initAppAfterLang === 'function') _accesPuisDemarrer();
+            if (_langAttendInit) { _langAttendInit = false; _accesPuisDemarrer(); }
         }
+        // Premier lancement : l'écran de langue s'affiche tout de suite, sans
+        // attendre le 'load' de la carte (style, tuiles et sprites en 4G).
+        try {
+            if (!localStorage.getItem(LANG_KEY)) {
+                const _ovLang = document.getElementById('langSelectOverlay');
+                if (_ovLang) _ovLang.classList.add('show');
+            }
+        } catch(e) {}
 
         // Bascule en cours de partie (menu avatar). On recharge : le DOM a été
         // traduit en place, revenir au français exigerait de tout reconstruire.
@@ -24888,7 +24898,7 @@
             try { _savedLang = localStorage.getItem(LANG_KEY); } catch(e) {}
             if (!_savedLang) {
                 const _ov = document.getElementById('langSelectOverlay');
-                if (_ov) { _ov.classList.add('show'); return; }
+                if (_ov) { _ov.classList.add('show'); _langAttendInit = true; return; }
             }
             applyLanguage(_savedLang || 'fr');
             _accesPuisDemarrer();   // code d'accès du test, puis _initAppAfterLang
