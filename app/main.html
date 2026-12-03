@@ -64,6 +64,12 @@
     <link rel="preload" href="./main/contenu/en.jsonc" as="fetch" crossorigin>
 </head>
 <body class="ui-masque-avatar ui-masque-poussiere ui-masque-journal_quetes ui-masque-jumelles ui-masque-explorium ui-masque-qg ui-masque-collection ui-masque-sac ui-masque-explorium_btn">
+    <div id="ecranAttente" class="lang-select-overlay show" style="position:fixed;z-index:100000" aria-hidden="true">
+        <div class="lang-select-logo">Exp<em>Lore</em></div>
+        <div class="lang-select-sub">Explorateurs de la Mémoire · Lyon</div>
+        <div class="lang-select-title" style="visibility:hidden">Langue · Language</div>
+        <div class="lang-select-btns" style="visibility:hidden"><button class="lang-select-btn" tabindex="-1"><span class="lang-select-flag">🇫🇷</span> Français</button><button class="lang-select-btn" tabindex="-1"><span class="lang-select-flag">🇬🇧</span> English</button></div>
+    </div>
     <!-- Symbole partagé : le cadenas de l'Explorium, sur le sceau de la porte du QG
          et sur le badge des boutons Explorium. Le même signe aux deux endroits. -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2602,11 +2608,21 @@
                     const s = document.createElement('script');
                     s.src = './main/jeu.js';
                     s.onerror = () => echec(new Error('jeu.js'));
+                    // jeu.js exécuté : l'écran de langue (ou la carte) a pris le relais.
+                    s.onload = () => { const a = document.getElementById('ecranAttente'); if (a) a.remove(); };
                     document.body.appendChild(s);
                 })
                 .catch(echec);
             function echec(e) {
                 console.error('[main] démarrage impossible', e);
+                // Ouvert en double-clic (file://) : le navigateur bloque la lecture du contenu.
+                const a = document.getElementById('ecranAttente');
+                if (a && location.protocol === 'file:') {
+                    const m = document.createElement('div');
+                    m.className = 'lang-select-sub';
+                    m.textContent = 'Ouvrir main.html via un serveur local (http://localhost/…), pas en double-clic.';
+                    a.appendChild(m);
+                }
                 const b = document.createElement('button');
                 b.textContent = '↻';
                 b.setAttribute('aria-label', 'Recharger');
@@ -2621,7 +2637,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             // Désinscrire immédiatement tous les SW sur localhost
-            if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+            if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]sw=1\b/.test(location.search)) {
                 navigator.serviceWorker.getRegistrations().then(regs => {
                     regs.forEach(reg => { reg.unregister(); console.log('[PWA] SW désinscrit:', reg.scope); });
                 });
@@ -2630,10 +2646,10 @@
             }
             window.addEventListener('load', () => {
                 // Ne pas enregistrer sur localhost
-                if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]sw=1\b/.test(location.search)) {
                     return;
                 }
-                navigator.serviceWorker.register('./sw.js')
+                navigator.serviceWorker.register('./sw-main.js', { scope: './main' })
                     .then((reg) => {
                         console.log('[PWA] Service Worker enregistré', reg.scope);
                         reg.addEventListener('updatefound', () => {
@@ -2662,9 +2678,8 @@
         }
 
         // Bannière « nouvelle version » : discrète, en haut, avec un bouton de
-        // rechargement. Le réseau passe en premier (sw.js) : recharger sert bien la
-        // nouvelle version. Détection = changement de sw.js : son CACHE_VERSION doit
-        // donc être incrémenté à chaque mise en ligne de test.html.
+        // rechargement. Détection = nouveau sw-main.js, généré à chaque changement
+        // de la coque (main.html, jeu.js, style.css, contenu) : rien à incrémenter.
         function afficherBanniereMaj() {
             if (document.getElementById('banniereMaj')) return;
             const b = document.createElement('div');

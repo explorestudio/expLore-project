@@ -1,0 +1,46 @@
+{
+    // F5 : lance le serveur local (outils/serveur.js) puis ouvre la page dans Chrome
+    // dès que le serveur affiche son adresse.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "main.html (serveur local)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/outils/serveur.js",
+            "args": ["8080"],
+            "console": "integratedTerminal",
+            "serverReadyAction": {
+                "pattern": "localhost:([0-9]+)",
+                "uriFormat": "http://localhost:%s/app/main.html",
+                "action": "debugWithChrome"
+            }
+        },
+        {
+            "name": "main.html + Service Worker (serveur local)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/outils/serveur.js",
+            "args": ["8080"],
+            "console": "integratedTerminal",
+            "serverReadyAction": {
+                "pattern": "localhost:([0-9]+)",
+                "uriFormat": "http://localhost:%s/app/main.html?sw=1",
+                "action": "debugWithChrome"
+            }
+        },
+        {
+            "name": "test.html (serveur local)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/outils/serveur.js",
+            "args": ["8080"],
+            "console": "integratedTerminal",
+            "serverReadyAction": {
+                "pattern": "localhost:([0-9]+)",
+                "uriFormat": "http://localhost:%s/app/test.html",
+                "action": "debugWithChrome"
+            }
+        }
+    ]
+}

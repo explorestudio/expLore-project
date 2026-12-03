@@ -241,11 +241,21 @@ const chargeur = `<script>
                     const s = document.createElement('script');
                     s.src = './main/jeu.js';
                     s.onerror = () => echec(new Error('jeu.js'));
+                    // jeu.js exécuté : l'écran de langue (ou la carte) a pris le relais.
+                    s.onload = () => { const a = document.getElementById('ecranAttente'); if (a) a.remove(); };
                     document.body.appendChild(s);
                 })
                 .catch(echec);
             function echec(e) {
                 console.error('[main] démarrage impossible', e);
+                // Ouvert en double-clic (file://) : le navigateur bloque la lecture du contenu.
+                const a = document.getElementById('ecranAttente');
+                if (a && location.protocol === 'file:') {
+                    const m = document.createElement('div');
+                    m.className = 'lang-select-sub';
+                    m.textContent = 'Ouvrir main.html via un serveur local (http://localhost/…), pas en double-clic.';
+                    a.appendChild(m);
+                }
                 const b = document.createElement('button');
                 b.textContent = '↻';
                 b.setAttribute('aria-label', 'Recharger');
@@ -273,6 +283,32 @@ const prechargements = ['<link rel="stylesheet" href="./main/style.css">',
 remplacements.push({ debut: st.index, fin: st.index + st[0].length, texte: prechargements });
 remplacements.sort((a, b) => b.debut - a.debut).forEach(r => { html = html.slice(0, r.debut) + r.texte + html.slice(r.fin); });
 html = html.replace('./manifest-test.json', './manifest-main.json');
+// Écran d'attente pendant le téléchargement de jeu.js : même mise en page que
+// l'écran de langue (boutons présents mais invisibles), pour qu'il prenne le
+// relais sans saut. Retiré par le chargeur une fois jeu.js exécuté.
+const ecranAttente = '<div id="ecranAttente" class="lang-select-overlay show" style="position:fixed;z-index:100000" aria-hidden="true">' + NL
+    + '        <div class="lang-select-logo">Exp<em>Lore</em></div>' + NL
+    + '        <div class="lang-select-sub">Explorateurs de la Mémoire · Lyon</div>' + NL
+    + '        <div class="lang-select-title" style="visibility:hidden">Langue · Language</div>' + NL
+    + '        <div class="lang-select-btns" style="visibility:hidden"><button class="lang-select-btn" tabindex="-1"><span class="lang-select-flag">🇫🇷</span> Français</button><button class="lang-select-btn" tabindex="-1"><span class="lang-select-flag">🇬🇧</span> English</button></div>' + NL
+    + '    </div>';
+if (!/<body[^>]*>/.test(html)) rien('balise <body> introuvable');
+html = html.replace(/<body[^>]*>/, t => t + NL + '    ' + ecranAttente);
+
+// Service Worker propre à main.html (sw-main.js, portée './main'). Sur localhost,
+// le SW reste coupé sauf avec ?sw=1 dans l'adresse (pour le tester).
+const LOCAL = "if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {";
+const debutPwa = html.indexOf('PWA — Enregistrement Service Worker');
+if (debutPwa < 0) rien('bloc d\'enregistrement du Service Worker introuvable');
+let pwa = html.slice(debutPwa);
+if (pwa.split(LOCAL).length !== 3) rien('tests localhost du Service Worker introuvables (2 attendus)');
+if (!pwa.includes("register('./sw.js')")) rien("register('./sw.js') introuvable");
+pwa = pwa.split(LOCAL).join("if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]sw=1\\b/.test(location.search)) {")
+    .replace("register('./sw.js')", "register('./sw-main.js', { scope: './main' })")
+    .replace(/\/\/ rechargement\. Le réseau passe en premier[^\n]*\n(\s*\/\/[^\n]*\n)*/,
+        '// rechargement. Détection = nouveau sw-main.js, généré à chaque changement' + NL
+        + '        // de la coque (main.html, jeu.js, style.css, contenu) : rien à incrémenter.' + NL);
+html = html.slice(0, debutPwa) + pwa;
 fs.writeFileSync(path.join(APP, 'main.html'), remplacerIcones(html, './main/img/icones/'));
 
 // Manifeste PWA propre à main.html (sinon l'icône installée ouvrirait test.html).
@@ -281,9 +317,25 @@ Object.assign(man, { id: './main.html', start_url: './main.html', name: 'ExpLore
     description: 'Explorateurs de la Mémoire' });
 fs.writeFileSync(path.join(APP, 'manifest-main.json'), JSON.stringify(man, null, 2) + '\n');
 
+// ── 4. Service Worker de main.html ─────────────────────────────────────
+// VERSION = empreinte de la coque : change dès qu'un de ces fichiers change.
+// MEDIAS_VERSION : à incrémenter seulement pour forcer le retéléchargement
+// de tous les médias (cas exceptionnel).
+const MEDIAS_VERSION = 'v1';
+const coque = ['./main.html', './main/jeu.js', './main/style.css', ...listeFichiers, './manifest-main.json'];
+const empreinte = require('crypto').createHash('sha1');
+coque.forEach(f => empreinte.update(fs.readFileSync(path.join(APP, f))));
+const VERSION_SW = empreinte.digest('hex').slice(0, 10);
+const modeleSw = fs.readFileSync(path.join(__dirname, 'sw-main.modele.js'), 'utf8');
+fs.writeFileSync(path.join(APP, 'sw-main.js'), modeleSw
+    .replace('__VERSION__', VERSION_SW)
+    .replace('__MEDIAS_VERSION__', MEDIAS_VERSION)
+    .replace('__FICHIERS_COQUE__', JSON.stringify(coque)));
+
 const ko = (p) => (fs.statSync(p).size / 1024).toFixed(0) + ' Ko';
 console.log('main.html          ', ko(path.join(APP, 'main.html')));
 console.log('main/jeu.js        ', ko(path.join(OUT, 'jeu.js')));
 console.log('main/style.css     ', ko(path.join(OUT, 'style.css')));
 Object.keys(fichiers).forEach(f => console.log(('main/contenu/' + f + '.jsonc').padEnd(20), ko(path.join(OUT, 'contenu', f + '.jsonc'))));
 console.log('Contenu extrait et vérifié :', trouves.length, 'blocs');
+console.log('sw-main.js          version', VERSION_SW, '· médias', MEDIAS_VERSION);
