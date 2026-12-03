@@ -12,7 +12,8 @@
 //      (Newtonsoft.Json ignore les commentaires). Dans jeu.js, chaque
 //      déclaration devient `const POIS = CONTENU.POIS;`.
 //   4. L'image base64 de la Voûte V2 (≈ 550 Ko) devient un fichier .jpg, et les
-//      icônes de la mappe pointent vers leurs versions allégées (optimiser-icones.js).
+//      icônes et images pointent vers leurs versions allégées (optimiser-icones.js,
+//      optimiser-medias.js).
 //   5. Sauvegarde isolée : préfixe localStorage `main_v1__`.
 //
 // Tant que test.html reste la version de référence, ne pas éditer main.html
@@ -53,6 +54,24 @@ function remplacerIcones(texte, prefixe) {
         return fs.existsSync(path.join(ICONES, web)) ? prefixe + web : tout;
     });
 }
+// Images allégées (optimiser-medias.js) : [./]assets/<chemin>.png|jpg[?v=N] → <prefixe><chemin>.webp
+// (prefixe = dossier app/main/img vu depuis le fichier qui cite l'image).
+const IMG = path.join(OUT, 'img');
+function remplacerMedias(texte, prefixe) {
+    return texte.replace(/(?:\.\/)?assets\/((?!Icons\/)[^'"?)`]+?)\.(?:png|jpe?g)(\?v=\d+)?/gi, (tout, chemin) => {
+        const web = chemin + '.webp';
+        return fs.existsSync(path.join(IMG, web)) ? prefixe + web : tout;
+    });
+}
+// Sons allégés (optimiser-audio.js) : [./]assets/audio/<chemin>.mp3 → <prefixe audio><chemin>.m4a
+const AUDIO = path.join(OUT, 'audio');
+function remplacerSons(texte, prefixe) {
+    return texte.replace(/(?:\.\/)?assets\/audio\/([^'"?)`]+?)\.mp3/gi, (tout, chemin) =>
+        fs.existsSync(path.join(AUDIO, chemin + '.m4a')) ? prefixe + chemin + '.m4a' : tout);
+}
+// prefixe = dossier app/main/img vu depuis le fichier qui cite le média.
+const alleger = (texte, prefixe) => remplacerSons(
+    remplacerMedias(remplacerIcones(texte, prefixe + 'icones/'), prefixe), prefixe.replace(/img\/$/, 'audio/'));
 
 // ── Scripts en ligne ───────────────────────────────────────────────────
 const scripts = [];
@@ -181,7 +200,7 @@ fs.mkdirSync(path.join(OUT, 'contenu'), { recursive: true });
 const entete = (f) => '// ExpLore — contenu « ' + f + ' », généré depuis app/test.html par outils/construire-main.js.' + NL
     + '// JSON avec commentaires (JSONC). Clés = noms des constantes du code.' + NL;
 Object.entries(fichiers).forEach(([f, blocs]) => {
-    const corps = blocs.map(b => '    ' + JSON.stringify(b.nom) + ': ' + remplacerIcones(b.jsonc, './main/img/icones/')).join(',' + NL + NL);
+    const corps = blocs.map(b => '    ' + JSON.stringify(b.nom) + ': ' + alleger(b.jsonc, './main/img/')).join(',' + NL + NL);
     fs.writeFileSync(path.join(OUT, 'contenu', f + '.jsonc'), entete(f) + '{' + NL + corps + NL + '}' + NL);
 });
 const listeFichiers = Object.keys(CONTENU).map(f => './main/contenu/' + f + '.jsonc');
@@ -189,13 +208,13 @@ const listeFichiers = Object.keys(CONTENU).map(f => './main/contenu/' + f + '.js
 // ── Code du jeu ────────────────────────────────────────────────────────
 fs.writeFileSync(path.join(OUT, 'jeu.js'),
     '// ExpLore — code du jeu, généré depuis app/test.html par outils/construire-main.js.' + NL
-    + '// Le contenu (window.CONTENU) est chargé avant ce fichier par main.html.' + NL + remplacerIcones(code, './main/img/icones/'));
+    + '// Le contenu (window.CONTENU) est chargé avant ce fichier par main.html.' + NL + alleger(code, './main/img/'));
 
 // ── 3. CSS → fichier ───────────────────────────────────────────────────
 const reStyle = /<style[^>]*>([\s\S]*?)<\/style>/;
 const css = html.match(reStyle);
 if (!css) rien('bloc <style> introuvable');
-fs.writeFileSync(path.join(OUT, 'style.css'), remplacerIcones(css[1], './img/icones/').replace(/url\((['"]?)\.\/assets\//g, 'url($1../assets/'));
+fs.writeFileSync(path.join(OUT, 'style.css'), alleger(css[1], './img/').replace(/url\((['"]?)\.\/assets\//g, 'url($1../assets/'));
 
 // ── main.html ──────────────────────────────────────────────────────────
 const chargeur = `<script>
@@ -309,7 +328,7 @@ pwa = pwa.split(LOCAL).join("if ((location.hostname === 'localhost' || location.
         '// rechargement. Détection = nouveau sw-main.js, généré à chaque changement' + NL
         + '        // de la coque (main.html, jeu.js, style.css, contenu) : rien à incrémenter.' + NL);
 html = html.slice(0, debutPwa) + pwa;
-fs.writeFileSync(path.join(APP, 'main.html'), remplacerIcones(html, './main/img/icones/'));
+fs.writeFileSync(path.join(APP, 'main.html'), alleger(html, './main/img/'));
 
 // Manifeste PWA propre à main.html (sinon l'icône installée ouvrirait test.html).
 const man = JSON.parse(fs.readFileSync(path.join(APP, 'manifest-test.json'), 'utf8'));

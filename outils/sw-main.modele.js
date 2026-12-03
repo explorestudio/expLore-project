@@ -28,7 +28,7 @@ const FICHIERS_COQUE = __FICHIERS_COQUE__;
 const BASE = new URL('./', self.location).href;           // …/app/
 const URLS_COQUE = new Set(FICHIERS_COQUE.map(f => new URL(f, BASE).href));
 const URL_PAGE = new URL('./main.html', BASE).href;
-const DOSSIERS_MEDIAS = ['./main/img/', './assets/'].map(d => new URL(d, BASE).href);
+const DOSSIERS_MEDIAS = ['./main/img/', './main/audio/', './assets/'].map(d => new URL(d, BASE).href);
 // Bibliothèques externes à version figée dans l'adresse (…@4.4.1/…).
 const EXTERNES_FIGES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/[^/]+@\d[^/]*\//;
 
@@ -36,12 +36,13 @@ self.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-// Installation : toute la coque ou rien (cache: 'reload' contourne le cache HTTP,
-// sinon une coque neuve pourrait contenir un fichier ancien).
+// Installation : toute la coque ou rien. cache: 'no-cache' revalide chaque fichier
+// auprès du serveur (304 si inchangé, donc pas de second téléchargement à la
+// première visite) sans jamais reprendre une copie périmée du cache HTTP.
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(COQUE).then(cache =>
-            cache.addAll(FICHIERS_COQUE.map(f => new Request(new URL(f, BASE).href, { cache: 'reload' }))))
+            cache.addAll(FICHIERS_COQUE.map(f => new Request(new URL(f, BASE).href, { cache: 'no-cache' }))))
     );
 });
 

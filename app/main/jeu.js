@@ -13879,7 +13879,7 @@
                     if (btn) btn.classList.add('has-png');
                 };
                 img.onerror = function() { /* silencieux : on garde l'emoji */ };
-                img.src = './assets/Cards/Carnet.png';
+                img.src = './main/img/Cards/Carnet.webp';
             } catch(e) { /* fallback emoji par défaut, rien à faire */ }
         })();
 
@@ -22878,7 +22878,7 @@
         // taille et position du fond, pour un médaillon de 46 px) ; dans le visual
         // novel, l'image entière en buste rond. Image absente ou illisible :
         // silhouette générique en SVG.
-        const FINALE_PNJ_IMG = './assets/PNJs/DavidEtCanelle.png';
+        const FINALE_PNJ_IMG = './main/img/PNJs/DavidEtCanelle.webp';
         const FINALE_PNJ_CADRAGE = {
             david:   { taille: '111px 83px', pos: '-13px -12px' },
             canelle: { taille: '111px 83px', pos: '-46px -14px' },
