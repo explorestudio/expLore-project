@@ -20,7 +20,7 @@
    tous les caches « explore-* » qui ne sont pas le sien.
    ───────────────────────────────────────────────────────────── */
 
-const VERSION = '41d00a90f0';
+const VERSION = '015528ca95';
 const COQUE = 'main-coque-' + VERSION;
 const MEDIAS = 'main-medias-v1';
 const FICHIERS_COQUE = ["./main.html","./main/jeu.js","./main/style.css","./main/contenu/carte.jsonc","./main/contenu/cartes.jsonc","./main/contenu/recits.jsonc","./main/contenu/quetes.jsonc","./main/contenu/en.jsonc","./manifest-main.json"];
