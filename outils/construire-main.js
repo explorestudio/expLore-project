@@ -15,6 +15,8 @@
 //      icônes et images pointent vers leurs versions allégées (optimiser-icones.js,
 //      optimiser-medias.js).
 //   5. Sauvegarde isolée : préfixe localStorage `main_v1__`.
+//   6. Les réglages de la version (const CONFIG : codes d'accès, journal…)
+//      partent dans app/main/config/test.jsonc.
 //
 // Tant que test.html reste la version de référence, ne pas éditer main.html
 // ni app/main/ à la main : relancer ce script. Le contrôle final vérifie que
@@ -38,7 +40,13 @@ const CONTENU = {
     recits: ['CARD_DIALOGUES', 'ECHO_TEXTS', 'INTRO_BD_STEPS', 'JSB_ENTRIES', 'VF_CONTEMPLATIONS', 'VN_MOTS_CLES'],
     quetes: ['GRAPPE_QUESTS', 'LOCAL_QUESTS', 'PLAYER_RANKS'],
     en:     ['I18N_EN'],
+    // Réglages de la version (codes d'accès, journal…) : un fichier par version,
+    // main/config/<version>.jsonc, lu par la page d'entrée de cette version.
+    config: ['CONFIG'],
 };
+const VERSION_JEU = 'test';   // test.html → main/config/test.jsonc
+// Chemin servi (depuis app/) du fichier qui reçoit un groupe de contenu.
+const cheminContenu = (f) => f === 'config' ? './main/config/' + VERSION_JEU + '.jsonc' : './main/contenu/' + f + '.jsonc';
 const PREFIXE_TEST = 'indextest_v2__';
 const PREFIXE_MAIN = 'main_v1__';
 
@@ -197,13 +205,14 @@ code = code.replace(reB64, "$1'./main/img/carte-lyon-v2.jpg'");
 
 // ── Écriture du contenu ────────────────────────────────────────────────
 fs.mkdirSync(path.join(OUT, 'contenu'), { recursive: true });
-const entete = (f) => '// ExpLore — contenu « ' + f + ' », généré depuis app/test.html par outils/construire-main.js.' + NL
+fs.mkdirSync(path.join(OUT, 'config'), { recursive: true });
+const entete = (f) => '// ExpLore — ' + (f === 'config' ? 'réglages de la version « ' + VERSION_JEU : 'contenu « ' + f) + ' », généré depuis app/test.html par outils/construire-main.js.' + NL
     + '// JSON avec commentaires (JSONC). Clés = noms des constantes du code.' + NL;
 Object.entries(fichiers).forEach(([f, blocs]) => {
     const corps = blocs.map(b => '    ' + JSON.stringify(b.nom) + ': ' + alleger(b.jsonc, './main/img/')).join(',' + NL + NL);
-    fs.writeFileSync(path.join(OUT, 'contenu', f + '.jsonc'), entete(f) + '{' + NL + corps + NL + '}' + NL);
+    fs.writeFileSync(path.join(APP, cheminContenu(f)), entete(f) + '{' + NL + corps + NL + '}' + NL);
 });
-const listeFichiers = Object.keys(CONTENU).map(f => './main/contenu/' + f + '.jsonc');
+const listeFichiers = Object.keys(CONTENU).map(cheminContenu);
 
 // ── Code du jeu ────────────────────────────────────────────────────────
 fs.writeFileSync(path.join(OUT, 'jeu.js'),
@@ -355,6 +364,6 @@ const ko = (p) => (fs.statSync(p).size / 1024).toFixed(0) + ' Ko';
 console.log('main.html          ', ko(path.join(APP, 'main.html')));
 console.log('main/jeu.js        ', ko(path.join(OUT, 'jeu.js')));
 console.log('main/style.css     ', ko(path.join(OUT, 'style.css')));
-Object.keys(fichiers).forEach(f => console.log(('main/contenu/' + f + '.jsonc').padEnd(20), ko(path.join(OUT, 'contenu', f + '.jsonc'))));
+Object.keys(fichiers).forEach(f => console.log(cheminContenu(f).slice(2).padEnd(20), ko(path.join(APP, cheminContenu(f)))));
 console.log('Contenu extrait et vérifié :', trouves.length, 'blocs');
 console.log('sw-main.js          version', VERSION_SW, '· médias', MEDIAS_VERSION);

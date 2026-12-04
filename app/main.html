@@ -62,6 +62,7 @@
     <link rel="preload" href="./main/contenu/recits.jsonc" as="fetch" crossorigin>
     <link rel="preload" href="./main/contenu/quetes.jsonc" as="fetch" crossorigin>
     <link rel="preload" href="./main/contenu/en.jsonc" as="fetch" crossorigin>
+    <link rel="preload" href="./main/config/test.jsonc" as="fetch" crossorigin>
 </head>
 <body class="ui-masque-avatar ui-masque-poussiere ui-masque-journal_quetes ui-masque-jumelles ui-masque-explorium ui-masque-qg ui-masque-collection ui-masque-sac ui-masque-explorium_btn">
     <div id="ecranAttente" class="lang-select-overlay show" style="position:fixed;z-index:100000" aria-hidden="true">
@@ -190,7 +191,7 @@
             </div>
 
             <!-- Bandeau version (discret, en haut à gauche sous l'avatar) -->
-            <div class="hud-version" id="hudVersion">v1.9.104</div>
+            <div class="hud-version" id="hudVersion">v1.9.105</div>
 
             <!-- Dust counter (top-right) -->
             <div class="hud-dust">
@@ -2573,7 +2574,7 @@
         // pu passer pendant le chargement : leurs écouteurs posés après coup
         // sont exécutés aussitôt, dans l'ordre.
         (function () {
-            const FICHIERS = ["./main/contenu/carte.jsonc","./main/contenu/cartes.jsonc","./main/contenu/recits.jsonc","./main/contenu/quetes.jsonc","./main/contenu/en.jsonc"];
+            const FICHIERS = ["./main/contenu/carte.jsonc","./main/contenu/cartes.jsonc","./main/contenu/recits.jsonc","./main/contenu/quetes.jsonc","./main/contenu/en.jsonc","./main/config/test.jsonc"];
             function rattraper(cible, type, passe) {
                 const ajouter = cible.addEventListener;
                 cible.addEventListener = function (t, fn, opts) {

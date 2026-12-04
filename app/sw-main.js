@@ -20,10 +20,10 @@
    tous les caches « explore-* » qui ne sont pas le sien.
    ───────────────────────────────────────────────────────────── */
 
-const VERSION = '015528ca95';
+const VERSION = 'cf58381143';
 const COQUE = 'main-coque-' + VERSION;
 const MEDIAS = 'main-medias-v1';
-const FICHIERS_COQUE = ["./main.html","./main/jeu.js","./main/style.css","./main/contenu/carte.jsonc","./main/contenu/cartes.jsonc","./main/contenu/recits.jsonc","./main/contenu/quetes.jsonc","./main/contenu/en.jsonc","./manifest-main.json"];
+const FICHIERS_COQUE = ["./main.html","./main/jeu.js","./main/style.css","./main/contenu/carte.jsonc","./main/contenu/cartes.jsonc","./main/contenu/recits.jsonc","./main/contenu/quetes.jsonc","./main/contenu/en.jsonc","./main/config/test.jsonc","./manifest-main.json"];
 
 const BASE = new URL('./', self.location).href;           // …/app/
 const URLS_COQUE = new Set(FICHIERS_COQUE.map(f => new URL(f, BASE).href));

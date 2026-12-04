@@ -12,7 +12,7 @@
         // toutes les clés localStorage / sessionStorage passent sous un préfixe.
         // Préfixe neuf : l'ancienne sauvegarde du hub (indextest__) n'est pas relue.
         (function () {
-            const P = 'indextest_v2__';
+            const P = 'test2_v1__';   // 04/12 : sauvegarde propre, séparée de test.html
             const S = Storage.prototype;
             const _get = S.getItem, _set = S.setItem, _rem = S.removeItem, _key = S.key;
             S.getItem    = function (k)    { return _get.call(this, P + k); };

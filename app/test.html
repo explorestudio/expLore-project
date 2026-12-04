@@ -10609,7 +10609,7 @@
             </div>
 
             <!-- Bandeau version (discret, en haut à gauche sous l'avatar) -->
-            <div class="hud-version" id="hudVersion">v1.9.104</div>
+            <div class="hud-version" id="hudVersion">v1.9.105</div>
 
             <!-- Dust counter (top-right) -->
             <div class="hud-dust">
@@ -13001,33 +13001,45 @@
         const LANG_KEY = 'lyon_cards_lang';   // clé localStorage dédiée (survit à saveProgress)
         let CURRENT_LANG = 'fr';
 
-        // ── Test Bellecour : codes d'accès, journal, formulaire post-test ──
-        // Alphabet sans O, 0, I, 1 ni L (confusions à l'oral et à l'écrit),
-        // sauf le code équipe, historique. Validation insensible à la casse.
-        const TEST_CODE_EQUIPE = 'CNL0DVD';
-        const TEST_CODES = [
-            TEST_CODE_EQUIPE,
+        // ── Réglages de la version (étape 4a, 04/12) ──
+        // Ce qui change d'une version à l'autre (test, démo…) est regroupé ici.
+        // main.html le lit dans main/config/<version>.jsonc (outils/construire-main.js).
+        // Les anciens noms (TEST_CODES, JOURNAL_ENDPOINT…) restent, pris dans CONFIG.
+        const CONFIG = {
+            // Test Bellecour : codes d'accès, journal, formulaire post-test.
+            // Alphabet sans O, 0, I, 1 ni L (confusions à l'oral et à l'écrit),
+            // sauf le code équipe, historique. Validation insensible à la casse.
+            codeEquipe: 'CNL0DVD',
+            codesTest: [
             '2NWQW3K', '2Z7QTET', '4Q4ADR2', '4UYQKAR', '4V37TXU', '5N2CC65', '6XM6TTM', '6YEFG64', '75UVQJ5', '7C75SQ8',
             '7PU58HE', '7QRMN6R', '96EW3G4', 'AR67VKN', 'AV3UR5B', 'CHGYPQ9', 'CKMNW6N', 'CNHZ744', 'CUPC7KF', 'D7NURMP',
             'DY8JJRC', 'E3RA9Q9', 'ESW2PE4', 'FKW9FVP', 'GXQ4HWM', 'JAUUNG3', 'JQPZ6Y7', 'JRHTWV2', 'KUXXGT6', 'M5E8HWK',
             'MTNU958', 'MVWF2XY', 'NFDR2G7', 'NT3Y27R', 'PBDGV4Y', 'QV2SZ8W', 'TJR36FJ', 'TTFR5T9', 'U226UG9', 'UR8VYE4',
             'VNQBN2F', 'X3M7XE8', 'X6S9H8X', 'XEBJ2WV', 'XS3QRCM', 'Y5SJUXQ', 'Z2UY9Y8', 'ZPCTG4Q', 'ZPMP27U', 'ZTHR2K4'
-        ];
-        // Code invité (brief sessions et codes, lot D) : accès au jeu sans aucune
-        // collecte, réutilisable, jamais vérifié au serveur. Hors de TEST_CODES.
-        // TEST123 jusqu'au 20/11, puis TEST124.
-        const GUEST_CODE = 'TEST124';
-        // Code public avec collecte (20/11) : journal et GPS comme un code de test,
-        // mais réutilisable (ni expiration, ni consommation, ni vérification au Sheet).
-        // Pour lui comme pour l'invité, la fin d'une heure = quête Google Form seule.
-        const CODE_PUBLIC_COLLECTE = 'TEST123';
-        // Lot B : vérification des codes au Google Sheet (onglet « codes »).
-        // Activée le 06/11 avant le test terrain : le script déployé doit avoir l'action check.
-        const CODES_SERVEUR_ACTIF = true;
-        // URL /exec du déploiement Apps Script (voir journal_endpoint.gs).
-        // Vide : le journal fonctionne en local uniquement, sans erreur.
-        const JOURNAL_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzZ5-lVgLq4Q_lToes1Zq7KlSSsCKDuGjeX8dZbWYMC-8RerPooTmDGN1fAXauBDpC6/exec';
-        const POSTTEST_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform';
+            ],
+            // Code invité (brief sessions et codes, lot D) : accès au jeu sans aucune
+            // collecte, réutilisable, jamais vérifié au serveur. Hors de TEST_CODES.
+            // TEST123 jusqu'au 20/11, puis TEST124.
+            codeInvite: 'TEST124',
+            // Code public avec collecte (20/11) : journal et GPS comme un code de test,
+            // mais réutilisable (ni expiration, ni consommation, ni vérification au Sheet).
+            // Pour lui comme pour l'invité, la fin d'une heure = quête Google Form seule.
+            codePublicCollecte: 'TEST123',
+            // Lot B : vérification des codes au Google Sheet (onglet « codes »).
+            // Activée le 06/11 avant le test terrain : le script déployé doit avoir l'action check.
+            codesServeur: true,
+            // URL /exec du déploiement Apps Script (voir journal_endpoint.gs).
+            // Vide : le journal fonctionne en local uniquement, sans erreur.
+            journalUrl: 'https://script.google.com/macros/s/AKfycbzZ5-lVgLq4Q_lToes1Zq7KlSSsCKDuGjeX8dZbWYMC-8RerPooTmDGN1fAXauBDpC6/exec',
+            formulairePostTest: 'https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform'
+        };
+        const TEST_CODE_EQUIPE     = CONFIG.codeEquipe;
+        const TEST_CODES           = [TEST_CODE_EQUIPE, ...CONFIG.codesTest];
+        const GUEST_CODE           = CONFIG.codeInvite;
+        const CODE_PUBLIC_COLLECTE = CONFIG.codePublicCollecte;
+        const CODES_SERVEUR_ACTIF  = CONFIG.codesServeur;
+        const JOURNAL_ENDPOINT     = CONFIG.journalUrl;
+        const POSTTEST_FORM_URL    = CONFIG.formulairePostTest;
 
         // Table FR → EN. La clé est la chaîne française EXACTE (après trim).
         const I18N_EN = {
