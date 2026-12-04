@@ -10609,7 +10609,7 @@
             </div>
 
             <!-- Bandeau version (discret, en haut à gauche sous l'avatar) -->
-            <div class="hud-version" id="hudVersion">v1.9.105</div>
+            <div class="hud-version" id="hudVersion">v1.9.106</div>
 
             <!-- Dust counter (top-right) -->
             <div class="hud-dust">
@@ -13031,10 +13031,28 @@
             // URL /exec du déploiement Apps Script (voir journal_endpoint.gs).
             // Vide : le journal fonctionne en local uniquement, sans erreur.
             journalUrl: 'https://script.google.com/macros/s/AKfycbzZ5-lVgLq4Q_lToes1Zq7KlSSsCKDuGjeX8dZbWYMC-8RerPooTmDGN1fAXauBDpC6/exec',
-            formulairePostTest: 'https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform'
+            formulairePostTest: 'https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform',
+            // ── Réglages de la démo (étape 4b) ; valeurs du test ci-dessous ──
+            // false : joystick seul, le GPS n'est jamais demandé (démo assise) ;
+            // les jumelles pulsent alors en vue éloignée pour inviter au retour.
+            gps: true,
+            // false : aucun événement journalisé (ni file locale, ni envoi au Sheet).
+            journal: true,
+            // false : session sans chrono (ni scène finale à 1 h, ni expiration à 3 h).
+            chrono: true,
+            // Sous-titre de l'écran du code d'accès (traduit par I18N_EN).
+            accesSousTitre: 'Saisis le code de ta feuille de route.',
+            // Id d'une carte locale qui devient la carte du tutoriel (nom, visuels,
+            // carnet) ; son POI et sa carte sont retirés du monde. null : les clefs.
+            carteTutoriel: null,
+            // Répliques du tutoriel remplacées : { "français d'origine": { fr, en } }.
+            repliques: {},
+            // Démo : clôture en §14 (quête d'avis + écran de fin). null : tutoriel complet.
+            // { formulaire: URL du Google Form intégré (?embedded=true) }
+            finDemo: null
         };
         const TEST_CODE_EQUIPE     = CONFIG.codeEquipe;
-        const TEST_CODES           = [TEST_CODE_EQUIPE, ...CONFIG.codesTest];
+        const TEST_CODES           = [TEST_CODE_EQUIPE, ...CONFIG.codesTest].filter(Boolean);
         const GUEST_CODE           = CONFIG.codeInvite;
         const CODE_PUBLIC_COLLECTE = CONFIG.codePublicCollecte;
         const CODES_SERVEUR_ACTIF  = CONFIG.codesServeur;
@@ -13294,6 +13312,7 @@
             "Annuler": "Cancel",
             // Code d'accès du test Bellecour
             "Saisis le code de ta feuille de route.": "Enter the code from your route sheet.",
+            "Saisis ton code d'accès.": "Enter your access code.",   // démo (CONFIG.accesSousTitre)
             "Pour terminer ta session, saisis à nouveau ton code.": "To end your session, enter your code again.",
             "Code d'accès": "Access code",
             "Code inconnu.": "Unknown code.",
@@ -15398,6 +15417,7 @@
         function _accesNormaliser(s) { return String(s || '').toUpperCase().replace(/\s+/g, ''); }
         function codeAccesEstValide(code) {
             const c = _accesNormaliser(code);
+            if (!c) return false;   // jamais de code vide (la démo n'a ni invité ni code public)
             return c === GUEST_CODE || c === CODE_PUBLIC_COLLECTE || TEST_CODES.includes(c);
         }
         function accesEstInvite() { const a = _acces || _accesLire(); return !!(a && a.invite); }
@@ -15428,7 +15448,8 @@
         // Appelé à la place de _initAppAfterLang : code déjà saisi → partie, sinon écran.
         function _accesPuisDemarrer() {
             _accesLire();
-            const demarrer = () => { _accesAppliquerInvite(); _initAppAfterLang(); _accesDemarrerVeille(); };
+            // Sans chrono (démo) : pas de veille (ni scène finale, ni arrêt du journal).
+            const demarrer = () => { _accesAppliquerInvite(); _initAppAfterLang(); if (CONFIG.chrono) _accesDemarrerVeille(); };
             // Appareil resté sur l'ancien TEST123 sans collecte : on redemande le code.
             if (_acces && _acces.invite && _acces.code !== GUEST_CODE) { _acces = null; try { localStorage.removeItem(ACCES_KEY); } catch (e) {} }
             const actif = !!(_acces && _acces.code && !_acces.expire);
@@ -15445,7 +15466,7 @@
             document.getElementById('codeAccesSub').textContent = mode === 'cloture'
                 ? T('Pour terminer ta session, saisis à nouveau ton code.')
                 : mode === 'expiree' ? T(ACCES_MSG_EXPIREE)
-                : T('Saisis le code de ta feuille de route.');
+                : T(CONFIG.accesSousTitre);
             document.getElementById('codeAccesAnnuler').style.display = mode === 'cloture' ? '' : 'none';
             const input = document.getElementById('codeAccesInput');
             input.value = '';
@@ -15563,7 +15584,7 @@
 
         // ── Lot A : expiration ──
         function _accesDureeDepassee() {
-            return !!(_acces && _acces.t0 && !_acces.team && !_acces.invite && !_acces.formSeul && !_acces.expire
+            return !!(CONFIG.chrono && _acces && _acces.t0 && !_acces.team && !_acces.invite && !_acces.formSeul && !_acces.expire
                 && Date.now() - _acces.t0 >= ACCES_EXPIRATION_MS);
         }
         // Dernier envoi, code consommé, accès fermé. L'enregistrement garde code et
@@ -15729,6 +15750,7 @@
         // force : écrit même après l'arrêt (session_expiree, postérieure à l'arrêt des 2 h).
         // Invité : jamais rien en file, pas même avec force.
         function journalEvenement(type, data, force) {
+            if (!CONFIG.journal) return;   // démo : ni file locale, ni envoi au Sheet
             if ((_jrnStopped && !force) || accesEstInvite()) return;
             _jrnQueue.push({ t: new Date().toISOString(), type: String(type), data: _jrnTronquer(data || {}) });
             if (_jrnQueue.length > JOURNAL_MAX) _jrnQueue.splice(0, _jrnQueue.length - JOURNAL_MAX);
@@ -21813,7 +21835,7 @@
             if (_obGuideVu[k]) { if (cb) cb(); return; }
             if (_tutoEnCours[k]) return;
             _tutoEnCours[k] = true;
-            _obSay(ecran, lignes, () => {
+            _obSay(ecran, _versionRepliques(lignes), () => {
                 delete _tutoEnCours[k];
                 _obGuideVu[k] = true;
                 _tutoSauver();
@@ -22298,8 +22320,11 @@
             vdl:     { titre: '(Re)faire ses preuves', texteHtml: 'Rassembler les cartes de <i>Lyon, ville du livre au XVIᵉ siècle</i>', grappe: 'ville_du_livre' },
             // Section 18 → 19 (David, 03/11) : Clara envoie le joueur chez Ricardo.
             ricardo: { titre: 'Rencontrer le Professeur Ricardo', texte: 'Le rejoindre dans la salle de l’Explorium, au QG', max: 1 },
+            // Démo (CONFIG.finDemo) : remplace « Faire ses preuves » à la clôture
+            // (_demoCloture). Accomplie quand le joueur déclare avoir envoyé le formulaire.
+            avis:    { titre: 'Tes avis, tes retours', texte: 'Donne-nous ton avis sur cette démo', formulaire: true },
         };
-        const _TUTO_QUETES_ORDRE = ['vdl', 'ricardo', 'preuves'];   // la plus récente en tête
+        const _TUTO_QUETES_ORDRE = ['avis', 'vdl', 'ricardo', 'preuves'];   // la plus récente en tête
 
         // Cartes possédées (hors éléments du monde de l'Explorium V2, qui
         // entrent aussi dans collectedCards).
@@ -22377,9 +22402,140 @@
                 const indice = el.querySelector('.qj-quest-indice');
                 if (def.texteHtml) indice.innerHTML = T(def.texteHtml) + ' ' + prog;
                 else indice.textContent = def.texte ? T(def.texte) + ' ' + prog : prog;
+                // Démo : quête du formulaire — pas de compteur, deux boutons.
+                if (def.formulaire) {
+                    indice.textContent = T(def.texte);
+                    const actions = document.createElement('div');
+                    actions.className = 'qj-quest-action';
+                    const ouvrir = document.createElement('button');
+                    ouvrir.className = 'qj-quest-btn' + (fait ? '' : ' primary');
+                    ouvrir.textContent = T(fait ? 'Rouvrir le formulaire' : 'Donner mon avis');
+                    ouvrir.onclick = ev => { ev.stopPropagation(); _demoShowEndScreen(); };
+                    actions.appendChild(ouvrir);
+                    if (!fait) {
+                        const envoye = document.createElement('button');
+                        envoye.className = 'qj-quest-btn';
+                        envoye.textContent = T("C'est envoyé !");
+                        envoye.onclick = ev => { ev.stopPropagation(); _demoAvisEnvoye(); };
+                        actions.appendChild(envoye);
+                    }
+                    el.appendChild(actions);
+                }
                 body.insertBefore(el, premier);
             });
         }
+
+        // ── Démo : clôture du tutoriel ─────────────────────────────────────
+        // Après la réplique de la section 14 : « Faire ses preuves » laisse la
+        // place à « Tes avis, tes retours », puis l'écran de fin s'ouvre, une
+        // seule fois, formulaire déjà affiché. _tutoTick12 ne va plus au-delà
+        // (_tutoEtat.demoFin) : ni QG, ni Explorium. Le jeu reste libre.
+        // Le formulaire est cross-origin : la page ne peut pas savoir s'il a été
+        // envoyé, c'est le joueur qui le déclare (« C'est envoyé ! »).
+        // Formulaire : CONFIG.finDemo.formulaire (main/config/demo.jsonc).
+        function _demoCloture() {
+            const e = _tutoEtat;
+            if (!e.demoFin) {
+                e.demoFin = true;
+                if (e.quetes) delete e.quetes.preuves;
+                _tutoQueteDemarrer('avis');   // sauvegarde et pastille du journal
+                showToast(T('📜 Nouvelle quête dans ton journal'), 3200);
+            }
+            try { renderQuestJournal(); } catch (err) {}
+            if (!e.demoEcranVu) setTimeout(_demoShowEndScreen, 1400);
+        }
+        function _demoAvisEnvoye() {
+            _tutoQueteAccomplir('avis');
+            try { renderQuestJournal(); } catch (err) {}
+            const ov = document.getElementById('demoEndScreen');
+            if (ov) _demoFermerEndScreen();
+        }
+        function _demoFermerEndScreen() {
+            const ov = document.getElementById('demoEndScreen');
+            if (!ov) return;
+            ov.style.opacity = '0';
+            setTimeout(() => ov.remove(), 600);
+            // Quête encore ouverte : le journal pulse pour qu'on y revienne.
+            const q = _tutoQuetes().avis;
+            if (q && q.etat !== 'completed') setTimeout(() => uiPulser('#hudQuestJournal'), 700);
+        }
+        function _demoShowEndScreen() {
+            if (document.getElementById('demoEndScreen')) return;
+            if (!_tutoEtat.demoEcranVu) { _tutoEtat.demoEcranVu = true; _tutoSauver(); }
+            const ov = document.createElement('div');
+            ov.id = 'demoEndScreen';
+            ov.style.cssText = [
+                'position:fixed', 'inset:0', 'z-index:100000',
+                'background:radial-gradient(circle at 50% 40%, #1b1636 0%, #0a0814 100%)',
+                'display:flex', 'text-align:center',
+                'padding:calc(84px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))',
+                'overflow-y:auto', '-webkit-overflow-scrolling:touch',
+                'opacity:0', 'transition:opacity 0.9s ease'
+            ].join(';');
+            // Socle des boutons : zone tactile confortable au pouce.
+            const btn = 'display:flex;align-items:center;justify-content:center;width:100%;'
+                      + 'box-sizing:border-box;min-height:48px;padding:13px 18px;border-radius:24px;'
+                      + 'font-family:inherit;font-size:14px;font-weight:700;letter-spacing:0.4px;'
+                      + 'cursor:pointer;text-decoration:none;';
+            const lien = 'background:none;border:none;font-family:inherit;font-size:12.5px;'
+                       + 'color:rgba(237,233,254,0.55);text-decoration:none;cursor:pointer;padding:6px 2px;min-height:44px;';
+            const fait = (_tutoQuetes().avis || {}).etat === 'completed';
+            // Pastilles du bandeau du haut : courtes, pour tenir à droite de la mappe.
+            const pastille = 'display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;'
+                           + 'border-radius:20px;background:rgba(237,233,254,0.06);border:1px solid rgba(237,233,254,0.26);'
+                           + 'color:#EDE9FE;font-family:inherit;font-size:13px;font-weight:700;text-decoration:none;';
+            ov.innerHTML =
+                // Bandeau fixe : retour à la carte à gauche (l'icône « mappe » des autres
+                // écrans, qui pulse), réseaux à droite.
+                '<div style="position:fixed;top:0;left:0;right:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;'
+                    + 'padding:calc(14px + env(safe-area-inset-top)) 16px 12px;background:rgba(10,8,20,0.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">' +
+                    '<button id="demoEndFermer" style="display:flex;align-items:center;justify-content:center;flex:0 0 52px;width:52px;height:52px;'
+                        + 'border-radius:50%;border:1px solid rgba(237,233,254,0.3);background:rgba(237,233,254,0.08);color:#EDE9FE;cursor:pointer;">'
+                        + '<svg class="ico-mappe" width="26" height="26" aria-hidden="true"><use href="#icoMappe"/></svg></button>' +
+                    '<div style="display:flex;gap:8px;">' +
+                        '<a id="demoEndDiscord" href="https://discord.gg/hzbvYW69Ma" target="_blank" rel="noopener" style="' + pastille + '">Discord</a>' +
+                        '<a id="demoEndInsta" href="https://www.instagram.com/explorestudiofr/" target="_blank" rel="noopener" style="' + pastille + '">Instagram</a>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="margin:auto;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0;">' +
+                    '<div id="demoEndTitre" style="font-family:Georgia,\'Times New Roman\',serif;font-size:25px;line-height:1.25;color:#F5B841;font-weight:700;"></div>' +
+                    '<div id="demoEndTexte" style="font-size:14.5px;line-height:1.55;color:#EDE9FE;opacity:0.82;max-width:420px;"></div>' +
+                    '<div id="demoEndAppel" style="font-size:14px;font-weight:700;color:#EDE9FE;margin-top:4px;"></div>' +
+                    '<div id="demoEndFormSlot" style="width:100%;border-radius:14px;overflow:hidden;border:1px solid rgba(245,184,65,0.22);background:#f3f1ea;"></div>' +
+                    '<div style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;margin-top:4px;">' +
+                        (fait ? '' : '<button id="demoEndEnvoye" style="' + btn + 'background:linear-gradient(135deg,#F5B841,#d99b2a);border:none;color:#1b1636;box-shadow:0 6px 22px rgba(245,184,65,0.26);"></button>') +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">' +
+                        '<a id="demoEndPlus" href="https://explorestudio.github.io/expLore-project/" target="_blank" rel="noopener" style="' + lien + 'display:inline-flex;align-items:center;"></a>' +
+                    '</div>' +
+                '</div>';
+            const txt = (id, s) => { const el = ov.querySelector('#' + id); if (el) el.textContent = T(s); };
+            txt('demoEndTitre', "Bravo, tu as terminé l'aperçu.");
+            txt('demoEndTexte', "Ceci n'est qu'un aperçu jouable, découvert assis. La vraie expérience se vit dehors, en marchant dans Lyon.");
+            txt('demoEndAppel', 'Quelques minutes pour nous aider à faire grandir ExpLore :');
+            txt('demoEndEnvoye', "C'est envoyé !");
+            // Libellés complets en infobulle : la pastille ne garde que le nom du réseau.
+            [['demoEndDiscord', 'Rejoindre le Discord'], ['demoEndInsta', 'Suivre sur Instagram']].forEach(([id, s]) => {
+                const a = ov.querySelector('#' + id); a.title = T(s); a.setAttribute('aria-label', a.title);
+            });
+            txt('demoEndPlus', 'En savoir plus');
+            const fermer = ov.querySelector('#demoEndFermer');
+            fermer.title = T('Revenir à la carte');
+            fermer.setAttribute('aria-label', fermer.title);
+            // Le formulaire est affiché d'emblée : un toucher de moins avant de répondre.
+            const fr = document.createElement('iframe');
+            fr.src = CONFIG.finDemo.formulaire;
+            fr.title = T("Formulaire d'avis sur la démo");
+            fr.style.cssText = 'display:block;width:100%;height:70vh;min-height:420px;border:0;';
+            ov.querySelector('#demoEndFormSlot').appendChild(fr);
+            const envoye = ov.querySelector('#demoEndEnvoye');
+            if (envoye) envoye.onclick = _demoAvisEnvoye;
+            fermer.onclick = _demoFermerEndScreen;
+            document.body.appendChild(ov);
+            uiPulser(fermer, { garder: true });
+            requestAnimationFrame(() => { ov.style.opacity = '1'; });
+        }
+
 
         // ── Section 12 ─────────────────────────────────────────────────────
         // Point d'entrée (retour de la section 11, reprise de partie).
@@ -22519,7 +22675,7 @@
                 }
                 _tutoSauver();
             }
-            _tutoDire('s14', 'map', _TUTO_LIGNES_S14, () => { e.s14 = 'fini'; _tutoSauver(); });
+            _tutoDire('s14', 'map', _TUTO_LIGNES_S14, () => { e.s14 = 'fini'; _tutoSauver(); if (CONFIG.finDemo) _demoCloture(); });
         }
 
         // ── Section 15 ─────────────────────────────────────────────────────
@@ -22787,6 +22943,9 @@
         // ── Boucle des sections 12 à 18 (appelée par _tutoTick, VN fermé) ──
         function _tutoTick12(ecran) {
             const s = _tutoSection, e = _tutoEtat;
+            // Démo : rien après la clôture (ni QG, ni Explorium). Reprise d'une partie
+            // fermée avant l'écran de fin : il s'ouvre au retour sur la mappe.
+            if (CONFIG.finDemo && e.demoFin) { if (!e.demoEcranVu && ecran === 'map') _demoShowEndScreen(); return; }
             if (ecran === 'map' && _obPendingSay) return;   // une réplique attend déjà
             // 12
             if (s === 12) {
@@ -23188,6 +23347,22 @@
             "Faire ses preuves": "Prove yourself",
             "Cristalliser 3 nébuleuses": "Crystallise 3 nebulae",
             "(Re)faire ses preuves": "Prove yourself (again)",
+            // Démo (CONFIG.finDemo) : quête de clôture, écran de fin ; encart du carnet OT
+            "Tes avis, tes retours": "Your opinions, your feedback",
+            "Donne-nous ton avis sur cette démo": "Tell us what you think of this demo",
+            "Donner mon avis": "Give my feedback",
+            "C'est envoyé !": "It's sent!",
+            "📜 Nouvelle quête dans ton journal": "📜 New quest in your journal",
+            "Bravo, tu as terminé l'aperçu.": "Well done, you've finished the preview.",
+            "Ceci n'est qu'un aperçu jouable, découvert assis. La vraie expérience se vit dehors, en marchant dans Lyon.": "This is only a playable preview, discovered sitting down. The real experience happens outside, walking through Lyon.",
+            "Quelques minutes pour nous aider à faire grandir ExpLore :": "A few minutes to help us grow ExpLore:",
+            "Cette carte a été conçue avec l'Office du Tourisme, avant l'incident du 17 octobre 2026 qui a gravement endommagé le Pavillon. Nos pensées vont à ses équipes.": "This card was created with the Tourist Office, before the incident of 17 October 2026 that severely damaged the Pavilion. Our thoughts are with its teams.",
+            "Note de l'équipe ExpLore": "A note from the ExpLore team",
+            "Rejoindre le Discord": "Join the Discord",
+            "Suivre sur Instagram": "Follow on Instagram",
+            "En savoir plus": "Learn more",
+            "Revenir à la carte": "Back to the map",
+            "Formulaire d'avis sur la démo": "Demo feedback form",
             "Rencontrer le Professeur Ricardo": "Meet Professor Ricardo",
             "Le rejoindre dans la salle de l’Explorium, au QG": "Join him in the Explorium room, at HQ",
             [TUTO_QUETES.vdl.texteHtml]: 'Gather the cards of <i>Lyon, City of Books in the 16th century</i>',
@@ -24889,17 +25064,58 @@
             BgMusic.init();   // musique d'ambiance : rien ne démarre ici
             setTimeout(() => {
                 initJoystick();
-                if (isMobileDevice && 'geolocation' in navigator) {
+                if (CONFIG.gps && isMobileDevice && 'geolocation' in navigator) {
                     setTimeout(startGPS, 500);
                 } else {
-                    // Pas de GPS lancé (ordinateur, API absente) : joystick.
+                    // Pas de GPS lancé (ordinateur, API absente, démo assise) : joystick.
                     _geoDesactivee = true;
                     _updateJoystickVisibility();
                 }
             }, 1500);
         });
 
+        // ── Réglages de la version appliqués au contenu (étape 4b) ──
+        // Appelé une fois, en tête d'initApp, quand tout le contenu est déclaré.
+        // CONFIG.carteTutoriel : la carte locale désignée devient la carte du
+        //   tutoriel (ob_tutorial_card) : nom, visuels, carnet, dialogues ; elle et
+        //   son POI quittent le monde (démo : l'Office du Tourisme).
+        // CONFIG.repliques : textes de remplacement du tutoriel (cf. _tutoDire),
+        //   leur anglais rejoint I18N_EN.
+        let _versionAdaptee = false;
+        function _versionAdapter() {
+            if (_versionAdaptee) return;
+            _versionAdaptee = true;
+            const id = CONFIG.carteTutoriel;
+            if (id) {
+                let carte = null;
+                Object.values(COLLECTIONS).forEach(col => {
+                    const i = (col.cards || []).findIndex(c => c.id === id);
+                    if (i >= 0) carte = col.cards.splice(i, 1)[0];
+                });
+                if (carte) ['name', 'type', 'rarity', 'supertype', 'incipit', 'clueIcon', 'art', 'artByLevel']
+                    .forEach(k => { if (k in carte) OB_TUTORIAL_CARD[k] = carte[k]; });
+                for (let i = POIS.length - 1; i >= 0; i--) if (POIS[i].localCardId === id) POIS.splice(i, 1);
+                [CARD_DIALOGUES, JSB_ENTRIES, CARD_FLAVOR_TEXTS, V2_CARD_META].forEach(t => {
+                    if (t && t[id]) { t.ob_tutorial_card = t[id]; delete t[id]; }
+                });
+            }
+            Object.values(CONFIG.repliques || {}).forEach(r => { if (r && r.fr && r.en) I18N_EN[r.fr] = r.en; });
+        }
+        // Remplace, dans une liste de répliques, celles que CONFIG.repliques réécrit.
+        function _versionRepliques(lignes) {
+            const rep = CONFIG.repliques || {};
+            if (!Object.keys(rep).length) return lignes;
+            return lignes.map(l => {
+                const r = rep[l.line] || rep[l.html];
+                if (!r) return l;
+                const n = Object.assign({}, l);
+                if (l.line !== undefined) n.line = r.fr; else n.html = r.fr;
+                return n;
+            });
+        }
+
         function initApp() {
+            _versionAdapter();
             loadProgress();
             _hubRefreshLockUI();
             console.log('[expLore] initApp après loadProgress — _obDone:', _obDone, 'poussière:', memorialDust);
@@ -29891,8 +30107,10 @@
         function toggleMapView() {
             _mapViewMode = _mapViewMode === 'close' ? 'far' : 'close';
             // La longue-vue a servi : plus de pulsation pour réclamer le retour,
-            // se déplacer ramène aussi la vue proche.
-            uiArreterPulse('#viewToggleBtn');
+            // se déplacer ramène aussi la vue proche. Démo assise (sans GPS) : en vue
+            // éloignée, les jumelles pulsent pour inviter à revenir en vue proche.
+            if (!CONFIG.gps && _mapViewMode === 'far') uiPulser('#viewToggleBtn', { garder: true });
+            else uiArreterPulse('#viewToggleBtn');
             const v   = MAP_VIEW[_mapViewMode];
             const btn = document.getElementById('viewToggleBtn');
             // Cap de carte : en vue proche, celui du joueur si le GPS le fournit ; en vue
@@ -30001,6 +30219,13 @@
                 try { _obGuideEvent('map_planning'); _obGuideRefresh(); } catch (e) {}
             }
         }
+        // Démo assise : la pulsation des jumelles survit aux remises à zéro du guidage
+        // (guideFocusFin, fin de tunnel) tant que dure la vue éloignée.
+        if (!CONFIG.gps) setInterval(() => {
+            if (typeof _mapViewMode === 'undefined' || _mapViewMode !== 'far' || _gf) return;
+            const b = document.getElementById('viewToggleBtn');
+            if (b && !b.classList.contains('ui-pulse') && !b.querySelector('.ui-pulse')) uiPulser(b, { garder: true });
+        }, 1000);
 
         function collectCarnetResource() {
             if (!currentNearbyCarnetResource) return;
@@ -32360,8 +32585,19 @@
             // mémorielle, quel que soit le supertype de la carte (David, 04/11).
             notebook.style.setProperty('--jsb-nebula', '#8B5CF6');
 
+            // Carte OT : note de l'équipe sur l'incident du 17 octobre 2026, toujours en
+            // tête du carnet. Style volontairement hors carnet (sombre, sans-serif, droit)
+            // pour qu'on ne la confonde pas avec une entrée. Démo : l'OT est la carte du tutoriel.
+            const bandeauOT = (cardId === 'card_office_tourisme' || (cardId === 'ob_tutorial_card' && CONFIG.carteTutoriel === 'card_office_tourisme'))
+                ? '<div style="margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#1b1636;border:1px solid rgba(245,184,65,0.35);'
+                  + 'box-shadow:0 4px 14px rgba(0,0,0,0.25);transform:none;font-family:system-ui,-apple-system,\'Segoe UI\',Roboto,sans-serif;'
+                  + 'font-style:normal;font-size:12.5px;line-height:1.55;color:#EDE9FE;text-align:left;">'
+                  + '<div style="font-size:11.5px;font-weight:700;letter-spacing:0.4px;color:#F5B841;margin-bottom:6px;">'
+                  + _jsbEsc(T("Note de l'équipe ExpLore")) + '</div>' + _jsbEsc(T("Cette carte a été conçue avec l'Office du Tourisme, avant l'incident du 17 octobre 2026 qui a gravement endommagé le Pavillon. Nos pensées vont à ses équipes.")) + '</div>'
+                : '';
+
             if (entries.length === 0) {
-                notebook.innerHTML = '<div class="journal-quote">Offre de la poussière à cette carte pour qu\'elle te raconte son histoire...</div>';
+                notebook.innerHTML = bandeauOT + '<div class="journal-quote">Offre de la poussière à cette carte pour qu\'elle te raconte son histoire...</div>';
                 return;
             }
 
@@ -32429,7 +32665,7 @@
                 },
             ];
 
-            let html2 = '';
+            let html2 = bandeauOT;
             let globalIdx = 0;
 
             [0,1,2].forEach(lvl => {

@@ -1,0 +1,38 @@
+// ExpLore — réglages de la DÉMO (main-demo.html). Source, à éditer à la main.
+// Seules les différences avec le test (const CONFIG de app/test.html) figurent
+// ici : outils/construire-main.js les applique par-dessus et écrit
+// app/main/config/demo.jsonc. Démo publique jouée assise, décisions du 21/10.
+{
+    // Un seul code d'accès, sans code équipe (menu test), invité ni code public.
+    "codeEquipe": "",
+    "codesTest": ["MSMILL0"],
+    "codeInvite": "",
+    "codePublicCollecte": "",
+    "codesServeur": false,
+    "journalUrl": "",
+    "accesSousTitre": "Saisis ton code d'accès.",
+
+    // Joystick seul, aucun journal, aucun chrono (ni scène finale, ni expiration).
+    "gps": false,
+    "journal": false,
+    "chrono": false,
+
+    // L'Office du Tourisme est la carte du tutoriel (à la place des clefs de la ville).
+    "carteTutoriel": "card_office_tourisme",
+    "repliques": {
+        "Ce sont les Clés de la Ville ! Elles semblent vidées de toute substance.": {
+            "fr": "C’est l’Office du Tourisme ! Sa carte est encore endormie.",
+            "en": "It’s the Tourist Office! Its card is still asleep."
+        },
+        // §14 : réplique de clôture (le tutoriel s'arrête à l'apparition du périmètre).
+        "Je te suis où que tu ailles, prêt à faire chauffer tes mollets ?": {
+            "fr": "Tu dois avoir beaucoup de questions, mais on s’arrête là pour l’instant !",
+            "en": "You must have lots of questions, but this is where we stop for now!"
+        }
+    },
+
+    // Clôture en §14 : quête « Tes avis, tes retours » et écran de fin (formulaire intégré).
+    "finDemo": {
+        "formulaire": "https://docs.google.com/forms/d/e/1FAIpQLSfKQljDoZrThWdV5lQtRz7Dtl_mlPkE_y8POQKUanjrhUVolQ/viewform?embedded=true"
+    }
+}

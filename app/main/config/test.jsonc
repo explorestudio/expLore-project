@@ -27,6 +27,24 @@
             // URL /exec du déploiement Apps Script (voir journal_endpoint.gs).
             // Vide : le journal fonctionne en local uniquement, sans erreur.
             "journalUrl": "https://script.google.com/macros/s/AKfycbzZ5-lVgLq4Q_lToes1Zq7KlSSsCKDuGjeX8dZbWYMC-8RerPooTmDGN1fAXauBDpC6/exec",
-            "formulairePostTest": "https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform"
+            "formulairePostTest": "https://docs.google.com/forms/d/e/1FAIpQLSf16e4QCzgFiV7_Rj7h8BhDmojbHP_CIzMslAaLSzvEvjTZ7A/viewform",
+            // ── Réglages de la démo (étape 4b) ; valeurs du test ci-dessous ──
+            // false : joystick seul, le GPS n'est jamais demandé (démo assise) ;
+            // les jumelles pulsent alors en vue éloignée pour inviter au retour.
+            "gps": true,
+            // false : aucun événement journalisé (ni file locale, ni envoi au Sheet).
+            "journal": true,
+            // false : session sans chrono (ni scène finale à 1 h, ni expiration à 3 h).
+            "chrono": true,
+            // Sous-titre de l'écran du code d'accès (traduit par I18N_EN).
+            "accesSousTitre": "Saisis le code de ta feuille de route.",
+            // Id d'une carte locale qui devient la carte du tutoriel (nom, visuels,
+            // carnet) ; son POI et sa carte sont retirés du monde. null : les clefs.
+            "carteTutoriel": null,
+            // Répliques du tutoriel remplacées : { "français d'origine": { fr, en } }.
+            "repliques": {},
+            // Démo : clôture en §14 (quête d'avis + écran de fin). null : tutoriel complet.
+            // { formulaire: URL du Google Form intégré (?embedded=true) }
+            "finDemo": null
         }
 }

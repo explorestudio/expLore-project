@@ -17,6 +17,8 @@
 //   5. Sauvegarde isolée : préfixe localStorage `main_v1__`.
 //   6. Les réglages de la version (const CONFIG : codes d'accès, journal…)
 //      partent dans app/main/config/test.jsonc.
+//   7. Autres versions (VERSIONS, ex. la démo → app/main-demo.html) : même jeu,
+//      leur config = CONFIG de test.html + outils/versions/<nom>.jsonc.
 //
 // Tant que test.html reste la version de référence, ne pas éditer main.html
 // ni app/main/ à la main : relancer ce script. Le contrôle final vérifie que
@@ -188,6 +190,7 @@ for (const t of trouves) {
     const relu = JSON.parse(sansCommentaires(jsonc));
     if (!util.isDeepStrictEqual(relu, valeur)) rien(t.nom + ' : la version JSONC relue diffère de l\'originale');
     (fichiers[t.fichier] = fichiers[t.fichier] || []).push({ nom: t.nom, jsonc });
+    t.valeur = valeur;
 }
 
 // Remplacements dans le code, de la fin vers le début (positions stables).
@@ -213,6 +216,25 @@ Object.entries(fichiers).forEach(([f, blocs]) => {
     fs.writeFileSync(path.join(APP, cheminContenu(f)), entete(f) + '{' + NL + corps + NL + '}' + NL);
 });
 const listeFichiers = Object.keys(CONTENU).map(cheminContenu);
+
+// Autres versions (étape 4b) : même jeu, même contenu, autres réglages.
+// Source = outils/versions/<nom>.jsonc, qui ne contient que les différences
+// avec le CONFIG de test.html ; appliquées par-dessus, clé par clé.
+const VERSIONS = [
+    { nom: 'demo', page: 'main-demo.html', prefixe: 'demo_v3__', manifeste: 'manifest-main-demo.json',
+      appli: 'ExpLore · Démo', appliCourt: 'ExpLore Démo', description: 'Explorateurs de la Mémoire — démo jouable' },
+];
+const configTest = trouves.find(t => t.nom === 'CONFIG').valeur;
+VERSIONS.forEach(v => {
+    const src = path.join(__dirname, 'versions', v.nom + '.jsonc');
+    const surcharges = JSON.parse(sansCommentaires(fs.readFileSync(src, 'utf8')));
+    Object.keys(surcharges).forEach(k => { if (!(k in configTest)) rien(v.nom + '.jsonc : réglage inconnu de test.html : ' + k); });
+    v.config = './main/config/' + v.nom + '.jsonc';
+    fs.writeFileSync(path.join(APP, v.config),
+        '// ExpLore — réglages de la version « ' + v.nom + ' », généré par outils/construire-main.js :' + NL
+        + '// CONFIG de app/test.html + outils/versions/' + v.nom + '.jsonc. Ne pas éditer ici.' + NL
+        + JSON.stringify({ CONFIG: Object.assign({}, configTest, surcharges) }, null, 4).replace(/\n/g, NL) + NL);
+});
 
 // ── Code du jeu ────────────────────────────────────────────────────────
 fs.writeFileSync(path.join(OUT, 'jeu.js'),
@@ -345,12 +367,31 @@ Object.assign(man, { id: './main.html', start_url: './main.html', name: 'ExpLore
     description: 'Explorateurs de la Mémoire' });
 fs.writeFileSync(path.join(APP, 'manifest-main.json'), JSON.stringify(man, null, 2) + '\n');
 
+// Pages des autres versions : main.html avec leur config, leur sauvegarde et
+// leur manifeste. Chaque remplacement doit trouver exactement ce qu'il attend.
+VERSIONS.forEach(v => {
+    let page = html;
+    const remplacer = (avant, apres, fois) => {
+        const n = page.split(avant).length - 1;
+        if (n !== fois) rien(v.page + ' : « ' + avant + ' » trouvé ' + n + ' fois au lieu de ' + fois);
+        page = page.split(avant).join(apres);
+    };
+    remplacer(cheminContenu('config'), v.config, 2);                     // préchargement + chargeur
+    remplacer("'" + PREFIXE_MAIN + "'", "'" + v.prefixe + "'", 1);       // sauvegarde
+    remplacer('./manifest-main.json', './' + v.manifeste, 1);
+    fs.writeFileSync(path.join(APP, v.page), alleger(page, './main/img/'));
+    const m = Object.assign({}, man, { id: './' + v.page, start_url: './' + v.page,
+        name: v.appli, short_name: v.appliCourt, description: v.description });
+    fs.writeFileSync(path.join(APP, v.manifeste), JSON.stringify(m, null, 2) + '\n');
+});
+
 // ── 4. Service Worker de main.html ─────────────────────────────────────
 // VERSION = empreinte de la coque : change dès qu'un de ces fichiers change.
 // MEDIAS_VERSION : à incrémenter seulement pour forcer le retéléchargement
 // de tous les médias (cas exceptionnel).
 const MEDIAS_VERSION = 'v1';
-const coque = ['./main.html', './main/jeu.js', './main/style.css', ...listeFichiers, './manifest-main.json'];
+const coque = ['./main.html', './main/jeu.js', './main/style.css', ...listeFichiers, './manifest-main.json',
+    ...VERSIONS.flatMap(v => ['./' + v.page, v.config, './' + v.manifeste])];
 const empreinte = require('crypto').createHash('sha1');
 coque.forEach(f => empreinte.update(fs.readFileSync(path.join(APP, f))));
 const VERSION_SW = empreinte.digest('hex').slice(0, 10);
@@ -365,5 +406,6 @@ console.log('main.html          ', ko(path.join(APP, 'main.html')));
 console.log('main/jeu.js        ', ko(path.join(OUT, 'jeu.js')));
 console.log('main/style.css     ', ko(path.join(OUT, 'style.css')));
 Object.keys(fichiers).forEach(f => console.log(cheminContenu(f).slice(2).padEnd(20), ko(path.join(APP, cheminContenu(f)))));
+VERSIONS.forEach(v => console.log(v.page.padEnd(20), ko(path.join(APP, v.page)), '·', v.config.slice(2)));
 console.log('Contenu extrait et vérifié :', trouves.length, 'blocs');
 console.log('sw-main.js          version', VERSION_SW, '· médias', MEDIAS_VERSION);
