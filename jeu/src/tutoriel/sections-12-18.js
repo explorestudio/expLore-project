@@ -2505,6 +2505,12 @@
                     startOnboarding();
                 }
             } else if (!_obDone) {
+                // 05/12/2026 : le fond de l'intro animée couvre la mappe dès
+                // maintenant ; sans lui, elle restait visible pendant l'attente.
+                if (_introVariant === 'anim') {
+                    const _i2 = document.getElementById('intro2Overlay');
+                    if (_i2) _i2.classList.remove('hidden');
+                }
                 setTimeout(startIntroBD, 800);
             } else {
                 // Tutoriel déjà fait — masquer tous les overlays onboarding

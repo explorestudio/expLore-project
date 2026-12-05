@@ -5,6 +5,20 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — Premier essai de l'APK sur téléphone (retour de David)
+
+GPS, carte, son, portraits et carnet fonctionnent. Deux défauts corrigés :
+
+- **Blanc à la fermeture du clavier** : sur petit écran, le fond de la page
+  était blanc (`body { background: white }`) et se voyait pendant le
+  redimensionnement. Fond passé en violet nuit `#1a0f2e`, dans la page et
+  dans la fenêtre Android (`windowBackground`). Vaut aussi pour la version
+  web.
+- **La mappe visible un instant avant l'intro** : le jeu attend
+  volontairement 0,8 s avant de lancer l'intro animée, mappe à découvert.
+  Le fond de l'intro s'affiche désormais tout de suite, l'animation part
+  toujours à 0,8 s. Vérifié dans Chrome : l'intro couvre l'écran dès 50 ms.
+
 ## 05/12/2026 — Lot 2d : première APK, icône ExpLore, Echo sans icône
 
 - **Icônes Echo retirées** (**décidé par David**) : le marqueur garde son
