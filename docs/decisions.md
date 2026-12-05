@@ -5,6 +5,24 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Le jeu ne passe plus sous la barre d'état dans l'appli
+
+**Signalé par David** (le numéro de version caché par la caméra) ; corrigé
+par Claude.
+
+- **Cause** : dans l'appli, Android dessine la page jusque sous la barre
+  d'état et la caméra (« edge-to-edge »), et la page le demandait
+  (`viewport-fit=cover`). L'interface a été pensée pour le navigateur, où
+  cette bande est hors de la page : sur 40 éléments placés en haut, 6
+  seulement en tiennent compte.
+- **Choix** : retirer `viewport-fit=cover` de `jeu/index.html`. Capacitor
+  pose alors la page entre la barre d'état et la barre de navigation,
+  exactement comme le navigateur ; les bandes prennent le fond violet nuit
+  de la fenêtre, icônes claires (`SystemBars.style = DARK`).
+- **Écarté** : adapter chaque élément pour un affichage plein écran sous la
+  caméra. Plus joli pour la mappe, mais long et risqué ; à reconsidérer
+  avec l'iPhone, où la question se reposera.
+
 ## 05/12/2026 — Supabase, lots S1 et S2 : compte anonyme et copie de la partie
 
 **Plan validé par David** (service externe, données de joueurs) ; projet
