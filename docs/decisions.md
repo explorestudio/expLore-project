@@ -5,6 +5,34 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — Lot 2c : projet Capacitor (Android)
+
+**Décidé par Claude** (cercle « outils »), sauf l'identifiant (voir plus bas).
+
+- **Quoi** : Capacitor 9.1 installé dans `jeu/` (`package.json`,
+  `capacitor.config.json`), projet Android créé dans `jeu/android/`
+  (versionné, comme le veut l'usage Capacitor : c'est un projet natif
+  qu'on pourra retoucher). Il embarque `jeu/dist/`.
+  - Permissions ajoutées : GPS précis et approximatif ; écran bloqué en
+    portrait (comme le manifeste web).
+  - Capacitor gère seul la demande de permission GPS quand la page appelle
+    `navigator.geolocation` (vérifié dans son code).
+  - Le Service Worker ne s'enregistre pas dans l'application : elle tourne
+    à l'adresse `localhost`, que la page exclut déjà.
+- **Identifiant provisoire** : `fr.explorestudio.explore`. Sur le Play
+  Store, l'identifiant ne change plus après la première publication :
+  **David le valide avant toute publication**. L'APK Bubblewrap actuelle
+  (`io.github.explorestudio.twa`) n'est pas touchée.
+- **Prérequis** : Capacitor 9 demande Java 21 (le PC a Java 17, celui de
+  Bubblewrap) et la plateforme Android 37 (le SDK de Bubblewrap s'arrête à
+  36 ; Gradle la télécharge au premier build).
+- **Signalé** : `npm audit` relève des failles dans `tar`, utilisé par
+  l'outil en ligne de commande de Capacitor pour déballer ses propres
+  modèles. Aucun fichier extérieur n'est déballé : risque négligeable ici,
+  à revoir à la prochaine mise à jour de Capacitor.
+- **Reste à faire** : l'icône et l'écran de démarrage d'ExpLore (pour
+  l'instant ceux de Capacitor).
+
 ## 05/12/2026 — Lot 2b : le jeu ne dépend plus de `app/assets`
 
 **Décidé par Claude** (cercle « outils, organisation »).
