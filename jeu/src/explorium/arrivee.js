@@ -15,7 +15,7 @@
         // Locutrice du visual novel de l'arrivée.
         // TODO : nom affiché à confirmer — le document de dialogues ne le donne pas.
         VN_SPEAKERS['Voix mémorielle'] = {
-            img: './assets/visual%20novel/Voix_memorielle/voix_memorielle.png', full: true,
+            img: './main/img/visual%20novel/Voix_memorielle/voix_memorielle.webp', full: true,
             color: '#c4b5fd', bg: 'rgba(124,58,237,0.18)', border: 'rgba(167,139,250,0.55)',
         };
 

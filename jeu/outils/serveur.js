@@ -2,9 +2,9 @@
 //
 //   node jeu/outils/serveur.js [port]   → http://localhost:8090/
 //
-// Les chemins ./assets/… (images et sons d'origine, pas encore repris dans
-// jeu/) sont servis depuis app/assets. Sans cache : on voit toujours la
-// dernière construction.
+// Sans cache : on voit toujours la dernière construction. Le jeu ne lit plus
+// rien dans app/assets : un chemin ./assets/… oublié sortira en 404.
+
 // Reconstruit le jeu à chaque lancement : jeu/dist/ est toujours à jour.
 require('./construire.js');
 
@@ -13,7 +13,6 @@ const fs = require('fs');
 const path = require('path');
 
 const DIST = path.join(__dirname, '..', 'dist');
-const ASSETS = path.join(__dirname, '..', '..', 'app', 'assets');
 const PORT = Number(process.argv[2]) || 8090;
 const TYPES = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -26,10 +25,8 @@ const TYPES = {
 http.createServer((req, res) => {
     let chemin = decodeURIComponent(req.url.split('?')[0]);
     if (chemin.endsWith('/')) chemin += 'index.html';
-    const fichier = chemin.startsWith('/assets/')
-        ? path.join(ASSETS, chemin.slice('/assets/'.length))
-        : path.join(DIST, chemin);
-    if (!fichier.startsWith(DIST) && !fichier.startsWith(ASSETS)) { res.writeHead(403); return res.end(); }
+    const fichier = path.join(DIST, chemin);
+    if (!fichier.startsWith(DIST)) { res.writeHead(403); return res.end(); }
     fs.readFile(fichier, (err, data) => {
         if (err) { res.writeHead(404); return res.end('Introuvable : ' + chemin); }
         res.writeHead(200, {

@@ -5,6 +5,38 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — Lot 2b : le jeu ne dépend plus de `app/assets`
+
+**Décidé par Claude** (cercle « outils, organisation »).
+
+- **Quoi** : sur les 110 fichiers de `app/assets` (110 Mo), le jeu n'en
+  lisait plus que 16 ; les autres avaient déjà leur version allégée dans
+  `medias/`. Ces 16 sont importés dans `jeu/medias/` et leurs chemins
+  réécrits (3 fichiers de code, 2 de contenu) :
+  - les 13 portraits du visual novel (Clara ×8, Mélanie, Samir, Aurèle,
+    Ricardo, la Voix) passent en WebP : **13 Mo → 1,2 Mo**, même rendu ;
+  - deux sons (Office du Tourisme, ambiance M2) et l'illustration détourée
+    du cordier sont copiés tels quels.
+  - Nouvel outil `jeu/outils/importer-medias.js` : c'est par lui qu'entre
+    toute nouvelle image ou tout nouveau son (allégement automatique). Il
+    refuse d'écraser un fichier existant différent.
+- **Pourquoi** : l'application Capacitor embarque ses fichiers ; elle ne
+  doit contenir que ce que le jeu utilise (24 Mo au lieu de 130).
+- **Piège évité** : `anecdote_cordier` existe en deux images différentes
+  (fond papier en .jpg, détourée en .webp), utilisées à deux endroits du
+  carnet de Louise Labé. La détourée garde son nom :
+  `anecdote_cordier-detoure.webp`.
+- **Vérifié** : dans Chrome, chaque média importé se charge (200), le
+  contenu chargé ne contient plus aucun `./assets/`. Le serveur de
+  développement ne sert plus `app/assets` : un chemin oublié sortirait en
+  erreur 404.
+- **Laissé tel quel (déjà cassé avant)** : les 5 icônes « Echo »
+  (`EchoHistoireIcon.png`…) sont rangées dans `app/assets/archives/`
+  depuis le commit 54d32a5 et sortent en 404 dans test.html comme ici. À
+  trancher par David : réimporter ou retirer l'affichage. Le portrait
+  « Clara poussière » est désactivé dans le code (`CLARA_POUSSIERE_DISPO
+  = false`), son chemin n'a pas été repris.
+
 ## 05/12/2026 — Lot 2a : la nouvelle base dans `jeu/`, code découpé par thème
 
 **Décidé par Claude** (cercle « organisation, outils, découpage »).

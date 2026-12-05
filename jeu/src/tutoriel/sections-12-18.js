@@ -1332,11 +1332,11 @@
         // Expressions de la jeune fille (Clara), une image en pied par expression
         // (référencées par chemin, pas d'inline base64). Clé = champ `expr` d'une
         // réplique ; réplique sans `expr` (ou clé inconnue) → neutre.
-        const _VN_CLARA_DIR = './assets/visual%20novel/Clara/';
+        const _VN_CLARA_DIR = './main/img/visual%20novel/Clara/';
         const VN_CLARA_EXPR = {};
-        [['neutre', 'image.png'], ['admirative', 'admirative.png'], ['enjouee', 'enjouée.png'],
-         ['evidence', 'évidence.png'], ['excitee', 'excitée.png'], ['interloquee', 'interloquée.png'],
-         ['prete', 'prête.png'], ['salutation', 'salutation.png'],
+        [['neutre', 'image.webp'], ['admirative', 'admirative.webp'], ['enjouee', 'enjouée.webp'],
+         ['evidence', 'évidence.webp'], ['excitee', 'excitée.webp'], ['interloquee', 'interloquée.webp'],
+         ['prete', 'prête.webp'], ['salutation', 'salutation.webp'],
         ].forEach(([cle, fichier]) => { VN_CLARA_EXPR[cle] = _VN_CLARA_DIR + encodeURIComponent(fichier); });
         const _VN_JEUNEFILLE_IMG = VN_CLARA_EXPR.neutre;
         // Section 3 : la jeune fille tient de la poussière dans sa main.
@@ -1371,21 +1371,21 @@
         // VN_SPEAKERS, qui en a besoin au chargement du script.
         // Portraits en pied des PNJ (1086×1448, fond transparent, une seule
         // expression pour l'instant) : même gabarit que Clara, donc `full`.
-        const _VN_PNJ_DIR = './assets/visual%20novel/';
+        const _VN_PNJ_DIR = './main/img/visual%20novel/';
         const HUB_NPCS = {
             odile:  { nom: 'Mélanie', role: 'archiviste',  couleur: '#8B5CF6',   // Histoire
-                      vn: { img: _VN_PNJ_DIR + 'Odile/Odile.png', full: true,
+                      vn: { img: _VN_PNJ_DIR + 'Odile/Odile.webp', full: true,
                             color: '#a78bfa', bg: 'rgba(139,92,246,0.15)', border: 'rgba(139,92,246,0.5)' } },
             samir:  { nom: 'Samir',  role: 'naturaliste', couleur: '#10B981',   // Nature
-                      vn: { img: _VN_PNJ_DIR + 'Samir/Samir.png', full: true,
+                      vn: { img: _VN_PNJ_DIR + 'Samir/Samir.webp', full: true,
                             color: '#34d399', bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.5)' } },
             aurele: { nom: 'Aurèle', role: 'opérateur',   couleur: '#3B82F6',   // Science
-                      vn: { img: _VN_PNJ_DIR + 'Aurel/Aurel.png', full: true,
+                      vn: { img: _VN_PNJ_DIR + 'Aurel/Aurel.webp', full: true,
                             color: '#60a5fa', bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.5)' } },
             // Sans supertype : la plaque porte « Professeur Ricardo » (renommé le
             // 18/10, ancien « Le scientifique ») ; l'accent reprend le bleu de l'Explorium.
             scientifique: { nom: 'Professeur Ricardo', role: '', couleur: '#38BDF8',
-                      vn: { img: _VN_PNJ_DIR + 'Ricardo/Ricardo.png', full: true,
+                      vn: { img: _VN_PNJ_DIR + 'Ricardo/Ricardo.webp', full: true,
                             color: '#7dd3fc', bg: 'rgba(56,189,248,0.15)', border: 'rgba(56,189,248,0.5)' } },
             // Présente au QG entre la remise de la clé et l'ouverture de la porte.
             // Même fiche de dialogue que dans VN_SPEAKERS (qui est réécrit depuis ici).

@@ -10,9 +10,8 @@
 //   2. Copie la page, le style, le contenu, les réglages et les médias.
 //
 // La disposition de dist/ (dossier main/, manifest-main.json) reprend celle
-// de app/main.html : les chemins écrits dans le code restent valables. Les
-// images et sons d'origine (./assets/…) ne sont pas copiés : le serveur de
-// développement les sert depuis app/assets (voir serveur.js).
+// de app/main.html : les chemins écrits dans le code restent valables.
+// Tous les médias viennent de jeu/medias/ (importer-medias.js pour en ajouter).
 // ══════════════════════════════════════════════════════════════════════
 const fs = require('fs');
 const path = require('path');
