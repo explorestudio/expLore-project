@@ -4,6 +4,20 @@
     "version": "0.2.0",
     "configurations": [
         {
+            // Nouvelle base (jeu/) : reconstruit le jeu, le sert, ouvre Chrome.
+            "name": "Jeu (nouvelle base)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/jeu/outils/serveur.js",
+            "args": ["8090"],
+            "console": "integratedTerminal",
+            "serverReadyAction": {
+                "pattern": "localhost:([0-9]+)",
+                "uriFormat": "http://localhost:%s/",
+                "action": "debugWithChrome"
+            }
+        },
+        {
             "name": "main.html (serveur local)",
             "type": "node",
             "request": "launch",

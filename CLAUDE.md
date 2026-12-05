@@ -52,6 +52,10 @@ Explorer · Collectionner · Découvrir.
   abandonnées.
 
 ### Environnement du test Bellecour : `/app/test.html`
+- **GELÉ depuis le 05/12/2026** (repère git `test-v1.9.106`). Reste
+  jouable et sert de référence pendant la construction de la nouvelle
+  base. Plus aucune évolution : seulement un correctif bloquant pour
+  un test terrain, avec mon accord.
 - Dernière version du jeu, utilisée pour le test terrain de
   Bellecour (codes d'accès, journal envoyé au Google Sheet,
   tutoriel Bellecour)
@@ -66,6 +70,27 @@ Explorer · Collectionner · Découvrir.
 "modifie le bouton dans le hero", il y a un hero sur le
 site vitrine ET un sur le prototype. Demande-moi lequel si
 c'est ambigu.
+
+## Nouvelle base du jeu (à partir du 05/12/2026)
+- Succède à test.html. Code découpé en modules, contenu à part
+  (JSONC), une construction qui sort la version web et l'application
+  Capacitor (Android, puis iOS). Emplacement et outils : voir
+  `docs/decisions.md`.
+- **Autonomie en trois cercles** :
+  - **Claude décide seul** : organisation des fichiers, outils,
+    découpage du code, noms internes, tests, refontes internes.
+    Chaque décision de ce cercle est notée dans `docs/decisions.md`
+    (quoi, pourquoi, ce qui a été écarté).
+  - **Claude propose avant** : tout ce qu'un joueur voit ou ressent,
+    ce qui touche aux données des joueurs, tout nouveau service
+    externe.
+  - **Je décide** : game design, textes, lore ; argent et comptes à
+    mon nom ; mise en ligne publique.
+- Fin de session : résumé court, en mots simples, de ce qui a changé.
+- Les règles « Demande avant action structurante » et « Ce qu'il ne
+  faut PAS faire » restent valables pour le site vitrine, test.html,
+  les autres fichiers de `/app/` et `/archive/` — pas pour la
+  nouvelle base.
 
 ## État technique général
 - Déploiement : GitHub Pages

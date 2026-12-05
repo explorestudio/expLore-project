@@ -1,0 +1,409 @@
+// ExpLore — contenu « quetes ». Source de la nouvelle base, à éditer ici (repris de app/test.html le 05/12/2026).
+// JSON avec commentaires (JSONC). Clés = noms des constantes du code.
+{
+    "LOCAL_QUESTS": {
+            "card13": {
+                "title": "Les secrets de Saint-Jean",
+                "intro": "La cathédrale recèle des siècles d'histoire. Prends le temps d'observer avant de cristalliser cette carte.",
+                "steps": [
+                    { "id": "sj_rosace", "label": "La rosace", "clue": "Lève les yeux vers le portail principal — une rose de pierre filtre la lumière.", "relicIcon": "🌹",
+                      "question": "Au-dessus de quel portail la rose de pierre est-elle posée ?", "choix": ["Le portail de gauche", "Le portail central", "Le portail de droite"], "bonne": 1 },
+                    { "id": "sj_horloge", "label": "L'horloge astronomique", "clue": "À l'intérieur, cherche la plus ancienne machine à compter le temps de Lyon.", "relicIcon": "⚙️",
+                      "question": "Quel animal s'anime au sommet de l'horloge ?", "choix": ["Un coq", "Un aigle", "Un lion"], "bonne": 0 },
+                    // Id « sj_cloitre » gardé pour les sauvegardes : le cloître a disparu,
+                    // la relique devient le jardin archéologique (côté nord).
+                    { "id": "sj_cloitre", "label": "Le jardin archéologique", "clue": "Contourne l'édifice par le nord — des ruines affleurent dans un jardin.", "relicIcon": "🌿",
+                      "question": "Combien d'églises disparues dorment dans les ruines du jardin ?", "choix": ["Une", "Deux", "Trois"], "bonne": 1 }
+                ]
+            }
+            // Chasses de la Basilique Notre-Dame (card11), Guignol (card4), les Frères
+            // Lumière (card2) et Paul Bocuse (card3) retirées pour le test : ces cartes se collectent
+            // directement. Seule la cathédrale Saint-Jean garde la sienne.
+        },
+
+    "PLAYER_RANKS": [
+            { "level":1,  "name":"Novice",         "title":"Les premiers pas de l'explorateur", "xpNeeded":0,    "icon":"🌱" },
+            { "level":2,  "name":"Curieux",         "title":"La curiosité éveille la mémoire",   "xpNeeded":100,  "icon":"🔍" },
+            { "level":3,  "name":"Flâneur",         "title":"Les rues n'ont plus de secrets",    "xpNeeded":250,  "icon":"🚶" },
+            { "level":4,  "name":"Chroniqueur",     "title":"Gardien des récits lyonnais",       "xpNeeded":500,  "icon":"📖" },
+            { "level":5,  "name":"Passeur",         "title":"Passeur de mémoire collective",     "xpNeeded":900,  "icon":"🕯️" },
+            { "level":6,  "name":"Archiviste",      "title":"Maître des archives de Lyon",       "xpNeeded":1400, "icon":"📜" },
+            { "level":7,  "name":"Mémoriel",        "title":"La ville n'a plus d'ombre pour toi","xpNeeded":2000, "icon":"🏛️" },
+            { "level":8,  "name":"Écho Vivant",     "title":"Tu es devenu un écho toi-même",    "xpNeeded":3000, "icon":"✨" },
+            { "level":9,  "name":"Gardien de Lyon", "title":"La cité te confie ses secrets",    "xpNeeded":4500, "icon":"🦁" },
+            { "level":10, "name":"Légende",         "title":"Ton nom résonne dans les siècles", "xpNeeded":6500, "icon":"👑" }
+        ],
+
+    "GRAPPE_QUESTS": {
+            "tutoriel": {
+                "title": "Les premiers pas",
+                "color": "#A78BFA",
+                "bd": {
+                    "totalCases": 1,
+                    "cases": [
+                        { "id": "tuto_case1", "title": "La direction de la jeune fille", "text": "Elle t'a tout montré, puis elle est repartie retrouver ses propres voix. Avant de disparaître, elle t'a laissé un cap : place Bellecour, là où les voix de la ville se cherchent les unes les autres." }
+                    ]
+                },
+                "quete": {
+                    "titre": "La direction de la jeune fille",
+                    "etapes": [
+                        {
+                            "id": "t_bellecour",
+                            "titre": "Le rendez-vous de Bellecour",
+                            "indice": "La jeune fille t'a indiqué la place Bellecour. Rends-toi là-bas : une voix t'y attend, et quelque chose s'ouvrira.",
+                            // Prérequis sentinelle (jamais rempli) → l\'étape reste verrouillée
+                            // jusqu\'à ce que le tuto la force en \'active\' à la fin du parcours guidé.
+                            "prerequis": [{ "cardId": "__tuto_lock__", "minLevel": 1 }],
+                            "objectifGeo": { "lat": 45.7578, "lng": 4.832, "rayon": 80, "nom": "Place Bellecour" },
+                            "rewardCases": ["tuto_case1"]
+                        }
+                    ]
+                }
+            },
+            "mesure_monde": {
+                "title": "La mesure du monde",
+                "color": "#38bdf8",
+                "bd": {
+                    "totalCases": 5,
+                    "cases": [
+                        { "id": "mm_case1", "title": "Le microscope", "text": "Au XVIIe siècle, une lentille de verre rend visible l'invisible. Un grain de poivre devient un monde, une goutte d'eau devient un océan grouillant. La nature avait des secrets : on les ouvre." },
+                        { "id": "mm_case2", "title": "Linné nomme", "text": "Au XVIIIe siècle, un Suédois entreprend de donner un nom à chaque être vivant. Système binaire, latin universel : Homo sapiens. Le vivant entre dans une grammaire commune." },
+                        { "id": "mm_case3", "title": "Darwin comprend", "text": "Cinq ans à bord du Beagle, des décennies de doute. Puis l'évidence : les espèces ne sont pas fixes, elles dérivent. Le vivant a une histoire." },
+                        { "id": "mm_case4", "title": "Marie Curie traverse", "text": "Du polonium au radium, l'invisible n'est plus une métaphore. Les atomes parlent. Deux Nobel — et une fille, Irène, qui en aura un troisième." },
+                        { "id": "mm_case5", "title": "Lyon mesure le ciel", "text": "L'horloge astronomique de Saint-Jean tourne depuis le XIVe siècle. Elle ne donne pas seulement l'heure : elle dit la position du soleil, de la lune, des saints. Une cathédrale qui calcule l'univers." }
+                    ]
+                },
+                "quete": {
+                    "titre": "Observer, mesurer, comprendre",
+                    "etapes": [
+                        {
+                            "id": "mm_e1",
+                            "titre": "L'instrument fondateur",
+                            "indice": "Un instrument du XIXe siècle a permis à un chercheur lyonnais de voir l'invisible. Cherche dans un musée scientifique de Lyon.",
+                            "prerequis": [{ "cardId": "tc_microscope", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7615, "lng": 4.8359, "rayon": 80, "nom": "Musée des Confluences" },
+                            "rewardCases": ["mm_case1"]
+                        },
+                        {
+                            "id": "mm_e2",
+                            "titre": "Le système des noms",
+                            "indice": "Linné a nommé. Lyon catalogue. Trouve un jardin où les plantes portent encore leurs noms latins.",
+                            "prerequis": [{ "cardId": "tc_linne", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7716, "lng": 4.8526, "rayon": 80, "nom": "Parc de la Tête d'Or" },
+                            "rewardCases": ["mm_case2"]
+                        },
+                        {
+                            "id": "mm_e3",
+                            "titre": "L'évolution prouvée",
+                            "indice": "Darwin a observé. Lyon conserve. Trouve l'endroit qui montre la diversité du vivant.",
+                            "prerequis": [{ "cardId": "tc_darwin", "minLevel": 3 }],
+                            "objectifGeo": { "lat": 45.7712, "lng": 4.8534, "rayon": 80, "nom": "Jardin botanique" },
+                            "rewardCases": ["mm_case3"]
+                        },
+                        {
+                            "id": "mm_e4",
+                            "titre": "La radioactivité",
+                            "indice": "Une scientifique a brisé les frontières. Cherche un lieu lyonnais qui célèbre les femmes de science.",
+                            "prerequis": [
+                                { "cardId": "tc_marie_curie", "minLevel": 2 },
+                                { "cardId": "tc_herbier", "minLevel": 2 }
+                            ],
+                            "objectifGeo": { "lat": 45.7402, "lng": 4.8316, "rayon": 80, "nom": "Université Lyon 1" },
+                            "rewardCases": ["mm_case4"]
+                        },
+                        {
+                            "id": "mm_e5",
+                            "titre": "Le ciel mesuré",
+                            "indice": "Une horloge médiévale calcule encore les astres. Trouve-la dans la primatiale.",
+                            "prerequis": [{ "cardId": "card15", "minLevel": 3 }],
+                            "objectifGeo": { "lat": 45.7619, "lng": 4.8275, "rayon": 80, "nom": "Primatiale Saint-Jean" },
+                            "rewardCases": ["mm_case5"]
+                        }
+                    ]
+                }
+            },
+            "memoire_formes": {
+                "title": "La mémoire des formes",
+                "color": "#f472b6",
+                "bd": {
+                    "totalCases": 5,
+                    "cases": [
+                        { "id": "mf_case1", "title": "Le masque", "text": "Avant les mots, le masque. Un visage de bois pour cacher le sien — et révéler cent autres. La Commedia dell'arte parcourt l'Italie, puis l'Europe. Polichinelle, Arlequin, Pantalon : on les reconnaît avant qu'ils parlent." },
+                        { "id": "mf_case2", "title": "Guignol naît à Lyon", "text": "Au XIXe siècle, un canut sans travail invente un personnage. Guignol parle lyonnais, frappe les notables, fait rire les enfants. Une marionnette devient un symbole de la ville." },
+                        { "id": "mf_case3", "title": "Molière défie", "text": "Le théâtre du XVIIe siècle pouvait tuer. Molière fait rire de Tartuffe — l'Église l'attaque. Il continue. Le rire est une arme." },
+                        { "id": "mf_case4", "title": "L'image en mouvement", "text": "1895, Lyon. Les Frères Lumière filment leurs ouvriers sortant de l'usine. Premier film de l'histoire. L'image n'est plus figée — elle vit, elle se souvient en mouvement." },
+                        { "id": "mf_case5", "title": "L'imprimerie multiplie", "text": "Avant Gutenberg, une forme se transmet par la main. Après lui, par la presse. Les visages, les costumes, les gestes du théâtre se répandent en Europe. La forme devient multiple." }
+                    ]
+                },
+                "quete": {
+                    "titre": "Représenter, jouer, transmettre",
+                    "etapes": [
+                        {
+                            "id": "mf_e1",
+                            "titre": "Au pays des masques",
+                            "indice": "Un musée lyonnais expose les visages de la Commedia. Va le trouver.",
+                            "prerequis": [{ "cardId": "tc_masque", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7651, "lng": 4.8269, "rayon": 80, "nom": "Musée des Marionnettes du Monde" },
+                            "rewardCases": ["mf_case1"]
+                        },
+                        {
+                            "id": "mf_e2",
+                            "titre": "Guignol chez lui",
+                            "indice": "Un théâtre du Vieux Lyon donne encore des représentations de Guignol. Va le voir.",
+                            "prerequis": [
+                                { "cardId": "tc_commedia", "minLevel": 2 },
+                                { "cardId": "card4", "minLevel": 2 }
+                            ],
+                            "objectifGeo": { "lat": 45.7649, "lng": 4.8265, "rayon": 80, "nom": "Théâtre Le Guignol de Lyon" },
+                            "rewardCases": ["mf_case2"]
+                        },
+                        {
+                            "id": "mf_e3",
+                            "titre": "L'esprit français",
+                            "indice": "Un théâtre national porte la mémoire du grand siècle. Cherche-le près de la presqu'île.",
+                            "prerequis": [{ "cardId": "tc_moliere", "minLevel": 3 }],
+                            "objectifGeo": { "lat": 45.7672, "lng": 4.8324, "rayon": 80, "nom": "Théâtre des Célestins" },
+                            "rewardCases": ["mf_case3"]
+                        },
+                        {
+                            "id": "mf_e4",
+                            "titre": "Là où le cinéma est né",
+                            "indice": "Une usine lyonnaise a vu naître le cinéma. Va à l'endroit même.",
+                            "prerequis": [{ "cardId": "card2", "minLevel": 3 }],
+                            "objectifGeo": { "lat": 45.7438, "lng": 4.8731, "rayon": 80, "nom": "Institut Lumière" },
+                            "rewardCases": ["mf_case4"]
+                        },
+                        {
+                            "id": "mf_e5",
+                            "titre": "La forme imprimée",
+                            "indice": "Un musée lyonnais conserve les presses qui ont diffusé la forme. Trouve-le.",
+                            "prerequis": [{ "cardId": "tc_imprimerie", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7651, "lng": 4.8294, "rayon": 80, "nom": "Musée de l'Imprimerie" },
+                            "rewardCases": ["mf_case5"]
+                        }
+                    ]
+                }
+            },
+            "pouvoir_lieux": {
+                "title": "Le pouvoir des lieux",
+                "color": "#fb923c",
+                "bd": {
+                    "totalCases": 5,
+                    "cases": [
+                        { "id": "pl_case1", "title": "Le cabinet", "text": "Au XVIe siècle, un prince rassemble dans sa salle des merveilles : corne de licorne, mâchoire de géant, automate qui joue de l'orgue. Tout est vrai pour celui qui regarde. Le cabinet de curiosités est le premier musée du monde." },
+                        { "id": "pl_case2", "title": "Alexandrie brûle", "text": "La plus grande bibliothèque de l'Antiquité disparaît en flammes. Plus tard d'autres brûleront — Sarajevo, Bagdad. Mais à chaque fois, ailleurs, des moines, des érudits, des copistes recommencent. La mémoire ne meurt pas dans un seul incendie." },
+                        { "id": "pl_case3", "title": "L'Académie mesure", "text": "Colbert fonde l'Académie des Sciences en 1666. Elle décide de mesurer la Terre — et se trompe d'un sixième. Elle se corrige. C'est ainsi que la science avance : par erreur reconnue, puis corrigée." },
+                        { "id": "pl_case4", "title": "Lyon collectionne", "text": "Au XIXe siècle, Lyon ouvre son Jardin des Curiosités. Au XXIe, le Musée des Confluences. La même obsession : rassembler le monde dans un lieu pour qu'il ne se perde pas." },
+                        { "id": "pl_case5", "title": "La pierre se souvient", "text": "Lyon est une ville romaine. Les vestiges sont partout — sous les pavés, dans les murs des maisons. Une pierre romaine soutient encore une cuisine du XXIe siècle. Le passé est un matériau de construction." }
+                    ]
+                },
+                "quete": {
+                    "titre": "Garder, classer, exposer",
+                    "etapes": [
+                        {
+                            "id": "pl_e1",
+                            "titre": "Les premières curiosités",
+                            "indice": "Un musée lyonnais conserve l'esprit des cabinets de curiosités. Trouve-le.",
+                            "prerequis": [{ "cardId": "tc_cabinet", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7615, "lng": 4.8359, "rayon": 80, "nom": "Musée des Confluences" },
+                            "rewardCases": ["pl_case1"]
+                        },
+                        {
+                            "id": "pl_e2",
+                            "titre": "L'abri de la mémoire",
+                            "indice": "La grande bibliothèque de Lyon. Va à l'endroit où les livres ne meurent pas.",
+                            "prerequis": [{ "cardId": "tc_bibliotheque", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7484, "lng": 4.85, "rayon": 80, "nom": "Bibliothèque municipale Part-Dieu" },
+                            "rewardCases": ["pl_case2"]
+                        },
+                        {
+                            "id": "pl_e3",
+                            "titre": "L'institution savante",
+                            "indice": "Lyon a son Académie. Trouve son siège historique.",
+                            "prerequis": [
+                                { "cardId": "tc_academie", "minLevel": 3 },
+                                { "cardId": "card17", "minLevel": 2 }
+                            ],
+                            "objectifGeo": { "lat": 45.7656, "lng": 4.8338, "rayon": 80, "nom": "Palais Saint-Pierre" },
+                            "rewardCases": ["pl_case3"]
+                        },
+                        {
+                            "id": "pl_e4",
+                            "titre": "Où les fleuves se rejoignent",
+                            "indice": "À la pointe sud de Lyon, deux fleuves se rencontrent. Va à l'endroit où ils se mêlent.",
+                            "prerequis": [{ "cardId": "card21", "minLevel": 2 }],
+                            "objectifGeo": { "lat": 45.7325, "lng": 4.8186, "rayon": 100, "nom": "Confluence Rhône-Saône" },
+                            "rewardCases": ["pl_case4"]
+                        },
+                        {
+                            "id": "pl_e5",
+                            "titre": "La Rome lyonnaise",
+                            "indice": "Avant Lyon, Lugdunum. Trouve les vestiges du théâtre antique.",
+                            "prerequis": [{ "cardId": "card12", "minLevel": 3 }],
+                            "objectifGeo": { "lat": 45.76, "lng": 4.8202, "rayon": 80, "nom": "Théâtre Antique de Fourvière" },
+                            "rewardCases": ["pl_case5"]
+                        }
+                    ]
+                }
+            },
+            "ville_du_livre": {
+                "title": "Lyon, ville du livre",
+                "color": "#b45309",
+                // Brief « grappe ville du livre » (1er nov.) : sept médias en quatre
+                // étages, lus de bas en haut. Ordre libre dans un étage ; un étage ne
+                // s'ouvre qu'une fois le précédent entièrement obtenu (verriereEtageOuvert).
+                // Place Bellecour ne fait plus partie de la grappe. Arbitrages de David :
+                // les médias gardent leur quête sur place ; l'étage 1 se joue au niveau 0.
+                "verriere": {
+                    "viewBox": [0, 0, 600, 900],
+                    "etages": [
+                        ["vdl_m1", "vdl_m2"],
+                        ["vdl_m3", "vdl_m4"],
+                        ["vdl_m5", "vdl_m6"],
+                        ["vdl_m7"]
+                    ],
+                    // Sèves : chaque case relie celle qu'elle alimente (numéros de média).
+                    "liens": [[1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 7]],
+                    "panneaux": [
+                        { "caseId": "vdl_m1", "n": 1, "box": [40, 700, 250, 160],  "coul": "#3a5a7a", "pic": "copiste" },
+                        { "caseId": "vdl_m2", "n": 2, "box": [310, 700, 250, 160], "coul": "#7a5a2a", "pic": "maison" },
+                        { "caseId": "vdl_m3", "n": 3, "box": [40, 510, 250, 160],  "coul": "#2f6b52", "pic": "atelier" },
+                        { "caseId": "vdl_m4", "n": 4, "box": [310, 510, 250, 160], "coul": "#8a6a2a", "pic": "contrat" },
+                        { "caseId": "vdl_m5", "n": 5, "box": [40, 320, 250, 160],  "coul": "#7a3b3f", "pic": "presse_arret" },
+                        { "caseId": "vdl_m6", "n": 6, "box": [310, 320, 250, 160], "coul": "#6b4a8a", "pic": "supplique" },
+                        { "caseId": "vdl_m7", "n": 7, "box": [150, 110, 300, 170], "coul": "#3a4a6b", "pic": "cloitre" }
+                    ]
+                },
+                "bd": {
+                    "totalCases": 7,
+                    "cases": [
+                        { "id": "vdl_m1", "title": "Les livres avant les imprimeurs", "text": "Dans cette ville, faire un livre est un travail d'homme seul." },
+                        { "id": "vdl_m2", "title": "Le marchand et la presse", "text": "La première presse lyonnaise est montée chez un particulier." },
+                        { "id": "vdl_m3", "title": "Le premier jour d'un apprenti", "text": "" },
+                        { "id": "vdl_m4", "title": "Le correcteur qui est parti monter le sien", "text": "" },
+                        { "id": "vdl_m5", "title": "Le matin où personne n'est venu", "text": "" },
+                        { "id": "vdl_m6", "title": "Une cliente apporte un manuscrit", "text": "" },
+                        { "id": "vdl_m7", "title": "La nuit où ça s'est éteint de l'autre côté", "text": "" }
+                    ]
+                },
+                "quete": {
+                    "titre": "Les voix imprimées",
+                    // media : contenu lu dans le lecteur (lot 3 du brief).
+                    //   texteValide : false → animation « Récit en construction » ; passer à true
+                    //   et renseigner ecrans suffit à activer un média.
+                    //   ecrans : { s: scène animée (VR_SCENES), b: intitulé de temps, d: ancrage, t: texte,
+                    //              audio?: narration de l'écran, lue à l'affichage (03/11),
+                    //              audioFin?: seconde où la voix se tait quand le fichier finit par
+                    //                         un blanc (mesurée sur le fichier) : la narration s'arrête là
+                    //                         et le texte finit de s'écrire à ce moment ;
+                    //              audioVoix?: variante, passages parlés [[début, fin], …] (seule la
+                    //                          fin du dernier sert) }.
+                    //   ambiance (niveau du média) : musique de fond du média, sous la voix,
+                    //   tant que le lecteur est ouvert (cf. _vrAmbiance).
+                    //   Dans t, {{cardId|mots}} souligne une carte, à sa PREMIÈRE occurrence
+                    //   dans le média seulement (marqueur explicite, jamais de détection automatique).
+                    //   audio : null pour l'instant ; servira à caler les animations sur la
+                    //   narration et à les arrêter à la fin (brief « médias du socle », 4.2).
+                    //   Pas de sources dans le lecteur (David, 1er et 2 nov.) : elles vivent
+                    //   dans MEDIAS_socle_illustre.docx.
+                    // Indices : PROVISOIRES (textes non définitifs, cf. brief).
+                    "etapes": [
+                        {
+                            "id": "vdl_m1",
+                            "titre": "Les livres avant les imprimeurs",
+                            "indice": "Avant les ateliers, les beaux livres de la ville dormaient de l'autre côté de la Saône. Cherche du côté de Saint-Jean.",
+                            "prerequis": [{ "cardId": "card_palais_st_jean", "minLevel": 0 }, { "cardId": "card13", "minLevel": 0 }],
+                            "objectifGeo": { "lat": 45.7628, "lng": 4.8266, "rayon": 80, "nom": "Vieux-Lyon (Saint-Jean)" },
+                            "rewardCases": ["vdl_m1"],
+                            "voix": true,   // quête donnée par la Voix mémorielle (David, 23/10)
+                            "media": {
+                                "texteValide": true,
+                                "audio": null,
+                                // Musique d'ambiance du média, sous la voix (David, 03/11)
+                                "ambiance": "./main/audio/Ville_du_livre_M1/Ambiance-M1.m4a",
+                                "ecrans": [
+                                    { "s": "vitrine",    "b": "couverture", "d": "Lyon, avant les imprimeurs", "audio": "./main/audio/Ville_du_livre_M1/Introduction-M1.m4a", "audioFin": 53.4,
+                                      "t": "À Lyon, certains livres ont traversé plus de 15 siècles d’histoire. Au cœur de la bibliothèque municipale de la Part-Dieu sont conservés deux manuscrits exceptionnels.\n\nLe premier est un psautier incomplet, il s’agit d’un recueil de psaumes bibliques, copié aux alentours de la fin du Vème siècle.\n\nLe second a été copié en Italie à la même période, il s’agit d’une version latine d’un commentaire théologique rédigé par Origène au IIIème siècle sur l’Épître aux Romains. Il a rejoint Lyon probablement au IXème siècle.\n\nSi ces deux manuscrits sont parvenus jusqu’à nous, c’est grâce au travail patient des copistes, mais aussi à celui de générations de lettrés, de moines et de bibliothécaires qui ont contribué à leur conservation et à leur transmission." },
+                                    { "s": "copiste",    "b": "le geste", "d": "Un pupitre, une plume", "audio": "./main/audio/Ville_du_livre_M1/Diapo1-M1.m4a", "audioFin": 73.05,
+                                      "t": "Tout commence par un texte. Un auteur l’écrit, ou le dicte à une personne chargée de le transcrire. Puis, au fil des générations, d’autres mains se chargent de le reproduire. C’est ainsi que sont nés nos deux manuscrits.\n\nImaginons un copiste au travail. Éclairé par la lumière du jour, il est assis devant un pupitre incliné, sur lequel repose une feuille de parchemin. À ses côtés, un manuscrit plus ancien lui sert de modèle.\n\nAvant de commencer, il faut préparer les pages, tracer des repères et organiser le texte. Puis le copiste se met au travail, une ligne après l’autre, une page puis la suivante. C’est une tâche minutieuse, qui demande une attention constante pour éviter les erreurs, les repérer et parfois les corriger.\n\nCopier un livre peut prendre des semaines, parfois des mois. Dans certains ateliers, plusieurs copistes peuvent se partager le travail en se répartissant différentes parties d’un même ouvrage. Elles sont ensuite réunies pour former un seul et même livre." },
+                                    { "s": "cloitre",    "b": "conserver et transmettre", "d": "798-860, à la cathédrale", "audio": "./main/audio/Ville_du_livre_M1/Diapo2-M1.m4a", "audioFin": 101.9,
+                                      "t": "Une fois relié, l’ouvrage est prêt à rejoindre une collection. Il pourra y être conservé, consulté et transmis de génération en génération.\n\nVoyons la scène : le livre achevé arrive dans une bibliothèque médiévale. Un homme ouvre une armoire de bois et le dépose avec soin parmi les autres manuscrits.\n\nAu Moyen Âge, les livres sont rares et chers. On les rassemble, on les protège et on les transmet.\n\nÀ Lyon, dans le quartier de l’actuelle {{card13|cathédrale Saint-Jean}}, {{card_palais_st_jean|une importante bibliothèque}} se développe au fil des siècles.\n\nEn 798, un homme contribue à son essor : Leidrade. Proche de Charlemagne, il devient évêque de Lyon et enrichit la collection avec de nouveaux manuscrits, notamment des livres provenant de sa propre bibliothèque.\n\nQuelques décennies plus tard, au IXème siècle, un autre homme joue un rôle essentiel : Florus de Lyon. Diacre, érudit et grand connaisseur des textes, il contribue à faire vivre cette bibliothèque. Il étudie les manuscrits, les annote, compare les textes et en corrige certaines erreurs. Sur le manuscrit d’Origène présenté au début de notre histoire, on retrouve encore les marques laissées par Florus au cours de son travail.\n\nAu fil du temps, la collection s’agrandit. À son apogée, la bibliothèque lyonnaise aurait compté plus de 600 manuscrits. Lyon compte alors parmi les grands centres intellectuels de l’Occident carolingien." },
+                                    { "s": "documents",  "b": "l'écrit change d'échelle", "d": "XIIe-XVe siècle", "audio": "./main/audio/Ville_du_livre_M1/Diapo3-M1.m4a", "audioFin": 103.5,
+                                      "t": "Pendant des siècles, les livres restent rares et sont copiés principalement dans les milieux religieux. Puis, à partir des XIIème et XIIIème siècles, l’écrit prend une place de plus en plus importante dans la société. Son usage se développe bien au-delà des bibliothèques et des milieux religieux.\n\nEn effet, le développement des villes et du commerce favorise la multiplication des documents pratiques.\n\nRegardons une table de travail de cette époque. On y trouve un registre de notaire relié de cuir, un livre de comptes où s’alignent les chiffres et un acte officiel déroulé sur la table. Ces trois documents racontent un monde en pleine transformation.\n\nLes marchands utilisent davantage l’écriture pour tenir leurs comptes. Les notaires enregistrent des contrats. L’Église, les administrations et les particuliers conservent des documents pour défendre leurs biens et leurs droits.\n\nDans la justice, où la parole, les témoignages et les serments restent essentiels, les documents écrits occupent une place grandissante. Ils permettent de faire reconnaître des droits et de produire des preuves.\n\nProgressivement, l’écrit devient indispensable à de nombreuses activités. Il sert à transmettre les connaissances, à conserver la mémoire, à organiser la société et à défendre ses droits.\n\nMalgré cette multiplication des écrits, une chose demeure : en Europe occidentale, pour obtenir un nouvel exemplaire d’un livre, il faut encore en recopier le texte à la main.\n\nLigne après ligne.\nPage après page." },
+                                    { "s": "rayonnages", "b": "ce qui reste", "d": "Années 1470, puis aujourd'hui", "audio": "./main/audio/Ville_du_livre_M1/Diapo4-M1.m4a", "audioFin": 66.65,
+                                      "t": "Le commentaire d’Origène a traversé près de 18 siècles d’histoire.\n\nTout commence au IIIème siècle, lorsqu’Origène rédige son commentaire sur l’Épître aux Romains, en grec.\n\nAu début du Vème siècle, Rufin d’Aquilée le traduit et l’adapte en latin. Quelques décennies plus tard, un copiste reproduit cette traduction.\n\nAu IXème siècle, Florus de Lyon l’étudie et l’annote, laissant sur ses pages des marques encore visibles aujourd’hui.\n\nÀ la fin du XVème siècle, le commentaire d’Origène connaît une nouvelle étape de son histoire : il est désormais reproduit grâce à l’imprimerie.\n\nÀ la même époque, à Lyon, dans les années 1470, lorsque les premiers imprimeurs s’y installent, ils sont dans une ville où les manuscrits sont copiés, étudiés et conservés depuis des siècles.\n\nAujourd’hui, le manuscrit annoté par Florus est toujours conservé à la Bibliothèque municipale de Lyon.\n\nDu texte grec aux copies latines, du manuscrit au livre imprimé, le commentaire d’Origène témoigne ainsi d’une histoire faite de traductions, de lectures et de transmissions." }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "vdl_m2",
+                            "titre": "Le marchand et la presse",
+                            "indice": "La première presse de la ville a tourné dans une maison, près des quais de Saône. Retourne rue Mercière.",
+                            "prerequis": [{ "cardId": "card_presse_gutenberg", "minLevel": 0 }, { "cardId": "card_palais_st_jean", "minLevel": 0 }],
+                            "objectifGeo": { "lat": 45.7632, "lng": 4.8328, "rayon": 80, "nom": "Rue Mercière" },
+                            "rewardCases": ["vdl_m2"],
+                            "voix": true,
+                            "media": {
+                                "texteValide": true,
+                                "audio": null,
+                                // Musique d'ambiance du média, sous la voix (David, 04/11)
+                                "ambiance": "./assets/audio/Ville_du_livre_M2/Ambiance-M2.mp3",
+                                "ecrans": [
+                                    { "s": "presseFenetre", "b": "couverture", "d": "Lyon, années 1470", "audio": "./main/audio/Ville_du_livre_M2/Introduction-M2.m4a", "audioFin": 46.25,
+                                      "t": "À Lyon, dans les années 1470, une nouvelle manière de fabriquer les livres fait son apparition.\n\nImaginons une pièce où se côtoient deux univers. D'un côté, un marchand, son registre de comptes sous le bras, une bourse à la ceinture. De l'autre, {{card_presse_gutenberg|une imposante presse en bois}}, capable d'imprimer des textes sur des feuilles de papier.\n\nÀ cette époque, Lyon ne possède pas d'université. Mais elle réunit plusieurs conditions favorables au développement de l'imprimerie : des marchands, des capitaux, des milieux lettrés et des routes commerciales.\n\nPourtant, une presse ne suffit pas à faire naître une industrie du livre. Il faut de l'argent, des savoir-faire, des textes à publier… et des acheteurs.\n\nÀ l'origine de cette aventure, on trouve notamment un marchand lyonnais : Barthélemy Buyer." },
+                                    { "s": "quai",     "b": "qui finance", "d": "Un carrefour de commerce", "audio": "./main/audio/Ville_du_livre_M2/Diapo1-M2.m4a", "audioFin": 86.15,
+                                      "t": "Pour comprendre pourquoi l'imprimerie s'installe à Lyon, rendons-nous sur les quais de la Saône. Des porteurs déplacent des marchandises. Des négociants discutent près de caisses et de tonneaux. Sur la rivière, des bateaux transportent leurs cargaisons.\n\nAu XVe siècle, Lyon est un carrefour commercial en plein essor. Située au confluent du Rhône et de la Saône, elle est reliée à de grandes voies de circulation. Ses foires attirent des marchands venus de plusieurs régions d'Europe. On y échange des marchandises, mais aussi de l'argent et des informations. Ces réseaux pourront également favoriser la circulation des livres.\n\nBarthélemy Buyer appartient à une famille aisée de la ville. Il dispose des ressources nécessaires pour soutenir une activité encore nouvelle. Car ouvrir un atelier d'imprimerie représente un pari financier. Il faut acquérir du matériel, notamment des caractères métalliques, acheter du papier et rémunérer des ouvriers. Tout cela doit être payé avant même que les livres soient vendus. Si les exemplaires imprimés ne trouvent pas d'acheteurs, les pertes peuvent être importantes. Pour fabriquer ces livres, il lui faut encore une compétence essentielle : savoir imprimer." },
+                                    { "s": "atelier",  "b": "qui fabrique", "d": "Deux métiers, un atelier", "audio": "./main/audio/Ville_du_livre_M2/Diapo2-M2.m4a", "audioFin": 82.45,
+                                      "t": "Entrons maintenant dans un atelier d'imprimerie. À gauche, un homme assemble des lettres métalliques, une à une, dans un instrument appelé composteur. Au centre, un autre ouvrier actionne une presse en bois. À droite, des feuilles fraîchement imprimées sont disposées en attendant les étapes suivantes de leur fabrication.\n\nPour développer cette activité, Barthélemy Buyer travaille avec Guillaume Le Roy, un imprimeur originaire de Liège. L'atelier est installé dans la maison même de Buyer. Le Roy apporte son savoir-faire : composer les textes, encrer les caractères et imprimer les feuilles. Buyer apporte les moyens financiers et prend également part à l'entreprise éditoriale.\n\nPour fabriquer des livres, il faut aussi choisir un texte, parfois le traduire, le corriger ou l'adapter. Buyer s'appuie ainsi sur des hommes instruits, notamment des religieux. En 1476, le dominicain Jean Batallier participe à la révision de la traduction française de la *Légende dorée*, un recueil de vies de saints.\n\nL'imprimerie réunit donc des compétences différentes : marchands, imprimeurs, ouvriers et lettrés. Elle transforme autant la fabrication des livres que l'organisation du travail." },
+                                    { "s": "pile",     "b": "ce que cela change", "d": "Début des années 1470", "audio": "./main/audio/Ville_du_livre_M2/Diapo3-M2.m4a", "audioFin": 81.55,
+                                      "t": "Observons maintenant la presse au travail. Une fois les caractères disposés dans une forme d'impression, on peut tirer de nombreuses feuilles identiques, sans recopier chaque texte. Les caractères sont ensuite démontés et réutilisés.\n\nL’écriture manuscrite n’a cependant pas disparu. Beaucoup de livres imprimés sont encore complétés à la plume, avec des initiales peintes ou des titres tracés en rouge. Les premiers imprimés conservent ainsi une apparence familière aux lecteurs habitués aux manuscrits.\n\nÀ Paris, les premiers ateliers travaillent notamment pour les milieux universitaires et publient des ouvrages savants en latin. Lyon, qui ne possède pas d'université, s'adresse à un public divers et varié : marchands, bourgeois, religieux et amateurs de récits. Les imprimeurs lyonnais accordent très tôt une place importante aux textes en français, sans abandonner le latin.\n\nDès les années 1470, Buyer et Le Roy publient notamment des adaptations de textes bibliques en français. En 1476 paraît la *Légende dorée*. Puis, en 1479, le *Compendieux Livre du Miroir historial*, un ouvrage consacré à l'histoire biblique." },
+                                    { "s": "routes",   "b": "ce qui reste", "d": "Quelques décennies plus tard", "audio": "./main/audio/Ville_du_livre_M2/Diapo4-M2.m4a", "audioFin": 73.75,
+                                      "t": "Revenons à notre marchand. Le 17 septembre 1473, un livre sort de l'atelier de Guillaume Le Roy, pour Barthélemy Buyer : le *Compendium breve*, un recueil de textes latins comprenant notamment des écrits attribués au futur pape Innocent III.\n\nC'est le plus ancien livre imprimé à Lyon dont on connaisse la date avec certitude. Pendant longtemps, il a même été considéré comme le tout premier livre lyonnais. Les recherches récentes ont montré que plusieurs éditions non datées l'avaient probablement précédé. Le *Compendium breve* reste donc un témoin essentiel des débuts de l'imprimerie à Lyon, sans en marquer nécessairement le premier jour.\n\nEn quelques décennies, les ateliers se multiplient. Imprimeurs, libraires et autres professionnels du livre font progressivement de Lyon l'un des grands centres européens de l'imprimerie.\n\nPendant ce temps, les manuscrits ne disparaissent pas. Dans {{card_palais_st_jean|la bibliothèque du chapitre}} de Saint-Jean, des livres copiés depuis des siècles témoignent d'une histoire bien plus ancienne de l'écrit. Manuscrits et imprimés continuent longtemps de coexister." }
+                                ]
+                            }
+                        },
+                        // Médias 3 à 7 : EN CHANTIER (David, 1er nov.). Narration non retenue :
+                        // pas de quête, pas de texte. La case émerge selon l'étage atteint et les
+                        // cartes du joueur (échafaudage : une des cartes trouvée ; forge : toutes,
+                        // aux niveaux exigés), et s'ouvre sur « Récit en construction ». Pour activer un
+                        // média : retirer chantier, lui rendre indice, objectifGeo et media.
+                        {
+                            "id": "vdl_m3",
+                            "titre": "Le premier jour d'un apprenti",   // jamais affiché tant que le média est en chantier
+                            "chantier": true,
+                            "prerequis": [{ "cardId": "card_gryphe", "minLevel": 1 }, { "cardId": "card_presse_gutenberg", "minLevel": 2 }],
+                            "rewardCases": ["vdl_m3"]
+                        },
+                        {
+                            "id": "vdl_m4",
+                            "titre": "Le correcteur qui est parti monter le sien",   // jamais affiché tant que le média est en chantier
+                            "chantier": true,
+                            "prerequis": [{ "cardId": "card_dolet", "minLevel": 1 }, { "cardId": "card_presse_gutenberg", "minLevel": 2 }],
+                            "rewardCases": ["vdl_m4"]
+                        },
+                        {
+                            "id": "vdl_m5",
+                            "titre": "Le matin où personne n'est venu",   // jamais affiché tant que le média est en chantier
+                            "chantier": true,
+                            "prerequis": [{ "cardId": "card_presse_gutenberg", "minLevel": 3 }, { "cardId": "card_gryphe", "minLevel": 2 }],
+                            "rewardCases": ["vdl_m5"]
+                        },
+                        {
+                            "id": "vdl_m6",
+                            "titre": "Une cliente apporte un manuscrit",   // jamais affiché tant que le média est en chantier
+                            "chantier": true,
+                            "prerequis": [{ "cardId": "card_louise_labe", "minLevel": 2 }, { "cardId": "card_dolet", "minLevel": 2 }],
+                            "rewardCases": ["vdl_m6"]
+                        },
+                        {
+                            "id": "vdl_m7",
+                            "titre": "La nuit où ça s'est éteint de l'autre côté",   // jamais affiché tant que le média est en chantier
+                            "chantier": true,
+                            "prerequis": [{ "cardId": "card_palais_st_jean", "minLevel": 3 }, { "cardId": "card13", "minLevel": 2 }],
+                            "rewardCases": ["vdl_m7"]
+                        }
+                    ]
+                }
+            }
+        }
+}
