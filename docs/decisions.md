@@ -5,6 +5,14 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Barre de navigation du bas cachée
+
+**Demandé par David.** La barre du bas (retour, accueil) est cachée pendant
+le jeu ; un glissement depuis le bord du bas la fait réapparaître un
+instant, par-dessus le jeu (mode « immersif » d'Android). Réglé dans
+`android/.../MainActivity.java`, réappliqué à chaque retour dans l'appli.
+La barre d'état du haut reste visible (heure, batterie).
+
 ## 06/12/2026 — Le jeu ne passe plus sous la barre d'état dans l'appli
 
 **Signalé par David** (le numéro de version caché par la caméra) ; corrigé
