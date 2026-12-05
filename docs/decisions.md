@@ -5,6 +5,26 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — Lot 2d : première APK, icône ExpLore, Echo sans icône
+
+- **Icônes Echo retirées** (**décidé par David**) : le marqueur garde son
+  socle coloré, sans image. Plus aucune erreur 404 au chargement.
+- **Icône de l'application** (**demandée par David**, réalisation par
+  Claude) : `jeu/outils/icones-android.js` dessine, à partir de
+  `medias/icones-app/`, l'icône classique (le disque), l'icône adaptative
+  d'Android 8+ (la spirale de l'icône maskable sur son fond violet nuit,
+  cadrée sur sa zone sûre) et l'écran de démarrage (spirale au centre).
+- **Construction de l'APK** (**Claude**) : `jeu/outils/apk.js` (ou F5
+  « Jeu : construire l'APK Android ») trouve Java 21 et le SDK Android,
+  construit le jeu, le copie dans le projet Android et compile. Sortie :
+  `jeu/apk/ExpLore-test.apk` (29 Mo, non versionnée). Java 21 (Temurin)
+  installé par winget avec l'accord de David ; Java 17 reste pour
+  Bubblewrap.
+- **APK « debug »** : signée avec une clé de test automatique, faite pour
+  être installée à la main. La version pour le Play Store demandera une
+  clé de signature à conserver précieusement : sujet à traiter avant la
+  publication.
+
 ## 05/12/2026 — Lot 2c : projet Capacitor (Android)
 
 **Décidé par Claude** (cercle « outils »), sauf l'identifiant (voir plus bas).

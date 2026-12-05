@@ -3294,15 +3294,8 @@
                 inner.style.cssText = 'position:absolute;transform:translate(-50%,-50%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
                 const _echoIcon = document.createElement('div');
                 _echoIcon.style.cssText = 'flex-shrink:0;';
-                const _echoImgMap = {
-                    histoire: 'EchoHistoireIcon.png',
-                    nature:   'EchoNatureIcon.png',
-                    science:  'EchoScienceIcon.png',
-                    arts:     'EchoArtIcon.png',
-                    societe:  'EchoSocieteIcon.png'
-                };
-                const _echoImgSrc = _echoImgMap[echo.supertype] || 'EchoHistoire.png';
-                _echoIcon.innerHTML = '<img src="./assets/' + _echoImgSrc + '?v=1" style="width:40px;height:40px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.5));" draggable="false"/>';
+                // 05/12/2026 : icônes Echo retirées (fichiers archivés, en 404
+                // depuis 54d32a5). Le marqueur garde son socle coloré, sans image.
                 const _hex = info.color.replace('#','');
                 const _er = parseInt(_hex.slice(0,2),16);
                 const _eg = parseInt(_hex.slice(2,4),16);
