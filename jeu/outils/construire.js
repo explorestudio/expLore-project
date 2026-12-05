@@ -54,5 +54,7 @@ copier('config', 'main/config');
 copier('medias/img', 'main/img');
 copier('medias/audio', 'main/audio');
 copier('medias/icones-app', 'icons');
+// Client Supabase (sauvegarde en ligne), chargé à la demande par src/base/en-ligne.js.
+copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase.js');
 
 console.log('Construit : jeu/dist/ (' + ordre.length + ' fichiers de code, ' + Math.round(code.length / 1024) + ' Ko)');

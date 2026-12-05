@@ -5,6 +5,35 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — Supabase, lots S1 et S2 : compte anonyme et copie de la partie
+
+**Plan validé par David** (service externe, données de joueurs) ; projet
+créé par lui (organisation « ExpLore Studio », projet `explore`, offre
+gratuite, région Irlande eu-west-1, dans l'UE).
+
+- **S1, la base** : `jeu/supabase/01-parties.sql` (table `parties` : une
+  ligne par compte, la sauvegarde entière en JSON, la version qui l'a
+  écrite, l'heure du serveur ; règles RLS : chacun ne lit et n'écrit que
+  sa ligne, aucune suppression) et `02-acces-parties.sql` (droits de la
+  table pour les joueurs connectés seulement ; les projets récents ne les
+  donnent plus d'eux-mêmes). Exécutés par David dans le SQL Editor.
+- **S2, l'appli** : `src/base/en-ligne.js`. Connexion anonyme silencieuse,
+  puis copie de `lyon_cards_progress` au plus toutes les 30 s si elle a
+  changé, et au passage en arrière-plan. Rien n'est relu du serveur : le
+  téléphone reste la référence ; sans réseau, l'envoi réessaie plus tard.
+  Le client Supabase (2.120, copié dans `dist/main/supabase.js`, pas de
+  CDN : l'APK doit démarrer hors ligne) n'est chargé que si la version
+  l'active : `CONFIG.supabase` dans `config/test.jsonc` ; `null` dans la
+  démo.
+- **Vérifié** (Chrome, téléphone simulé) : compte créé, partie envoyée
+  (4 Ko en début de partie), relue côté serveur ; un second joueur ne voit
+  pas la ligne du premier ; un visiteur non connecté est refusé.
+- **Données de test** : mes essais ont laissé quelques comptes anonymes
+  et 2 parties (« web v1.9.106 ») dans la base. Sans importance ; à vider
+  avant l'ouverture au public.
+- **Pas encore** : retrouver sa partie (S3, e-mail + code), journal des
+  événements et codes de test (le Sheet reste en place).
+
 ## 05/12/2026 — APK de test publiées sur GitHub Releases
 
 **Demandé par David** (beaucoup d'allers-retours prévus), réalisé par Claude.
