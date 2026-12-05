@@ -26,6 +26,16 @@
             "console": "integratedTerminal"
         },
         {
+            // Nouvelle base : numéro de version +1, construit l'APK et la publie
+            // sur GitHub (Releases). Demande une phrase qui décrit la version.
+            "name": "Jeu : publier l'APK de test",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/jeu/outils/publier-apk.js",
+            "args": ["${input:noteApk}"],
+            "console": "integratedTerminal"
+        },
+        {
             "name": "main.html (serveur local)",
             "type": "node",
             "request": "launch",
@@ -63,6 +73,13 @@
                 "uriFormat": "http://localhost:%s/app/test.html",
                 "action": "debugWithChrome"
             }
+        }
+    ],
+    "inputs": [
+        {
+            "id": "noteApk",
+            "type": "promptString",
+            "description": "Ce qui change dans cette version (une phrase)"
         }
     ]
 }
