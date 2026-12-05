@@ -5,6 +5,24 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 05/12/2026 — APK de test publiées sur GitHub Releases
+
+**Demandé par David** (beaucoup d'allers-retours prévus), réalisé par Claude.
+
+- **Quoi** : `jeu/outils/publier-apk.js` (ou F5 « Jeu : publier l'APK de
+  test », qui demande une phrase de description) augmente le numéro de
+  version (`test-N`), construit l'APK et crée la release `apk-test-N` sur
+  GitHub. Lien fixe, toujours vers la dernière :
+  https://github.com/explorestudio/expLore-project/releases/latest/download/ExpLore-test.apk
+- **Pourquoi** : une APK dans une release n'alourdit pas le dépôt (au
+  contraire d'un fichier commité : 29 Mo à vie par version).
+- **Outil** : GitHub CLI (`gh`) installé par winget, connecté au compte
+  `explorestudio` par David.
+- **À savoir** : l'APK « debug » est signée par une clé propre à ce PC
+  (`~/.android/debug.keystore`). Une APK construite sur un autre PC ne
+  s'installera pas par-dessus (il faudrait désinstaller, donc perdre la
+  partie). Les releases sont publiques, comme le dépôt.
+
 ## 05/12/2026 — Premier essai de l'APK sur téléphone (retour de David)
 
 GPS, carte, son, portraits et carnet fonctionnent. Deux défauts corrigés :
