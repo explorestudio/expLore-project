@@ -13,8 +13,8 @@ par Claude.
 - **Cause** : dans l'appli, Android dessine la page jusque sous la barre
   d'état et la caméra (« edge-to-edge »), et la page le demandait
   (`viewport-fit=cover`). L'interface a été pensée pour le navigateur, où
-  cette bande est hors de la page : sur 40 éléments placés en haut, 6
-  seulement en tiennent compte.
+  cette bande est hors de la page : 6 règles de style seulement
+  en tiennent compte (`env(safe-area-inset-top)`).
 - **Choix** : retirer `viewport-fit=cover` de `jeu/index.html`. Capacitor
   pose alors la page entre la barre d'état et la barre de navigation,
   exactement comme le navigateur ; les bandes prennent le fond violet nuit
