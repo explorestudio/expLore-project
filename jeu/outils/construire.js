@@ -44,6 +44,37 @@ fs.mkdirSync(path.join(DIST, 'main'), { recursive: true });
 const code = ordre.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('');
 fs.writeFileSync(path.join(DIST, 'main', 'jeu.js'), code);
 
+// ── Garde-fou : chaque section du tutoriel a un titre au tableau de bord ──
+// Les numéros journalisés (tuto_step) et les découvertes libres doivent
+// figurer dans tableau-de-bord/tutoriel-sections.jsonc, au bloc de la version
+// TUTO_VERSION. Sinon, le tutoriel a changé sans que ses titres suivent :
+// augmenter TUTO_VERSION et ajouter un bloc (voir l'en-tête du fichier).
+(function verifierTitresTutoriel() {
+    const v = (code.match(/const TUTO_VERSION = (\d+);/) || [])[1];
+    if (!v) echec('TUTO_VERSION introuvable (src/tutoriel/sections-01-11.js)');
+    const numeros = new Set();
+    for (const m of code.matchAll(/_tutoAtteindre\((\d+)/g)) numeros.add(Number(m[1]));
+    for (const m of code.matchAll(/'tuto_step', \{ section: (\d+)/g)) numeros.add(Number(m[1]));
+    const decs = Object.keys(JSON.parse(((code.match(/_OB_DECOUVERTE_SECTION = (\{[^}]*\})/) || [])[1] || '{}').replace(/(\w+):/g, '"$1":')));
+    const texte = fs.readFileSync(path.join(JEU, 'tableau-de-bord', 'tutoriel-sections.jsonc'), 'utf8');
+    let json = '', chaine = false;   // retire les commentaires hors des chaînes
+    for (let i = 0; i < texte.length; i++) {
+        const c = texte[i];
+        if (chaine) { json += c; if (c === '\\') json += texte[++i]; else if (c === '"') chaine = false; continue; }
+        if (c === '"') { chaine = true; json += c; continue; }
+        if (c === '/' && texte[i + 1] === '/') { while (i < texte.length && texte[i] !== '\n') i++; json += '\n'; continue; }
+        json += c;
+    }
+    const bloc = (JSON.parse(json).versions || {})[v];
+    if (!bloc) echec('tableau-de-bord/tutoriel-sections.jsonc : aucun bloc pour la version ' + v + ' du tutoriel');
+    const titres = new Set((bloc.sections || []).map(s => s.n));
+    const sansTitre = [...numeros].filter(n => !titres.has(n)).sort((a, b) => a - b);
+    const decSansTitre = decs.filter(d => !(bloc.decouvertes || {})[d]);
+    if (sansTitre.length || decSansTitre.length) echec('tutoriel v' + v + ' : sans titre au tableau de bord → ' +
+        [...sansTitre.map(n => 'section ' + n), ...decSansTitre.map(d => 'découverte « ' + d + ' »')].join(', ') +
+        ' (tableau-de-bord/tutoriel-sections.jsonc)');
+})();
+
 // ── 2. Le reste ──
 const copier = (de, vers) => fs.cpSync(path.join(JEU, de), path.join(DIST, vers), { recursive: true });
 copier('index.html', 'index.html');

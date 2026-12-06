@@ -23,8 +23,13 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
   `tableau-de-bord/tutoriel-sections.jsonc`, un bloc par version. On
   augmente la version quand les sections changent de sens, et l'ancien
   bloc reste pour relire les anciennes données.
+- **Garde-fou** : `outils/construire.js` échoue si une section journalisée
+  (`_tutoAtteindre(n)`, `tuto_step`) ou une découverte n'a pas de titre au
+  bloc de la version en cours. Il a aussitôt trouvé la section 2 (« La
+  nébuleuse des clefs de la ville », dans `collection/rituel-collecte.js`),
+  que Claude avait crue absente.
 - **Écarté** : un comptage cumulé (« a atteint au moins la section n ») :
-  faux pour la 14, hors du fil, et pour la 2, jamais journalisée.
+  faux pour la 14, hors du fil.
 
 ## 06/12/2026 — Étape 2a : le journal des événements part dans Supabase
 
