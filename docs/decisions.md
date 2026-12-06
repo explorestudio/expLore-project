@@ -27,9 +27,13 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 ## 06/12/2026 — La page revient à sa place après le clavier
 
 **Signalé par David** (test-8) : après avoir tapé un code dans les
-Paramètres, une bande orange restait en bas de la carte. `scrollIntoView`
-faisait défiler la page entière, que rien ne redescendait. Corrigé dans
-`src/base/clavier.js` (remise à zéro à la fermeture), APK test-9.
+Paramètres, une bande orange restait en bas de la carte. Pour montrer le
+champ, le navigateur faisait défiler le cadre `#mainApp` (overflow: hidden)
+de 60 px, que rien ne redescendait. test-9 ne remettait en place que la
+page (html/body) : sans effet, bande toujours là. test-11 remet à zéro,
+à la fermeture du clavier, tout conteneur décalé qui n'est pas une vraie
+zone de défilement (`src/base/clavier.js`). Vérifié dans Chrome avec un
+faux clavier d'appli.
 
 ## 06/12/2026 — Le clavier se pose par-dessus le jeu
 

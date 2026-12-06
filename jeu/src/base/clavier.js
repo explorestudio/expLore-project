@@ -33,13 +33,20 @@
                 document.body.classList.add('clavier-ouvert');
                 setTimeout(rendreVisible, 120);   // après la mise en page
             });
-            // scrollIntoView fait aussi défiler la page entière (html/body) :
-            // à la fermeture, rien ne la redescendait et le jeu restait décalé
-            // vers le haut, une bande vide en bas (signalé par David, 06/12).
+            // Pour montrer le champ, le navigateur (et scrollIntoView) fait aussi
+            // défiler les conteneurs NON défilables, surtout le cadre #mainApp
+            // (overflow: hidden) : à la fermeture, rien ne le redescendait et le
+            // jeu restait décalé vers le haut, une bande orange en bas (signalé
+            // par David, 06/12, test-8 et test-9). On remet à zéro tout conteneur
+            // décalé qui n'est pas une vraie zone de défilement (auto/scroll :
+            // ceux-là gardent leur position, comme le panneau Paramètres).
             function remettreEnPlace() {
                 window.scrollTo(0, 0);
-                racine.scrollTop = 0;
-                document.body.scrollTop = 0;
+                document.querySelectorAll('*').forEach(el => {
+                    if (!el.scrollTop && !el.scrollLeft) return;
+                    if (/auto|scroll/.test(getComputedStyle(el).overflowY + getComputedStyle(el).overflowX)) return;
+                    el.scrollTop = 0; el.scrollLeft = 0;
+                });
             }
 
             K.addListener('keyboardWillHide', () => {
