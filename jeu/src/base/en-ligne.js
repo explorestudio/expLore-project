@@ -151,7 +151,11 @@
             function messageErreur(err, sinon) {
                 const code = (err && err.code) || '';
                 const txt = ((err && err.message) || '').toLowerCase();
-                if ((err && err.name === 'AuthRetryableFetchError') || !navigator.onLine || txt.includes('fetch'))
+                // Le client Supabase range aussi les erreurs 5xx du serveur en
+                // « AuthRetryableFetchError » : seul le statut 0 (aucune réponse)
+                // veut dire « pas de réseau ».
+                const sansReponse = err && err.name === 'AuthRetryableFetchError' && !err.status;
+                if (sansReponse || !navigator.onLine || txt.includes('failed to fetch'))
                     return 'Pas de connexion. Réessaie quand tu auras du réseau.';
                 if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || txt.includes('rate limit') || txt.includes('security purposes'))
                     return 'Trop de codes demandés. Réessaie dans quelques minutes.';
