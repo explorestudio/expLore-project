@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ExpLore · Tableau de bord</title>
+<!--
+    Tableau de bord d'ExpLore (étape 2b, 06/12/2026).
+    Lit le journal des événements (table « evenements ») et le résume.
+    Connexion par e-mail + code à 6 chiffres ; seuls les comptes de la table
+    « admins » voient les données (règles dans jeu/supabase/03-evenements.sql).
+    ?maquette : données fictives, sans connexion, pour juger la mise en page.
+    Lecture seule : la page n'écrit jamais rien dans la base.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<style>
+    :root {
+        color-scheme: dark;
+        --page:           #120c22;
+        --surface-1:      #1c1430;
+        --surface-2:      #261c40;   /* un cran au-dessus : rails des barres, grilles */
+        --text-primary:   #efe9dc;
+        --text-secondary: #a89fc0;
+        --series-1:       #c08a1e;   /* or : série principale */
+        --series-2:       #9887ef;   /* violet : seconde série (quêtes terminées) */
+        --critical:       #eb6263;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text-primary);
+           font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .viz-root { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+    h1 { font: 600 22px Georgia, serif; margin: 0; }
+    h1 em { color: var(--series-1); font-style: normal; }
+    h2 { font-size: 15px; margin: 0 0 2px; }
+    .sous { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 14px; }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+    .entete .compte { margin-left: auto; color: var(--text-secondary); font-size: 12.5px; }
+    .bandeau { background: #3a2a10; color: #f2d79a; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; }
+
+    /* Filtres : une rangée, au-dessus de tout */
+    .filtres { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 18px; }
+    .seg { display: inline-flex; background: var(--surface-1); border-radius: 8px; padding: 3px; }
+    .seg button { background: none; border: 0; color: var(--text-secondary); padding: 6px 11px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+    .seg button.actif { background: var(--surface-2); color: var(--text-primary); }
+    .filtres label { color: var(--text-secondary); font-size: 12.5px; }
+
+    .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .tuile { background: var(--surface-1); border-radius: 12px; padding: 14px 16px; }
+    .tuile .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .tuile .l { color: var(--text-secondary); font-size: 12.5px; }
+
+    .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .grille { grid-template-columns: 1fr; } }
+    .carte { background: var(--surface-1); border-radius: 12px; padding: 16px; min-width: 0; }
+    .carte.large { grid-column: 1 / -1; }
+    .vide { color: var(--text-secondary); font-size: 13px; padding: 18px 0; }
+
+    /* Colonnes (joueurs par jour) */
+    .colonnes { position: relative; height: 180px; display: flex; align-items: flex-end; gap: 2px; padding-left: 30px; border-bottom: 1px solid var(--surface-2); }
+    .colonnes .ax { position: absolute; left: 0; right: 0; border-top: 1px solid var(--surface-2); color: var(--text-secondary); font-size: 11px; }
+    .colonnes .ax span { position: absolute; left: 0; top: -8px; width: 26px; text-align: right; }
+    .col { flex: 1; display: flex; justify-content: center; align-items: flex-end; height: 100%; position: relative; z-index: 1; }
+    .col i { display: block; width: 100%; max-width: 24px; background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 0; }
+    .col:hover i { filter: brightness(1.2); }
+    .dates { display: flex; justify-content: space-between; padding-left: 30px; color: var(--text-secondary); font-size: 11px; margin-top: 4px; }
+
+    /* Barres horizontales */
+    .barres { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 6px 10px; align-items: center; }
+    .barres .nom { font-size: 12.5px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .barres .rail { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+    .barres .b { height: 14px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .barres .b.s2 { background: var(--series-2); }
+    .barres .duo { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .barres .duo > div { display: flex; align-items: center; gap: 6px; }
+    .barres .n { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .barres .ligne:hover .b, .barres .rail:hover .b { filter: brightness(1.2); }
+    .legende { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-secondary); margin: 0 0 10px; }
+    .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+    details { margin-top: 12px; }
+    summary { color: var(--text-secondary); font-size: 12.5px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--surface-2); vertical-align: top; }
+    th { color: var(--text-secondary); font-weight: 500; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .erreur { color: var(--text-primary); word-break: break-word; }
+    .pastille-crit { display: inline-block; color: var(--critical); font-weight: 600; }
+
+    #info { position: fixed; pointer-events: none; z-index: 10; background: #0b0716; color: var(--text-primary); border: 1px solid var(--surface-2);
+            border-radius: 8px; padding: 6px 9px; font-size: 12.5px; display: none; max-width: 260px; }
+
+    /* Connexion */
+    .connexion { max-width: 360px; margin: 12vh auto 0; background: var(--surface-1); border-radius: 14px; padding: 22px; }
+    .connexion input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--surface-2); background: var(--page); color: var(--text-primary); font: inherit; margin: 10px 0; }
+    .connexion button, .bouton { background: var(--series-1); color: #1a0f05; border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; width: 100%; }
+    .bouton.discret { background: none; color: var(--text-secondary); width: auto; padding: 4px 8px; font-weight: 400; text-decoration: underline; }
+    .msg { color: var(--text-secondary); font-size: 13px; min-height: 1.4em; }
+    .msg.ko { color: var(--critical); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+    <!-- Connexion -->
+    <div id="ecranConnexion" class="connexion" style="display:none">
+        <h1>Exp<em>Lore</em> · Tableau de bord</h1>
+        <div id="etapeEmail">
+            <p class="sous" style="margin-top:10px">Entre ton adresse : un code à 6 chiffres t'est envoyé par e-mail.</p>
+            <input id="champEmail" type="email" autocomplete="email" placeholder="adresse@exemple.fr">
+            <button id="boutonEmail">Recevoir le code</button>
+        </div>
+        <div id="etapeCode" style="display:none">
+            <p class="sous" style="margin-top:10px">Code envoyé à <b id="emailVise"></b>.</p>
+            <input id="champCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code">
+            <button id="boutonCode">Se connecter</button>
+            <button class="bouton discret" id="boutonAutreEmail">Changer d'adresse</button>
+        </div>
+        <p id="msgConnexion" class="msg"></p>
+    </div>
+
+    <!-- Tableau -->
+    <div id="ecranTableau" style="display:none">
+        <div class="entete">
+            <h1>Exp<em>Lore</em> · Tableau de bord</h1>
+            <div class="compte"><span id="compteEmail"></span> <button class="bouton discret" id="boutonDeconnexion">Se déconnecter</button></div>
+        </div>
+        <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : toutes les données de cette page sont <b>fictives</b>, inventées pour juger la mise en page.</div>
+        <div class="filtres">
+            <div class="seg" id="filtrePeriode">
+                <button data-v="7">7 jours</button><button data-v="30" class="actif">30 jours</button><button data-v="tout">Tout</button>
+            </div>
+            <div class="seg" id="filtreJoueurs">
+                <button data-v="tous" class="actif">Tous les joueurs</button><button data-v="testeurs">Testeurs (avec code)</button><button data-v="public">Sans code</button>
+            </div>
+            <span class="msg" id="msgChargement"></span>
+        </div>
+
+        <div class="tuiles" id="tuiles"></div>
+
+        <div class="grille">
+            <section class="carte large">
+                <h2>Joueurs actifs par jour</h2>
+                <p class="sous">Joueurs différents qui ont ouvert le jeu ce jour-là.</p>
+                <div id="grapheJours"></div>
+            </section>
+            <section class="carte">
+                <h2>Tutoriel : jusqu'où vont les joueurs</h2>
+                <p class="sous">Part des joueurs ayant commencé le tutoriel qui atteignent chaque section.</p>
+                <div id="grapheTuto"></div>
+            </section>
+            <section class="carte">
+                <h2>Cartes collectées</h2>
+                <p class="sous">Nombre de collectes par carte (nébuleuse cristallisée), les plus collectées en haut.</p>
+                <div id="grapheCartes"></div>
+            </section>
+            <section class="carte large">
+                <h2>Quêtes : commencées et terminées</h2>
+                <p class="sous">Les quêtes les plus commencées. L'écart entre les deux barres montre les abandons.</p>
+                <div id="grapheQuetes"></div>
+            </section>
+            <section class="carte large">
+                <h2>Erreurs du jeu</h2>
+                <p class="sous">Erreurs techniques remontées par les téléphones, par version.</p>
+                <div id="tableErreurs"></div>
+            </section>
+        </div>
+    </div>
+</div>
+<div id="info"></div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const MAQUETTE = new URLSearchParams(location.search).has('maquette');
+    const JOUR_MS = 86400000;
+    let client = null;
+    let evenements = [];          // tous les événements chargés pour la période
+    let nomsCartes = {};          // id → nom (contenu/cartes.jsonc)
+    let periode = '30', joueurs = 'tous';
+
+    // ── Utilitaires ──
+    const echapper = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const nombre = (n) => Number(n).toLocaleString('fr-FR');
+    const jourParis = (iso) => new Date(iso).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });   // AAAA-MM-JJ
+    const jourLisible = (j) => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    function duree(ms) {
+        const m = Math.round(ms / 60000);
+        return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
+    }
+    // JSONC → JSON : retire les commentaires hors des chaînes.
+    function lireJsonc(t) {
+        let s = '', dansChaine = false;
+        for (let i = 0; i < t.length; i++) {
+            const c = t[i];
+            if (dansChaine) { s += c; if (c === '\\') { s += t[++i]; } else if (c === '"') dansChaine = false; continue; }
+            if (c === '"') { dansChaine = true; s += c; continue; }
+            if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; s += '\n'; continue; }
+            if (c === '/' && t[i + 1] === '*') { i += 2; while (i < t.length && !(t[i] === '*' && t[i + 1] === '/')) i++; i++; continue; }
+            s += c;
+        }
+        return JSON.parse(s.replace(/,(\s*[}\]])/g, '$1'));
+    }
+    async function chargerJsonc(url) { return lireJsonc(await (await fetch(url, { cache: 'no-cache' })).text()); }
+
+    // ── Info-bulle (survol) ──
+    const info = $('info');
+    document.addEventListener('mousemove', (e) => {
+        const cible = e.target.closest('[data-info]');
+        if (!cible) { info.style.display = 'none'; return; }
+        info.innerHTML = cible.getAttribute('data-info');
+        info.style.display = 'block';
+        const x = Math.min(e.clientX + 14, innerWidth - info.offsetWidth - 8);
+        info.style.left = x + 'px';
+        info.style.top = (e.clientY + 16) + 'px';
+    });
+
+    // ── Noms des cartes ──
+    async function chargerNomsCartes() {
+        try {
+            const c = await chargerJsonc('../contenu/cartes.jsonc');
+            (function parcourir(o) {
+                if (Array.isArray(o)) return o.forEach(parcourir);
+                if (o && typeof o === 'object') {
+                    if (typeof o.id === 'string' && typeof o.name === 'string' && !nomsCartes[o.id]) nomsCartes[o.id] = o.name;
+                    Object.values(o).forEach(parcourir);
+                }
+            })(c);
+        } catch (e) { console.warn('[tableau] noms des cartes indisponibles', e); }
+    }
+
+    // ══════════ Connexion ══════════
+    async function demarrer() {
+        await chargerNomsCartes();
+        if (MAQUETTE) {
+            $('bandeauMaquette').style.display = '';
+            $('compteEmail').textContent = 'maquette';
+            $('boutonDeconnexion').style.display = 'none';
+            $('ecranTableau').style.display = '';
+            evenements = fabriquerMaquette();
+            dessiner();
+            return;
+        }
+        let cfg;
+        try { cfg = (await chargerJsonc('../config/test.jsonc')).CONFIG.supabase; }
+        catch (e) { return montrerConnexion('Réglages introuvables (config/test.jsonc).', true); }
+        client = window.supabase.createClient(cfg.url, cfg.cle, { auth: { persistSession: true, storageKey: 'explore_tableau' } });
+        const { data } = await client.auth.getSession();
+        if (data && data.session && data.session.user && !data.session.user.is_anonymous) return entrer(data.session.user);
+        montrerConnexion('');
+    }
+
+    function montrerConnexion(msg, ko) {
+        $('ecranTableau').style.display = 'none';
+        $('ecranConnexion').style.display = '';
+        $('msgConnexion').textContent = msg || '';
+        $('msgConnexion').classList.toggle('ko', !!ko);
+    }
+
+    $('boutonEmail').onclick = async () => {
+        const email = $('champEmail').value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return montrerConnexion('Adresse invalide.', true);
+        montrerConnexion('Envoi…');
+        const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        if (error) return montrerConnexion('Envoi impossible : ' + error.message, true);
+        $('emailVise').textContent = email;
+        $('etapeEmail').style.display = 'none';
+        $('etapeCode').style.display = '';
+        montrerConnexion('Le code peut mettre une minute à arriver (vérifie les indésirables).');
+        $('champCode').focus();
+    };
+    $('champEmail').onkeydown = (e) => { if (e.key === 'Enter') $('boutonEmail').click(); };
+    $('boutonCode').onclick = async () => {
+        const token = $('champCode').value.replace(/\D/g, '');
+        if (token.length !== 6) return montrerConnexion('Le code fait 6 chiffres.', true);
+        montrerConnexion('Vérification…');
+        const { data, error } = await client.auth.verifyOtp({ email: $('emailVise').textContent, token, type: 'email' });
+        if (error) return montrerConnexion('Code refusé : ' + error.message, true);
+        entrer(data.user);
+    };
+    $('champCode').onkeydown = (e) => { if (e.key === 'Enter') $('boutonCode').click(); };
+    $('boutonAutreEmail').onclick = () => { $('etapeCode').style.display = 'none'; $('etapeEmail').style.display = ''; montrerConnexion(''); };
+    $('boutonDeconnexion').onclick = async () => { await client.auth.signOut(); location.reload(); };
+
+    async function entrer(user) {
+        const { data: admin, error } = await client.rpc('est_admin');
+        if (error || !admin) {
+            await client.auth.signOut();
+            $('etapeCode').style.display = 'none'; $('etapeEmail').style.display = '';
+            return montrerConnexion('Ce compte (' + (user.email || '?') + ') n\'a pas accès au tableau de bord. Il doit être ajouté à la table « admins ».', true);
+        }
+        $('ecranConnexion').style.display = 'none';
+        $('ecranTableau').style.display = '';
+        $('compteEmail').textContent = user.email || '';
+        await charger();
+    }
+
+    // ══════════ Données ══════════
+    function debutPeriode() {
+        if (periode === 'tout') return null;
+        const d = new Date(); d.setHours(0, 0, 0, 0);
+        return new Date(d.getTime() - (Number(periode) - 1) * JOUR_MS);
+    }
+
+    async function charger() {
+        if (MAQUETTE) { evenements = fabriquerMaquette(); return dessiner(); }
+        $('msgChargement').textContent = 'Chargement…';
+        const debut = debutPeriode();
+        const tous = [];
+        for (let de = 0; ; de += 1000) {
+            let q = client.from('evenements').select('user_id,t,type,donnees,session,version_jeu,plateforme,code').order('t').range(de, de + 999);
+            if (debut) q = q.gte('t', debut.toISOString());
+            const { data, error } = await q;
+            if (error) { $('msgChargement').textContent = 'Erreur : ' + error.message; return; }
+            tous.push(...data);
+            if (data.length < 1000) break;
+        }
+        evenements = tous;
+        $('msgChargement').textContent = nombre(tous.length) + ' événements';
+        dessiner();
+    }
+
+    // Applique le filtre « joueurs » : un testeur = un compte qui a saisi un code.
+    function filtrer() {
+        let ev = evenements;
+        if (MAQUETTE) { const d = debutPeriode(); if (d) ev = ev.filter(e => new Date(e.t) >= d); }
+        if (joueurs === 'tous') return ev;
+        const testeurs = new Set(ev.filter(e => e.code).map(e => e.user_id));
+        return ev.filter(e => (joueurs === 'testeurs') === testeurs.has(e.user_id));
+    }
+
+    // ══════════ Dessin ══════════
+    function dessiner() {
+        const ev = filtrer();
+        dessinerTuiles(ev);
+        dessinerJours(ev);
+        dessinerTuto(ev);
+        dessinerCartes(ev);
+        dessinerQuetes(ev);
+        dessinerErreurs(ev);
+    }
+
+    function dessinerTuiles(ev) {
+        const users = new Set(ev.map(e => e.user_id));
+        const sessions = {};
+        ev.forEach(e => {
+            if (!e.session) return;
+            const s = sessions[e.user_id + e.session] || (sessions[e.user_id + e.session] = [Infinity, 0]);
+            const t = new Date(e.t).getTime();
+            s[0] = Math.min(s[0], t); s[1] = Math.max(s[1], t);
+        });
+        const durees = Object.values(sessions).map(s => s[1] - s[0]).sort((a, b) => a - b);
+        const mediane = durees.length ? durees[Math.floor(durees.length / 2)] : 0;
+        const collectes = ev.filter(e => e.type === 'nebula_crystallized').length;
+        $('tuiles').innerHTML = [
+            [nombre(users.size), 'joueurs actifs'],
+            [nombre(durees.length), 'sessions de jeu'],
+            [durees.length ? duree(mediane) : '–', 'durée d\'une session (médiane)'],
+            [nombre(collectes), 'cartes collectées'],
+        ].map(([v, l]) => '<div class="tuile"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>').join('');
+    }
+
+    function tableHtml(entetes, lignes) {
+        return '<details><summary>Voir le tableau</summary><table><thead><tr>' +
+            entetes.map((h, i) => '<th' + (i ? ' class="num"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' +
+            lignes.map(l => '<tr>' + l.map((c, i) => '<td' + (i ? ' class="num"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') +
+            '</tbody></table></details>';
+    }
+
+    function dessinerJours(ev) {
+        const parJour = {};
+        ev.forEach(e => { const j = jourParis(e.t); (parJour[j] || (parJour[j] = new Set())).add(e.user_id); });
+        let jours;
+        const debut = debutPeriode();
+        if (debut) {
+            jours = [];
+            for (let t = debut.getTime(); t <= Date.now(); t += JOUR_MS) jours.push(jourParis(new Date(t + 12 * 3600000).toISOString()));
+        } else {
+            jours = Object.keys(parJour).sort();
+        }
+        if (!jours.length || !ev.length) { $('grapheJours').innerHTML = '<p class="vide">Aucun joueur sur cette période.</p>'; return; }
+        const valeurs = jours.map(j => parJour[j] ? parJour[j].size : 0);
+        const max = Math.max(1, ...valeurs);
+        const pas = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 50) * 10;
+        const haut = Math.ceil(max / pas) * pas;
+        let axes = '';
+        for (let v = 0; v <= haut; v += pas) axes += '<div class="ax" style="bottom:' + (v / haut * 100) + '%"><span>' + v + '</span></div>';
+        const cols = jours.map((j, i) =>
+            '<div class="col" data-info="<b>' + jourLisible(j) + '</b><br>' + valeurs[i] + ' joueur' + (valeurs[i] > 1 ? 's' : '') + '">' +
+            '<i style="height:' + (valeurs[i] / haut * 100) + '%"></i></div>').join('');
+        $('grapheJours').innerHTML = '<div class="colonnes">' + axes + cols + '</div>' +
+            '<div class="dates"><span>' + jourLisible(jours[0]) + '</span><span>' + jourLisible(jours[jours.length - 1]) + '</span></div>' +
+            tableHtml(['Jour', 'Joueurs'], jours.map((j, i) => [jourLisible(j), valeurs[i]]));
+    }
+
+    function barres(lignes, max, fmt) {
+        return '<div class="barres">' + lignes.map(l =>
+            '<div class="nom" title="' + echapper(l.nom) + '">' + echapper(l.nom) + '</div>' +
+            '<div class="rail" data-info="' + echapper(l.info) + '"><div class="b" style="width:' + Math.max(0.5, l.v / max * 88) + '%"></div><span class="n">' + fmt(l) + '</span></div>'
+        ).join('') + '</div>';
+    }
+
+    function dessinerTuto(ev) {
+        const maxParJoueur = {};
+        ev.filter(e => e.type === 'tuto_step' && e.donnees && e.donnees.section <= 18).forEach(e => {
+            maxParJoueur[e.user_id] = Math.max(maxParJoueur[e.user_id] || 0, Number(e.donnees.section) || 0);
+        });
+        const partis = Object.values(maxParJoueur);
+        if (!partis.length) { $('grapheTuto').innerHTML = '<p class="vide">Aucune étape de tutoriel sur cette période.</p>'; return; }
+        const total = partis.length;
+        const lignes = [];
+        for (let s = 1; s <= 18; s++) {
+            const n = partis.filter(m => m >= s).length;
+            lignes.push({ nom: 'Section ' + s, v: n, pct: Math.round(n / total * 100),
+                          info: '<b>Section ' + s + '</b><br>' + n + ' joueur' + (n > 1 ? 's' : '') + ' sur ' + total + ' (' + Math.round(n / total * 100) + ' %)' });
+        }
+        $('grapheTuto').innerHTML = barres(lignes, total, l => l.pct + ' %') +
+            tableHtml(['Section', 'Joueurs', 'Part'], lignes.map(l => [l.nom, l.v, l.pct + ' %']));
+    }
+
+    function dessinerCartes(ev) {
+        const parCarte = {};
+        ev.filter(e => e.type === 'nebula_crystallized' && e.donnees && e.donnees.card).forEach(e => {
+            const c = parCarte[e.donnees.card] || (parCarte[e.donnees.card] = { n: 0, joueurs: new Set() });
+            c.n++; c.joueurs.add(e.user_id);
+        });
+        const lignes = Object.entries(parCarte).map(([id, c]) => ({
+            nom: nomsCartes[id] || id, id, v: c.n, j: c.joueurs.size,
+            info: '<b>' + echapper(nomsCartes[id] || id) + '</b><br>' + c.n + ' collecte' + (c.n > 1 ? 's' : '') + ' · ' + c.joueurs.size + ' joueur' + (c.joueurs.size > 1 ? 's' : '')
+        })).sort((a, b) => b.v - a.v);
+        if (!lignes.length) { $('grapheCartes').innerHTML = '<p class="vide">Aucune carte collectée sur cette période.</p>'; return; }
+        const jamais = Object.keys(nomsCartes).filter(id => !parCarte[id] && /^(card|lc_|tc_|ob_)/.test(id));
+        $('grapheCartes').innerHTML = barres(lignes.slice(0, 15), lignes[0].v, l => l.v) +
+            (lignes.length > 15 ? '<p class="sous" style="margin:8px 0 0">… et ' + (lignes.length - 15) + ' autres (voir le tableau).</p>' : '') +
+            tableHtml(['Carte', 'Collectes', 'Joueurs'], lignes.map(l => [echapper(l.nom), l.v, l.j])) +
+            (jamais.length ? '<details><summary>Jamais collectées sur la période (' + jamais.length + ')</summary><p class="sous" style="margin-top:8px">' +
+                jamais.map(id => echapper(nomsCartes[id])).join(' · ') + '</p></details>' : '');
+    }
+
+    function nomQuete(d) {
+        if (!d) return '?';
+        if (d.grappe) return 'Grappe ' + d.grappe + (d.etape ? ' › ' + d.etape : '');
+        if (d.quete_locale) return 'Quête de ' + (nomsCartes[d.quete_locale] || d.quete_locale);
+        if (d.quete_tuto) return 'Tutoriel › ' + d.quete_tuto;
+        if (d.quete_finale) return 'Finale › ' + d.quete_finale;
+        return JSON.stringify(d);
+    }
+    function dessinerQuetes(ev) {
+        const q = {};
+        ev.filter(e => e.type === 'quest_started' || e.type === 'quest_completed').forEach(e => {
+            const nom = nomQuete(e.donnees);
+            const o = q[nom] || (q[nom] = { debut: new Set(), fin: new Set() });
+            (e.type === 'quest_started' ? o.debut : o.fin).add(e.user_id);
+        });
+        const lignes = Object.entries(q).map(([nom, o]) => ({ nom, d: o.debut.size, f: o.fin.size }))
+            .sort((a, b) => b.d - a.d || b.f - a.f);
+        if (!lignes.length) { $('grapheQuetes').innerHTML = '<p class="vide">Aucune quête sur cette période.</p>'; return; }
+        const max = Math.max(...lignes.map(l => Math.max(l.d, l.f)));
+        const vues = lignes.slice(0, 12);
+        $('grapheQuetes').innerHTML =
+            '<div class="legende"><span><i style="background:var(--series-1)"></i>Commencée</span><span><i style="background:var(--series-2)"></i>Terminée</span></div>' +
+            '<div class="barres">' + vues.map(l =>
+                '<div class="nom" title="' + echapper(l.nom) + '">' + echapper(l.nom) + '</div>' +
+                '<div class="duo" data-info="<b>' + echapper(echapper(l.nom)) + '</b><br>' + l.d + ' commencée(s) · ' + l.f + ' terminée(s)">' +
+                    '<div><div class="b" style="width:' + Math.max(0.5, l.d / max * 85) + '%"></div><span class="n">' + l.d + '</span></div>' +
+                    '<div><div class="b s2" style="width:' + Math.max(0.5, l.f / max * 85) + '%"></div><span class="n">' + l.f + '</span></div>' +
+                '</div>').join('') + '</div>' +
+            (lignes.length > 12 ? '<p class="sous" style="margin:8px 0 0">… et ' + (lignes.length - 12) + ' autres (voir le tableau).</p>' : '') +
+            tableHtml(['Quête', 'Joueurs l\'ayant commencée', 'Joueurs l\'ayant terminée'], lignes.map(l => [echapper(l.nom), l.d, l.f]));
+    }
+
+    function dessinerErreurs(ev) {
+        const err = {};
+        ev.filter(e => e.type === 'error').forEach(e => {
+            const msg = String((e.donnees && e.donnees.message) || '?').slice(0, 160);
+            const cle = msg + '|' + (e.version_jeu || '?');
+            const o = err[cle] || (err[cle] = { msg, version: e.version_jeu || '?', n: 0, joueurs: new Set(), dernier: e.t });
+            o.n++; o.joueurs.add(e.user_id); if (e.t > o.dernier) o.dernier = e.t;
+        });
+        const lignes = Object.values(err).sort((a, b) => b.n - a.n);
+        if (!lignes.length) { $('tableErreurs').innerHTML = '<p class="vide">Aucune erreur sur cette période. ✓</p>'; return; }
+        $('tableErreurs').innerHTML = '<table><thead><tr><th>Erreur</th><th>Version</th><th class="num">Fois</th><th class="num">Joueurs</th><th class="num">Dernière</th></tr></thead><tbody>' +
+            lignes.slice(0, 30).map(l => '<tr><td class="erreur"><span class="pastille-crit">⚠</span> ' + echapper(l.msg) + '</td><td>' + echapper(l.version) +
+                '</td><td class="num">' + l.n + '</td><td class="num">' + l.joueurs.size + '</td><td class="num">' + new Date(l.dernier).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td></tr>').join('') +
+            '</tbody></table>';
+    }
+
+    // ── Filtres ──
+    function brancherSeg(id, fixer) {
+        $(id).addEventListener('click', (e) => {
+            const b = e.target.closest('button'); if (!b) return;
+            $(id).querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
+            fixer(b.dataset.v);
+        });
+    }
+    brancherSeg('filtrePeriode', (v) => { periode = v; charger(); });
+    brancherSeg('filtreJoueurs', (v) => { joueurs = v; dessiner(); });
+
+    // ══════════ Maquette : données FICTIVES ══════════
+    function fabriquerMaquette() {
+        let graine = 7;
+        const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+        const cartes = Object.keys(nomsCartes).filter(id => /^(card|lc_)/.test(id));
+        const ev = [];
+        const maintenant = Date.now();
+        for (let u = 0; u < 46; u++) {
+            const user = 'u' + u, code = u < 14 ? 'TEST123' : null;
+            const debut = maintenant - alea() * 34 * JOUR_MS;
+            const nbSessions = 1 + Math.floor(alea() * 4);
+            let section = 0, t = debut;
+            for (let s = 0; s < nbSessions && t < maintenant; s++) {
+                const session = user + 's' + s;
+                const add = (type, donnees) => { t += alea() * 240000; if (t < maintenant) ev.push({ user_id: user, t: new Date(t).toISOString(), type, donnees: donnees || {}, session, version_jeu: 'appli v1.9.106', plateforme: 'Android', code }); };
+                add('app_open', { version: 'v1.9.106' });
+                const fin = Math.min(18, section + 2 + Math.floor(alea() * 12));
+                while (section < fin && alea() > 0.06) { section++; add('tuto_step', { section }); }
+                const nbCartes = Math.floor(alea() * 6);
+                for (let c = 0; c < nbCartes && cartes.length; c++) {
+                    const id = cartes[Math.floor(Math.pow(alea(), 1.8) * cartes.length)];
+                    add('nebula_open', { card: id }); add('nebula_crystallized', { card: id });
+                    if (alea() > 0.5) { add('quest_started', { quete_locale: id }); if (alea() > 0.4) add('quest_completed', { quete_locale: id }); }
+                }
+                if (alea() > 0.6) { const etape = 'e' + (1 + Math.floor(alea() * 3)); add('quest_started', { grappe: 'ville_du_livre', etape }); if (alea() > 0.5) add('quest_completed', { grappe: 'ville_du_livre', etape }); }
+                if (alea() > 0.85) add('error', { message: alea() > 0.5 ? "Cannot read properties of undefined (reading 'lng')" : 'promesse rejetée : Failed to fetch' });
+                add('app_hide');
+                t += (0.3 + alea() * 3) * JOUR_MS;
+            }
+        }
+        return ev.sort((a, b) => a.t < b.t ? -1 : 1);
+    }
+
+    demarrer();
+})();
+</script>
+</body>
+</html>
