@@ -2645,12 +2645,44 @@
                 }
                 return o;
             }
-            Promise.all(FICHIERS.map(f => fetch(f).then(r => {
+            // Contenu publié en ligne (étape 3a, 07/12/2026) : téléchargé pendant
+            // une partie par src/base/en-ligne.js, appliqué ici au lancement
+            // suivant s'il est du même format que l'appli et plus récent que le
+            // contenu qu'elle embarque (main/contenu/embarque.json, écrit à la
+            // construction). Les réglages (CONFIG) restent toujours ceux de l'appli.
+            // Garde-fou : si le lancement avec une version n'est pas allé au bout
+            // (plantage, erreur au démarrage), cette version est écartée ensuite.
+            function appliquerContenuEnLigne(emb) {
+                const info = { format: emb.format || 0, embarque: emb.version || 0, version: emb.version || 0, source: 'appli' };
+                try {
+                    const essai = localStorage.getItem('contenuEssai');
+                    if (essai) { localStorage.setItem('contenuRefuse', essai); localStorage.removeItem('contenuEssai'); info.refuse = Number(essai); }
+                    const v = Number(localStorage.getItem('contenuEnLigneVersion')) || 0;
+                    if (!info.format || v <= info.embarque || String(v) === localStorage.getItem('contenuRefuse')) return info;
+                    const c = JSON.parse(localStorage.getItem('contenuEnLigne') || 'null');
+                    if (!c || Number(c.version) !== v || c.format !== info.format || !c.donnees) return info;
+                    const d = Object.assign({}, c.donnees);
+                    delete d.CONFIG;
+                    Object.assign(window.CONTENU, d);
+                    localStorage.setItem('contenuEssai', String(v));
+                    info.version = v; info.source = 'en ligne';
+                    // Démarrage sans exception pendant 8 s : la version est validée.
+                    // (Pas les promesses rejetées : son ou GPS refusés en produisent d'anodines.)
+                    let erreur = false;
+                    window.addEventListener('error', () => { erreur = true; });
+                    setTimeout(() => { if (!erreur) localStorage.removeItem('contenuEssai'); }, 8000);
+                } catch (e) { console.warn('[main] contenu en ligne ignoré', e); }
+                return info;
+            }
+            const EMBARQUE = fetch('./main/contenu/embarque.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+            Promise.all([EMBARQUE, ...FICHIERS.map(f => fetch(f).then(r => {
                 if (!r.ok) throw new Error(f + ' : ' + r.status);
                 return r.text();
-            }).then(t => JSON.parse(sansCommentaires(t)))))
-                .then(parts => {
+            }).then(t => JSON.parse(sansCommentaires(t))))])
+                .then(([emb, ...parts]) => {
                     window.CONTENU = Object.assign({}, ...parts);
+                    window.CONTENU_INFO = appliquerContenuEnLigne(emb);
+                    console.log('[main] contenu', window.CONTENU_INFO);
                     const s = document.createElement('script');
                     s.src = './main/jeu.js';
                     s.onerror = () => echec(new Error('jeu.js'));

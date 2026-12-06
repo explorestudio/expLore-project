@@ -5,6 +5,75 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Étape 3a : le contenu publié en ligne, sans nouvelle APK
+
+**Suite de la feuille de route validée par David** (« enchaîne sur
+l'étape 3 »). Claude a choisi la technique. David reste libre de revenir
+sur les deux choix qu'un joueur peut ressentir : l'application au
+lancement suivant, et le repli sur le contenu de l'appli.
+
+- **Quoi** :
+  - Table `contenu` dans Supabase (`jeu/supabase/04-contenu.sql`). Une
+    ligne = une version entière du contenu : les 5 fichiers
+    `jeu/contenu/*.jsonc` réunis, sans les réglages (`config/`).
+  - Tout le monde lit ; seuls les admins publient. On ne modifie et on
+    n'efface jamais une version. Revenir en arrière = republier une
+    ancienne version, qui reçoit un nouveau numéro.
+  - Page `jeu/tableau-de-bord/contenu.html`, sous la même connexion que le
+    tableau de bord :
+    - elle compare le contenu du dépôt, tel que poussé sur GitHub, à la
+      version en ligne, bloc par bloc ;
+    - elle refuse un fichier illisible, un bloc vide ou un bloc en double ;
+    - elle publie en deux clics, avec une note ;
+    - elle garde l'historique, avec un bouton « Republier ».
+  - Le jeu (`src/base/en-ligne.js`) vérifie une fois par lancement, 8 s
+    après le démarrage, puis toutes les 30 s s'il est hors ligne. Il
+    télécharge la dernière version de son format si elle est plus récente
+    que la sienne. Lecture publique sans compte, donc l'invité TEST124 la
+    reçoit aussi : ce n'est pas une collecte.
+  - `index.html` applique le contenu téléchargé au **lancement suivant**.
+    Les réglages (CONFIG) restent toujours ceux de l'appli.
+  - **Format** (`jeu/contenu/format.jsonc`) : à augmenter quand le code
+    change la forme du contenu. Une appli ne prend que le contenu de son
+    format, donc une vieille APK ne reçoit jamais un contenu qu'elle ne
+    sait pas lire.
+  - **Version embarquée** : la construction note dans
+    `main/contenu/embarque.json` la dernière version publiée. Le contenu du
+    dépôt est au moins aussi récent qu'elle, puisqu'on publie depuis le
+    dépôt. Une APK neuve n'est donc pas écrasée par un vieux contenu en
+    ligne.
+  - **Garde-fou** : si le lancement avec une version téléchargée lève une
+    erreur dans les 8 premières secondes, ou n'arrive pas au bout, cette
+    version est écartée au lancement suivant. Le jeu reprend alors le
+    contenu de l'appli et note l'événement `contenu_refuse`. Pour réparer,
+    on publie une version corrigée (nouveau numéro).
+    - Les promesses rejetées ne comptent pas : son ou GPS refusés en
+      produisent d'anodines.
+    - Vérifié : un démarrage normal ne lève aucune erreur.
+- **Pourquoi au lancement suivant** : changer cartes et lieux en pleine
+  partie risquerait des états incohérents (fiche ouverte, quête en cours).
+- **Limites connues** :
+  - Une nouvelle carte ne peut utiliser que des images déjà dans l'appli ;
+    les images en ligne viendront avec l'éditeur (étape 3b).
+  - Pour l'instant, la source reste le dépôt (JSONC, avec ses
+    commentaires). Le contenu en ligne n'a pas les commentaires.
+- **Écarté** :
+  - Appliquer tout de suite, pour la raison donnée plus haut.
+  - Télécharger seulement les blocs changés : 435 Ko une fois par
+    publication suffisent.
+  - Publier depuis un script en ligne de commande : il aurait demandé une
+    connexion admin dans le terminal. La page réutilise celle du tableau
+    de bord.
+  - Garder le Google Sheet comme source : le contenu de l'APK ne passe
+    plus par lui.
+- **Vérifié** (Chrome sans écran, faux Supabase) :
+  - une version publiée est téléchargée, puis appliquée au lancement
+    suivant ;
+  - une version cassée est appliquée une fois, puis écartée, et elle
+    n'est plus téléchargée ;
+  - la page fonctionne en maquette (publier, republier, accès refusé sans
+    connexion).
+
 ## 06/12/2026 — Le code invité (TEST124) ne collecte rien, Supabase compris
 
 **Décidé par David**, sur signalement de Claude : TEST124 avait été promis

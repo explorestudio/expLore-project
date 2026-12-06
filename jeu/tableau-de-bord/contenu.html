@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ExpLore · Contenu du jeu</title>
+<!--
+    Publication du contenu du jeu (étape 3a, 07/12/2026).
+    Compare le contenu du dépôt (jeu/contenu/*.jsonc, tel que poussé sur
+    GitHub) à la dernière version publiée dans Supabase (table « contenu »),
+    et le publie : les applis le téléchargent et l'appliquent à leur lancement
+    suivant. Republier une ancienne version = revenir en arrière.
+    Connexion : celle du tableau de bord (même session, page index.html).
+    Seuls les comptes de la table « admins » publient (jeu/supabase/04-contenu.sql).
+    ?maquette : une fausse version en ligne, sans connexion, pour la mise en page.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<style>
+    :root {
+        color-scheme: dark;
+        --page:           #120c22;
+        --surface-1:      #1c1430;
+        --surface-2:      #261c40;
+        --text-primary:   #efe9dc;
+        --text-secondary: #a89fc0;
+        --accent:         #c08a1e;
+        --good:           #5fb98b;
+        --critical:       #eb6263;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text-primary);
+           font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .racine { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+    h1 { font: 600 22px Georgia, serif; margin: 0; }
+    h1 em { color: var(--accent); font-style: normal; }
+    h2 { font-size: 15px; margin: 0 0 2px; }
+    a { color: var(--text-secondary); }
+    .sous { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 14px; }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+    .entete .compte { margin-left: auto; color: var(--text-secondary); font-size: 12.5px; }
+    .bandeau { background: #3a2a10; color: #f2d79a; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; }
+    .carte { background: var(--surface-1); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .chiffre { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--surface-2); vertical-align: top; }
+    th { color: var(--text-secondary); font-weight: 500; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .etat { white-space: nowrap; }
+    .etat.ok { color: var(--text-secondary); }
+    .etat.change { color: var(--accent); font-weight: 600; }
+    .etat.ko { color: var(--critical); font-weight: 600; }
+    .detail { color: var(--text-secondary); word-break: break-word; }
+    textarea { width: 100%; min-height: 60px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--surface-2);
+               background: var(--page); color: var(--text-primary); font: inherit; margin: 8px 0; resize: vertical; }
+    .bouton { background: var(--accent); color: #1a0f05; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+    .bouton:disabled { opacity: .4; cursor: default; }
+    .bouton.confirmer { background: var(--critical); color: #fff; }
+    .bouton.discret { background: none; color: var(--text-secondary); padding: 4px 8px; font-weight: 400; text-decoration: underline; }
+    .bouton.petit { padding: 4px 10px; font-size: 12.5px; background: var(--surface-2); color: var(--text-primary); font-weight: 500; }
+    .msg { color: var(--text-secondary); font-size: 13px; min-height: 1.4em; margin-top: 6px; }
+    .msg.ok { color: var(--good); }
+    .msg.ko { color: var(--critical); }
+    ul.erreurs { margin: 6px 0 0; padding-left: 18px; color: var(--critical); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="racine">
+    <div class="entete">
+        <h1>Exp<em>Lore</em> · Contenu du jeu</h1>
+        <div class="compte"><a href="./">← Tableau de bord</a> · <span id="compteEmail"></span></div>
+    </div>
+    <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : la version « en ligne » est <b>fictive</b> et rien n'est publié.</div>
+    <div id="nonConnecte" class="carte" style="display:none">
+        <p id="msgAcces">Connecte-toi d'abord au tableau de bord.</p>
+        <a class="bouton" href="./?retour=contenu" style="text-decoration:none;display:inline-block">Se connecter</a>
+    </div>
+
+    <div id="page" style="display:none">
+        <div class="carte">
+            <h2>En ligne</h2>
+            <p class="sous">Ce que les applis téléchargent (format <b id="format">?</b>). Elles l'appliquent à leur lancement suivant.</p>
+            <div id="enLigne"></div>
+        </div>
+
+        <div class="carte">
+            <h2>Contenu du dépôt</h2>
+            <p class="sous">Les fichiers jeu/contenu/*.jsonc tels que poussés sur GitHub<span id="dateDepot"></span>, comparés à la version en ligne.</p>
+            <div id="depot">Chargement…</div>
+            <div id="zonePublier" style="display:none; margin-top:14px">
+                <label class="sous" for="note">Ce qui change, en une phrase (gardé dans l'historique) :</label>
+                <textarea id="note" maxlength="500" placeholder="ex. Nouvelle carte : la Ficelle de la Croix-Rousse"></textarea>
+                <button class="bouton" id="boutonPublier">Publier cette version</button>
+                <button class="bouton discret" id="boutonAnnuler" style="display:none">Annuler</button>
+                <p class="msg" id="msgPublier"></p>
+            </div>
+        </div>
+
+        <div class="carte">
+            <h2>Historique</h2>
+            <p class="sous">Republier une ancienne version la remet en ligne (elle reçoit un nouveau numéro). Rien n'est jamais effacé.</p>
+            <div id="historique"></div>
+            <p class="msg" id="msgHistorique"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const MAQUETTE = new URLSearchParams(location.search).has('maquette');
+    // Fichiers publiés : tout le contenu, jamais les réglages (config/) ni le format.
+    const FICHIERS = ['carte', 'cartes', 'recits', 'quetes', 'en'];
+    let client = null, format = null, depot = null, dernier = null, historique = [];
+
+    const echapper = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const dateLisible = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const ko = (n) => Math.round(n / 1024).toLocaleString('fr-FR') + ' Ko';
+    function message(id, texte, etat) { $(id).textContent = texte || ''; $(id).className = 'msg' + (etat ? ' ' + etat : ''); }
+
+    // JSONC → objet (même lecture que le jeu : commentaires retirés hors des chaînes).
+    function lireJsonc(t) {
+        let s = '', dansChaine = false;
+        for (let i = 0; i < t.length; i++) {
+            const c = t[i];
+            if (dansChaine) { s += c; if (c === '\\') { s += t[++i]; } else if (c === '"') dansChaine = false; continue; }
+            if (c === '"') { dansChaine = true; s += c; continue; }
+            if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; s += '\n'; continue; }
+            if (c === '/' && t[i + 1] === '*') { i += 2; while (i < t.length && !(t[i] === '*' && t[i + 1] === '/')) i++; i++; continue; }
+            s += c;
+        }
+        return JSON.parse(s);
+    }
+
+    // ── Contenu du dépôt : les 5 fichiers réunis, vérifiés ──
+    async function chargerDepot() {
+        const erreurs = [], donnees = {}, origine = {};
+        let date = null;
+        for (const f of FICHIERS) {
+            const url = '../contenu/' + f + '.jsonc';
+            try {
+                const r = await fetch(url, { cache: 'no-cache' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const lm = r.headers.get('last-modified');
+                if (lm && (!date || new Date(lm) > date)) date = new Date(lm);
+                const o = lireJsonc(await r.text());
+                if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('n\'est pas un objet');
+                for (const [cle, val] of Object.entries(o)) {
+                    if (cle === 'CONFIG') { erreurs.push(f + '.jsonc : CONFIG n\'a rien à faire dans le contenu'); continue; }
+                    if (cle in donnees) erreurs.push('« ' + cle + ' » figure dans ' + origine[cle] + '.jsonc et ' + f + '.jsonc');
+                    if (val == null || (typeof val === 'object' && !Object.keys(val).length)) erreurs.push(f + '.jsonc : « ' + cle + ' » est vide');
+                    donnees[cle] = val; origine[cle] = f;
+                }
+            } catch (e) { erreurs.push(f + '.jsonc illisible : ' + (e.message || e)); }
+        }
+        return { donnees, origine, erreurs, date, taille: JSON.stringify(donnees).length };
+    }
+
+    // Ce qui diffère entre deux valeurs d'une même clé : les identifiants
+    // (champ id, ou clé d'objet) des éléments ajoutés, retirés ou modifiés.
+    function differences(a, b) {
+        const entrees = (v) => {
+            const m = new Map();
+            if (Array.isArray(v)) v.forEach((x, i) => m.set(x && typeof x === 'object' && x.id != null ? String(x.id) : '#' + (i + 1), x));
+            else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => m.set(k, x));
+            return m;
+        };
+        const ea = entrees(a), eb = entrees(b);
+        if (!ea.size && !eb.size) return null;
+        const ajout = [], retrait = [], modif = [];
+        eb.forEach((x, k) => { if (!ea.has(k)) ajout.push(k); else if (JSON.stringify(ea.get(k)) !== JSON.stringify(x)) modif.push(k); });
+        ea.forEach((x, k) => { if (!eb.has(k)) retrait.push(k); });
+        return { ajout, retrait, modif };
+    }
+    function resumeListe(mot, l) {
+        if (!l.length) return '';
+        const vus = l.slice(0, 8).map(echapper).join(', ');
+        return mot + ' ' + l.length + ' : ' + vus + (l.length > 8 ? '…' : '');
+    }
+
+    function dessinerDepot() {
+        const d = depot;
+        $('dateDepot').textContent = d.date ? ' (dernier envoi : ' + dateLisible(d.date.toISOString()) + ')' : '';
+        const avant = dernier ? dernier.donnees : {};
+        const cles = [...new Set([...Object.keys(d.donnees), ...Object.keys(avant)])].sort();
+        let nbChangements = 0;
+        const lignes = cles.map(cle => {
+            const a = avant[cle], b = d.donnees[cle];
+            let etat, classe, detail = '';
+            if (!dernier) { etat = 'à publier'; classe = 'change'; }
+            else if (a === undefined) { etat = 'nouveau'; classe = 'change'; }
+            else if (b === undefined) { etat = 'retiré'; classe = 'ko'; detail = 'Absent du dépôt : les applis garderaient leur propre version de ce bloc.'; }
+            else if (JSON.stringify(a) === JSON.stringify(b)) { etat = 'identique'; classe = 'ok'; }
+            else {
+                etat = 'modifié'; classe = 'change';
+                const df = differences(a, b);
+                detail = df ? [resumeListe('ajout', df.ajout), resumeListe('retrait', df.retrait), resumeListe('modif.', df.modif)].filter(Boolean).join(' · ') : 'valeur changée';
+            }
+            if (classe !== 'ok') nbChangements++;
+            return '<tr><td>' + echapper(cle) + '</td><td class="detail">' + echapper(d.origine[cle] ? d.origine[cle] + '.jsonc' : '') + '</td>' +
+                '<td class="etat ' + classe + '">' + etat + '</td><td class="detail">' + detail + '</td></tr>';
+        });
+        const retraits = dernier ? cles.filter(c => d.donnees[c] === undefined) : [];
+        let html = '';
+        if (d.erreurs.length) html += '<p class="etat ko">Publication impossible :</p><ul class="erreurs">' + d.erreurs.map(e => '<li>' + echapper(e) + '</li>').join('') + '</ul>';
+        if (retraits.length) html += '<p class="etat ko">Attention : ' + retraits.length + ' bloc(s) en ligne absent(s) du dépôt.</p>';
+        html += '<p class="sous" style="margin-top:8px">' + Object.keys(d.donnees).length + ' blocs, ' + ko(d.taille) + ' · ' +
+            (!dernier ? 'rien n\'est encore publié.' : nbChangements ? nbChangements + ' bloc(s) diffèrent de la version ' + dernier.version + '.' : 'identique à la version ' + dernier.version + ' en ligne.') + '</p>';
+        html += '<details' + (nbChangements && nbChangements < 12 ? ' open' : '') + '><summary>Détail par bloc</summary><table><thead><tr><th>Bloc</th><th>Fichier</th><th>État</th><th>Ce qui change</th></tr></thead><tbody>' + lignes.join('') + '</tbody></table></details>';
+        $('depot').innerHTML = html;
+        $('zonePublier').style.display = (!d.erreurs.length && (nbChangements || !dernier)) ? '' : 'none';
+        annulerConfirmation();
+    }
+
+    function dessinerEnLigne() {
+        $('format').textContent = format;
+        $('enLigne').innerHTML = !dernier ? '<p class="sous">Aucune version publiée pour ce format : les applis gardent le contenu qu\'elles embarquent.</p>' :
+            '<div class="chiffre">Version ' + dernier.version + '</div><p class="sous" style="margin:2px 0 0">Publiée le ' + dateLisible(dernier.publie_le) +
+            (dernier.note ? ' · « ' + echapper(dernier.note) + ' »' : '') + '</p>';
+    }
+
+    function dessinerHistorique() {
+        if (!historique.length) { $('historique').innerHTML = '<p class="sous">Vide.</p>'; return; }
+        $('historique').innerHTML = '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Format</th><th>Note</th><th></th></tr></thead><tbody>' +
+            historique.map((h, i) => '<tr><td class="num">' + h.version + '</td><td>' + dateLisible(h.publie_le) + '</td><td class="num">' + h.format + '</td><td class="detail">' + echapper(h.note || '') + '</td>' +
+                '<td>' + (i > 0 && h.format === format ? '<button class="bouton petit" data-republier="' + h.version + '">Republier</button>' : (i === 0 ? '<span class="sous">en ligne</span>' : '')) + '</td></tr>').join('') +
+            '</tbody></table>';
+    }
+
+    // ── Données en ligne ──
+    async function chargerEnLigne() {
+        if (MAQUETTE) {
+            // Fausse version en ligne : le dépôt, une carte en moins, un texte changé.
+            const d = JSON.parse(JSON.stringify(depot.donnees));
+            const col = d.COLLECTIONS && Object.values(d.COLLECTIONS)[0];
+            if (col && col.cards && col.cards.length > 1) { col.cards.pop(); col.cards[0].incipit = 'Ancien texte.'; }
+            dernier = { version: 3, format, publie_le: new Date(Date.now() - 3 * 86400000).toISOString(), note: 'Textes des cartes relus', donnees: d };
+            historique = [dernier, { version: 2, format, publie_le: new Date(Date.now() - 9 * 86400000).toISOString(), note: 'Quête de Saint-Jean' },
+                { version: 1, format, publie_le: new Date(Date.now() - 12 * 86400000).toISOString(), note: 'Première publication' }];
+            return;
+        }
+        const h = await client.from('contenu').select('version,format,publie_le,note').order('version', { ascending: false }).limit(50);
+        if (h.error) throw h.error;
+        historique = h.data;
+        const v = historique.find(x => x.format === format);
+        dernier = null;
+        if (v) {
+            const r = await client.from('contenu').select('version,format,publie_le,note,donnees').eq('version', v.version).single();
+            if (r.error) throw r.error;
+            dernier = r.data;
+        }
+    }
+
+    async function toutCharger() {
+        try {
+            const r = await fetch('../contenu/format.jsonc', { cache: 'no-cache' });
+            format = lireJsonc(await r.text()).format;
+            depot = await chargerDepot();
+            await chargerEnLigne();
+        } catch (e) {
+            $('depot').innerHTML = '<p class="etat ko">' + echapper('Chargement impossible : ' + (e.message || e)) +
+                (/contenu/.test(e.message || '') ? '<br>La table « contenu » existe-t-elle ? (jeu/supabase/04-contenu.sql)' : '') + '</p>';
+            return;
+        }
+        dessinerEnLigne();
+        dessinerDepot();
+        dessinerHistorique();
+    }
+
+    // ── Publier (deux temps : un clic arme, le second publie) ──
+    let arme = false;
+    function annulerConfirmation() {
+        arme = false;
+        $('boutonPublier').textContent = 'Publier cette version';
+        $('boutonPublier').classList.remove('confirmer');
+        $('boutonAnnuler').style.display = 'none';
+    }
+    async function inserer(donnees, note) {
+        if (MAQUETTE) return { version: (historique[0] ? historique[0].version : 0) + 1 };
+        const r = await client.from('contenu').insert({ format, note: note || null, donnees }).select('version').single();
+        if (r.error) throw r.error;
+        return r.data;
+    }
+    $('boutonPublier').onclick = async () => {
+        if (!arme) {
+            arme = true;
+            $('boutonPublier').textContent = 'Confirmer : toutes les applis le recevront';
+            $('boutonPublier').classList.add('confirmer');
+            $('boutonAnnuler').style.display = '';
+            return;
+        }
+        $('boutonPublier').disabled = true;
+        message('msgPublier', 'Publication…');
+        try {
+            const r = await inserer(depot.donnees, $('note').value.trim());
+            $('note').value = '';
+            message('msgPublier', 'Version ' + r.version + ' publiée. Les applis la prendront à leur prochain lancement (après l\'avoir téléchargée, connexion requise).', 'ok');
+            if (!MAQUETTE) await toutCharger();
+            else annulerConfirmation();
+        } catch (e) {
+            message('msgPublier', 'Échec : ' + (e.message || e), 'ko');
+        } finally {
+            $('boutonPublier').disabled = false;
+            annulerConfirmation();
+        }
+    };
+    $('boutonAnnuler').onclick = annulerConfirmation;
+
+    $('historique').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-republier]'); if (!b) return;
+        const v = Number(b.dataset.republier);
+        if (b.dataset.arme !== '1') { b.dataset.arme = '1'; b.textContent = 'Confirmer'; b.classList.add('confirmer'); return; }
+        b.disabled = true;
+        message('msgHistorique', 'Republication de la version ' + v + '…');
+        try {
+            let donnees = null;
+            if (!MAQUETTE) {
+                const r = await client.from('contenu').select('donnees').eq('version', v).single();
+                if (r.error) throw r.error;
+                donnees = r.data.donnees;
+            }
+            const n = await inserer(donnees, 'Retour à la version ' + v);
+            message('msgHistorique', 'Version ' + v + ' remise en ligne sous le numéro ' + n.version + '.', 'ok');
+            if (!MAQUETTE) await toutCharger();
+        } catch (err) {
+            message('msgHistorique', 'Échec : ' + (err.message || err), 'ko');
+            b.disabled = false;
+        }
+    });
+
+    // ── Accès : même session que le tableau de bord ──
+    async function demarrer() {
+        if (MAQUETTE) {
+            $('bandeauMaquette').style.display = '';
+            $('compteEmail').textContent = 'maquette';
+            $('page').style.display = '';
+            return toutCharger();
+        }
+        let cfg;
+        try {
+            const r = await fetch('../config/test.jsonc', { cache: 'no-cache' });
+            cfg = lireJsonc(await r.text()).CONFIG.supabase;
+        } catch (e) { $('msgAcces').textContent = 'Réglages introuvables (config/test.jsonc).'; $('nonConnecte').style.display = ''; return; }
+        client = window.supabase.createClient(cfg.url, cfg.cle, { auth: { persistSession: true, storageKey: 'explore_tableau' } });
+        const { data } = await client.auth.getSession();
+        const user = data && data.session && data.session.user;
+        if (!user || user.is_anonymous) { $('nonConnecte').style.display = ''; return; }
+        const a = await client.rpc('est_admin');
+        if (a.error || !a.data) {
+            $('msgAcces').textContent = 'Ce compte (' + (user.email || '?') + ') n\'a pas accès : il doit figurer dans la table « admins ».';
+            $('nonConnecte').style.display = '';
+            return;
+        }
+        $('compteEmail').textContent = user.email || '';
+        $('page').style.display = '';
+        toutCharger();
+    }
+    demarrer();
+})();
+</script>
+</body>
+</html>

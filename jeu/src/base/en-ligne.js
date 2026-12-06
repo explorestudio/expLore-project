@@ -105,9 +105,51 @@
                 }
             }
 
+            // ── Contenu publié en ligne (étape 3a, 07/12/2026) ──
+            // Une fois par lancement : si une version plus récente que celle de
+            // l'appli (et que celle déjà téléchargée) est publiée dans la table
+            // « contenu », pour le format de ce code, on la télécharge. index.html
+            // l'applique au lancement SUIVANT : rien ne change en pleine partie.
+            // Lecture publique (clé publiable), sans compte : marche aussi pour l'invité.
+            let contenuVerifie = false, contenuEnCours = false;
+            async function verifierContenu() {
+                const info = window.CONTENU_INFO, cfg = CONFIG.supabase;
+                if (contenuVerifie || contenuEnCours || !info || !info.format || !cfg || !cfg.url || !cfg.cle) return;
+                contenuEnCours = true;
+                try {
+                    const h = { apikey: cfg.cle, Authorization: 'Bearer ' + cfg.cle };
+                    const url = cfg.url + '/rest/v1/contenu?format=eq.' + info.format;
+                    let r = await fetch(url + '&select=version&order=version.desc&limit=1', { headers: h, cache: 'no-store' });
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const dernier = (await r.json())[0];
+                    contenuVerifie = true;
+                    if (!dernier) return;
+                    const v = Number(dernier.version);
+                    let enCache = 0;
+                    try { enCache = Number(localStorage.getItem('contenuEnLigneVersion')) || 0; } catch (e) {}
+                    const refuse = Number(localStorage.getItem('contenuRefuse')) || 0;
+                    if (v <= info.embarque || v <= enCache || v === refuse) return;
+                    r = await fetch(url + '&version=eq.' + v + '&select=version,format,donnees', { headers: h, cache: 'no-store' });
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const c = (await r.json())[0];
+                    if (!c || !c.donnees || typeof c.donnees !== 'object') return;
+                    localStorage.setItem('contenuEnLigne', JSON.stringify(c));
+                    localStorage.setItem('contenuEnLigneVersion', String(v));
+                    journal('contenu v' + v + ' téléchargé, appliqué au prochain lancement');
+                } catch (e) {
+                    contenuVerifie = false;   // hors ligne : on retentera au prochain tour
+                    journal('contenu : vérification reportée (' + (e && e.message || e) + ')');
+                } finally {
+                    contenuEnCours = false;
+                }
+            }
+
             async function demarrer() {
                 const cfg = CONFIG.supabase;
                 if (!cfg || !cfg.url || !cfg.cle) return;
+                const info = window.CONTENU_INFO;
+                if (info && info.refuse) journalEvenement('contenu_refuse', { version: info.refuse });
+                setTimeout(verifierContenu, 8000);
                 try {
                     await chargerClient();
                     client = window.supabase.createClient(cfg.url, cfg.cle, {
@@ -122,6 +164,7 @@
                     try { if (client && !userId && !enPause) await connecter(); } catch (e) {}
                     envoyer();
                     envoyerEvenements();
+                    verifierContenu();
                 }, INTERVALLE_MS);
                 document.addEventListener('visibilitychange', () => { if (document.hidden) { envoyer(); envoyerEvenements(); } });
                 window.addEventListener('pagehide', () => { envoyer(); envoyerEvenements(); });

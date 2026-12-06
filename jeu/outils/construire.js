@@ -92,4 +92,41 @@ copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase
 copier('node_modules/maplibre-gl/dist/maplibre-gl.js', 'main/maplibre-gl.js');
 copier('node_modules/maplibre-gl/dist/maplibre-gl.css', 'main/maplibre-gl.css');
 
-console.log('Construit : jeu/dist/ (' + ordre.length + ' fichiers de code, ' + Math.round(code.length / 1024) + ' Ko)');
+// ── 3. Contenu embarqué : format et version (étape 3a, 07/12/2026) ──
+// main/contenu/embarque.json dit au jeu de quel format est son code et à
+// partir de quelle version publiée (table « contenu » de Supabase) un contenu
+// en ligne est plus récent que le sien. Le contenu du dépôt est toujours au
+// moins aussi récent que la dernière publication : on la note comme version
+// embarquée. Sans réseau : version 0 (tout contenu publié sera pris).
+function lireJsonc(fichier) {
+    const t = fs.readFileSync(path.join(JEU, fichier), 'utf8');
+    let o = '', chaine = false;
+    for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if (chaine) { o += c; if (c === '\\') o += t[++i]; else if (c === '"') chaine = false; continue; }
+        if (c === '"') { chaine = true; o += c; continue; }
+        if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; o += '\n'; continue; }
+        o += c;
+    }
+    return JSON.parse(o);
+}
+async function ecrireEmbarque() {
+    const format = lireJsonc('contenu/format.jsonc').format;
+    if (!Number.isInteger(format) || format < 1) echec('contenu/format.jsonc : format invalide');
+    let version = 0;
+    try {
+        const cfg = lireJsonc('config/test.jsonc').CONFIG.supabase;
+        const r = await fetch(cfg.url + '/rest/v1/contenu?format=eq.' + format + '&select=version&order=version.desc&limit=1',
+            { headers: { apikey: cfg.cle, Authorization: 'Bearer ' + cfg.cle }, signal: AbortSignal.timeout(10000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = (await r.json())[0];
+        version = d ? Number(d.version) : 0;
+    } catch (e) {
+        console.warn('ATTENTION : dernière version publiée du contenu inconnue (' + (e.message || e) + ') ; version embarquée notée 0.');
+    }
+    fs.writeFileSync(path.join(DIST, 'main', 'contenu', 'embarque.json'), JSON.stringify({ format, version }));
+    return version;
+}
+
+ecrireEmbarque().then(v => console.log('Construit : jeu/dist/ (' + ordre.length + ' fichiers de code, ' + Math.round(code.length / 1024) + ' Ko ; contenu format ' +
+    lireJsonc('contenu/format.jsonc').format + ', à jour de la publication ' + v + ')'));

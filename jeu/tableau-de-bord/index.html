@@ -11,7 +11,8 @@
     Connexion par e-mail + code à 6 chiffres ; seuls les comptes de la table
     « admins » voient les données (règles dans jeu/supabase/03-evenements.sql).
     ?maquette : données fictives, sans connexion, pour juger la mise en page.
-    Lecture seule : la page n'écrit jamais rien dans la base.
+    Lecture seule : la page n'écrit jamais rien dans la base (la publication
+    du contenu est sur la page voisine, contenu.html).
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style>
@@ -122,7 +123,7 @@
     <div id="ecranTableau" style="display:none">
         <div class="entete">
             <h1>Exp<em>Lore</em> · Tableau de bord</h1>
-            <div class="compte"><span id="compteEmail"></span> <button class="bouton discret" id="boutonDeconnexion">Se déconnecter</button></div>
+            <div class="compte"><a href="contenu.html" style="color:inherit">Contenu du jeu →</a> · <span id="compteEmail"></span> <button class="bouton discret" id="boutonDeconnexion">Se déconnecter</button></div>
         </div>
         <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : toutes les données de cette page sont <b>fictives</b>, inventées pour juger la mise en page.</div>
         <div class="filtres">
@@ -293,6 +294,8 @@
             $('etapeCode').style.display = 'none'; $('etapeEmail').style.display = '';
             return montrerConnexion('Ce compte (' + (user.email || '?') + ') n\'a pas accès au tableau de bord. Il doit être ajouté à la table « admins ».', true);
         }
+        // Venu de la page Contenu sans être connecté : on y retourne.
+        if (new URLSearchParams(location.search).get('retour') === 'contenu') return location.replace('contenu.html');
         $('ecranConnexion').style.display = 'none';
         $('ecranTableau').style.display = '';
         $('compteEmail').textContent = user.email || '';
