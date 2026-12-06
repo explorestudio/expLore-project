@@ -50,6 +50,10 @@ lancement suivant, et le repli sur le contenu de l'appli.
     - Les promesses rejetées ne comptent pas : son ou GPS refusés en
       produisent d'anodines.
     - Vérifié : un démarrage normal ne lève aucune erreur.
+- **Correctif (même jour)** : colonne `donnees` en `json` et non `jsonb`.
+  `jsonb` réordonnait les clés : les collections ne sortaient plus dans
+  l'ordre du dépôt, et la page voyait 20 blocs « modifiés ». La version 1 de
+  test est retirée (`05-contenu-ordre.sql`).
 - **Pourquoi au lancement suivant** : changer cartes et lieux en pleine
   partie risquerait des états incohérents (fiche ouverte, quête en cours).
 - **Limites connues** :

@@ -24,7 +24,7 @@ create table if not exists public.contenu (
     publie_le   timestamptz not null default now(),
     publie_par  uuid        default auth.uid() references auth.users (id) on delete set null,
     note        text,                                    -- ce qui a changé, en une phrase
-    donnees     jsonb       not null,                    -- { "POIS": [...], "COLLECTIONS": {...}, ... }
+    donnees     json        not null,                    -- json, pas jsonb : jsonb réordonne les clés ; { "POIS": [...], "COLLECTIONS": {...}, ... }
     constraint contenu_note_courte check (note is null or char_length(note) <= 500),
     constraint contenu_taille check (octet_length(donnees::text) < 5000000)
 );
