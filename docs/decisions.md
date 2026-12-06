@@ -5,6 +5,28 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Le clavier se pose par-dessus le jeu
+
+**Signalé par David** : à la fermeture du clavier, une bande de fond (blanche,
+puis violette) restait visible une fraction de seconde.
+
+- **Cause** : Android rétrécissait la fenêtre du jeu à l'ouverture du
+  clavier et l'agrandissait à la fermeture ; le jeu mettait un instant à
+  redessiner la zone libérée.
+- **Choix** : `windowSoftInputMode="adjustNothing"` (AndroidManifest) : le
+  clavier passe par-dessus, la fenêtre ne change jamais de taille. Le
+  module officiel `@capacitor/keyboard` (9.0) donne la hauteur du clavier :
+  `src/base/clavier.js` la pose dans `--clavier` avec
+  `body.clavier-ouvert`, et les trois écrans à champ de saisie se poussent
+  au-dessus (fenêtres de code et d'e-mail, écran souvenir et sa note,
+  Paramètres) ; le champ actif est ramené en vue s'il le faut. Rien ne
+  change dans un navigateur.
+- **Écarté** : garder le redimensionnement et masquer la bande (couleur de
+  fond) : c'est ce qu'on avait fait, la bande restait perceptible.
+- **À vérifier sur téléphone** (pas de clavier natif dans Chrome) : les
+  quatre champs (code d'accès, e-mail et code de « Ma partie », note de
+  l'écran souvenir).
+
 ## 06/12/2026 — Supabase, lot S3 : protéger et retrouver sa partie
 
 **Écrans et textes validés par David** avant le code.

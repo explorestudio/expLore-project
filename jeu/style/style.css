@@ -9794,6 +9794,11 @@
             color: rgba(244,236,219,0.6); font-family: Georgia, serif; font-size: 13px;
             text-decoration: underline; cursor: pointer;
         }
+        /* Clavier de l'appli (06/12/2026, src/base/clavier.js) : il se pose par-dessus
+           le jeu ; les écrans à champ de saisie se poussent au-dessus de lui. */
+        body.clavier-ouvert .lang-select-overlay { padding-bottom: calc(var(--clavier, 0px) + 16px); }
+        body.clavier-ouvert .memory-screen { padding-bottom: var(--clavier, 0px); }
+        body.clavier-ouvert .settings-panel { padding-bottom: var(--clavier, 0px); }
         .settings-partie-etat { margin: 2px 0 8px; font-size: 12px; color: #86EFAC; }
         /* ═══════════════════════════════════════════════════════
            INTRO ANIMÉE — tout dessiné en code (seul le cadre de la carte
