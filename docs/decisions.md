@@ -5,6 +5,33 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Supabase, lot S3 : protéger et retrouver sa partie
+
+**Écrans et textes validés par David** avant le code.
+
+- **Paramètres › 💾 Ma partie** : « Protéger ma partie » (e-mail → code à 6
+  chiffres → compte lié à l'e-mail) et « Retrouver une partie » (e-mail →
+  code → résumé de la partie trouvée → « Remplacer » → le jeu redémarre).
+  Fenêtre `#partieOverlay` dans l'habillage du code d'accès ; logique
+  dans `src/base/en-ligne.js` ; textes anglais dans `contenu/en.jsonc`.
+- **Code par e-mail plutôt que lien magique** : un lien devrait rouvrir
+  l'appli (fragile) ; un code marche partout.
+- **Sûretés** : pendant « Retrouver », plus aucun envoi de sauvegarde ;
+  « Annuler » rend la session d'avant (la partie du téléphone n'est
+  jamais écrite dans le compte retrouvé) ; « Remplacer » bloque
+  `saveProgress` (`_resetting`) avant d'écrire la partie et de recharger.
+  Une seule partie par appareil, pas de fusion (choix de David).
+- **Limite** : seule la sauvegarde principale (`lyon_cards_progress`)
+  voyage ; les réglages propres au téléphone (langue, code d'accès,
+  points visités) restent ceux de l'appareil.
+- **Réglages Supabase** (par David) : modèles d'e-mail « Change Email
+  Address » et « Magic Link » qui affichent le code, longueur du code 6 :
+  `jeu/supabase/emails.md`.
+- **Vérifié** (Chrome) : ligne des Paramètres, fenêtre, e-mail invalide,
+  e-mail inconnu (« Aucune partie n'est liée à cet e-mail », sans envoi
+  d'e-mail), annulation. **Pas vérifiable par Claude** : la réception du
+  code et les deux parcours complets, à faire par David avec sa boîte.
+
 ## 06/12/2026 — Barre de navigation du bas cachée
 
 **Demandé par David.** La barre du bas (retour, accueil) est cachée pendant

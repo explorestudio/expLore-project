@@ -1,23 +1,30 @@
 
         // ══════════════════════════════════════════════════════════════
-        // SAUVEGARDE EN LIGNE (Supabase) — lot S2, 05/12/2026
+        // SAUVEGARDE EN LIGNE (Supabase) — lots S2 et S3, 05-06/12/2026
         // ══════════════════════════════════════════════════════════════
-        // Invisible pour le joueur. Si CONFIG.supabase est renseigné :
+        // Si CONFIG.supabase est renseigné :
         //   1. connexion anonyme silencieuse (le compte est retenu sur
         //      l'appareil, comme le reste de la partie) ;
         //   2. copie de la sauvegarde (lyon_cards_progress) dans la table
         //      « parties », au plus toutes les 30 s si elle a changé, et
-        //      quand l'appli passe en arrière-plan.
-        // Le téléphone reste la référence : rien n'est relu du serveur à ce
-        // stade, et sans réseau le jeu ne voit aucune différence (l'envoi
-        // réessaie au tour suivant). Le client Supabase (main/supabase.js) est
-        // chargé à la demande, seulement si la version l'active.
+        //      quand l'appli passe en arrière-plan ;
+        //   3. (S3) Paramètres › Ma partie : « Protéger ma partie » lie le
+        //      compte à un e-mail (code à 6 chiffres) ; « Retrouver une
+        //      partie » se connecte au compte d'un e-mail et, après
+        //      confirmation, remplace la partie du téléphone par la sienne.
+        // Le téléphone reste la référence : on ne relit le serveur que sur
+        // « Retrouver ». Sans réseau, le jeu ne voit aucune différence.
+        // Le client Supabase (main/supabase.js) est chargé à la demande.
         const EnLigne = (function () {
             const CLE_PARTIE = 'lyon_cards_progress';
             const INTERVALLE_MS = 30000;
-            let client = null, userId = null, dernierEnvoi = null, envoiEnCours = false;
+            let client = null, userId = null, emailProtege = null;
+            let dernierEnvoi = null, envoiEnCours = false, enPause = false;
+            // Fenêtre Protéger / Retrouver
+            let mode = null, email = '', occupe = false, sessionAvant = null, partieTrouvee = null;
 
             function journal(msg, extra) { console.log('[enLigne] ' + msg, extra !== undefined ? extra : ''); }
+            const $ = (id) => document.getElementById(id);
 
             function chargerClient() {
                 return new Promise((ok, ko) => {
@@ -37,17 +44,22 @@
                 return (appli ? 'appli ' : 'web ') + hud;
             }
 
+            function retenirUtilisateur(user) {
+                userId = user ? user.id : null;
+                emailProtege = (user && !user.is_anonymous && user.email) ? user.email : null;
+            }
+
             async function connecter() {
                 const { data } = await client.auth.getSession();
-                if (data && data.session) { userId = data.session.user.id; return; }
+                if (data && data.session) { retenirUtilisateur(data.session.user); return; }
                 const r = await client.auth.signInAnonymously();
                 if (r.error) throw r.error;
-                userId = r.data.user.id;
+                retenirUtilisateur(r.data.user);
                 journal('compte anonyme créé', userId);
             }
 
             async function envoyer() {
-                if (!client || !userId || envoiEnCours) return;
+                if (!client || !userId || envoiEnCours || enPause) return;
                 let texte = null;
                 try { texte = localStorage.getItem(CLE_PARTIE); } catch (e) {}
                 if (!texte || texte === dernierEnvoi) return;
@@ -81,7 +93,7 @@
                     journal('connexion reportée : ' + (e && e.message || e));
                 }
                 setInterval(async () => {
-                    try { if (client && !userId) await connecter(); } catch (e) {}
+                    try { if (client && !userId && !enPause) await connecter(); } catch (e) {}
                     envoyer();
                 }, INTERVALLE_MS);
                 document.addEventListener('visibilitychange', () => { if (document.hidden) envoyer(); });
@@ -89,7 +101,191 @@
                 setTimeout(envoyer, 5000);
             }
 
-            return { demarrer, envoyer, get userId() { return userId; } };
+            // ── Paramètres › Ma partie ──
+            function masquer(adr) {
+                const [nom, dom] = String(adr || '').split('@');
+                return nom ? nom[0] + '•••••@' + (dom || '') : '';
+            }
+
+            function syncReglages() {
+                const actif = !!(CONFIG.supabase && CONFIG.supabase.url);
+                const ligne = $('settingsPartieRow'), note = $('settingsPartieNote');
+                if (ligne) ligne.style.display = actif ? '' : 'none';
+                if (!actif) { if (note) note.style.display = 'none'; return; }
+                const etat = $('settingsPartieEtat'), prot = $('settingsPartieProteger');
+                if (etat) {
+                    etat.style.display = emailProtege ? '' : 'none';
+                    etat.textContent = emailProtege ? TF('✓ Protégée · %1', masquer(emailProtege)) : '';
+                }
+                if (prot) prot.style.display = emailProtege ? 'none' : '';
+                if (note) note.style.display = emailProtege ? 'none' : '';
+            }
+
+            function message(texte, ok) {
+                const m = $('partieMsg');
+                if (!m) return;
+                m.textContent = texte ? T(texte) : '';
+                m.classList.toggle('ok', !!ok);
+            }
+
+            function etape(nom) {
+                ['Email', 'Code', 'Confirmer', 'Fin'].forEach(e => {
+                    const el = $('partieEtape' + e);
+                    if (el) el.style.display = (e === nom) ? '' : 'none';
+                });
+                $('partieAnnuler').style.display = (nom === 'Fin') ? 'none' : '';
+            }
+
+            function ouvrir(m) {
+                mode = m; email = ''; partieTrouvee = null; sessionAvant = null; occupe = false;
+                $('partieTitre').textContent = T(m === 'proteger' ? 'Protéger ma partie' : 'Retrouver une partie');
+                $('partieEmail').value = '';
+                $('partieCode').value = '';
+                message('');
+                etape('Email');
+                $('partieOverlay').classList.add('show');
+                setTimeout(() => { try { $('partieEmail').focus(); } catch (e) {} }, 150);
+            }
+
+            // Erreur Supabase → message pour le joueur.
+            function messageErreur(err, sinon) {
+                const code = (err && err.code) || '';
+                const txt = ((err && err.message) || '').toLowerCase();
+                if ((err && err.name === 'AuthRetryableFetchError') || !navigator.onLine || txt.includes('fetch'))
+                    return 'Pas de connexion. Réessaie quand tu auras du réseau.';
+                if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || txt.includes('rate limit') || txt.includes('security purposes'))
+                    return 'Trop de codes demandés. Réessaie dans quelques minutes.';
+                return sinon || 'Une erreur est survenue. Réessaie dans un instant.';
+            }
+
+            async function envoyerCode(renvoi) {
+                if (occupe) return;
+                if (!client) { message('Pas de connexion. Réessaie quand tu auras du réseau.'); return; }
+                if (!renvoi) email = ($('partieEmail').value || '').trim().toLowerCase();
+                if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { message('Adresse e-mail invalide.'); return; }
+                occupe = true; message('');
+                try {
+                    if (!userId) await connecter();
+                    let r;
+                    if (mode === 'proteger') {
+                        r = await client.auth.updateUser({ email });
+                        if (r.error && (r.error.code === 'email_exists' || /already/i.test(r.error.message || ''))) {
+                            message('Cet e-mail protège déjà une autre partie. Pour la récupérer sur ce téléphone, choisis « Retrouver une partie ».');
+                            return;
+                        }
+                    } else {
+                        r = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+                        if (r.error && (r.error.code === 'otp_disabled' || /signups not allowed|not found/i.test(r.error.message || ''))) {
+                            message('Aucune partie n\'est liée à cet e-mail.');
+                            return;
+                        }
+                    }
+                    if (r.error) { journal('code non envoyé', r.error); message(messageErreur(r.error)); return; }
+                    $('partieCodeEnvoye').textContent = TF('Code reçu à %1', masquer(email));
+                    $('partieCode').value = '';
+                    etape('Code');
+                    if (renvoi) message('Nouveau code envoyé.', true);
+                    setTimeout(() => { try { $('partieCode').focus(); } catch (e) {} }, 150);
+                } catch (e) {
+                    journal('code non envoyé', e); message(messageErreur(e));
+                } finally {
+                    occupe = false;
+                }
+            }
+
+            function dateCourte(iso) {
+                const d = new Date(iso);
+                const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+                return CURRENT_LANG === 'en'
+                    ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' at ' + hh + ':' + mm
+                    : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + hh + ' h ' + mm;
+            }
+
+            async function validerCode() {
+                if (occupe) return;
+                const token = ($('partieCode').value || '').replace(/\D/g, '');
+                if (token.length < 6) { message('Code incorrect ou expiré. Tu peux en demander un nouveau.'); return; }
+                occupe = true; message('');
+                try {
+                    if (mode === 'proteger') {
+                        const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email_change' });
+                        if (error) { journal('code refusé', error); message(messageErreur(error, 'Code incorrect ou expiré. Tu peux en demander un nouveau.')); return; }
+                        retenirUtilisateur(data.user || (data.session && data.session.user));
+                        if (!emailProtege) emailProtege = email;
+                        journal('partie protégée');
+                        etape('Fin');
+                        syncReglages();
+                        return;
+                    }
+                    // Retrouver : on garde la session d'avant pour pouvoir annuler.
+                    sessionAvant = (await client.auth.getSession()).data.session;
+                    enPause = true;   // plus aucun envoi tant que le joueur n'a pas choisi
+                    const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+                    if (error) {
+                        enPause = false; sessionAvant = null;
+                        journal('code refusé', error);
+                        message(messageErreur(error, 'Code incorrect ou expiré. Tu peux en demander un nouveau.'));
+                        return;
+                    }
+                    const idTrouve = data.user.id;
+                    const r = await client.from('parties').select('donnees, maj_le').eq('user_id', idTrouve).maybeSingle();
+                    if (r.error || !r.data) {
+                        await revenirSessionAvant();
+                        message(r.error ? messageErreur(r.error) : 'Aucune partie n\'est liée à cet e-mail.');
+                        etape('Email');
+                        return;
+                    }
+                    partieTrouvee = { user: data.user, donnees: r.data.donnees };
+                    const n = (r.data.donnees.collectedCards || []).length;
+                    const p = r.data.donnees.memorialDust || 0;
+                    $('partieTitre').textContent = T('Partie trouvée');
+                    $('partieResume').textContent = TF(n === 1 ? '%1 carte · %2 poussière · sauvegardée le %3'
+                                                               : '%1 cartes · %2 poussière · sauvegardée le %3', n, p, dateCourte(r.data.maj_le));
+                    etape('Confirmer');
+                } catch (e) {
+                    journal('code non vérifié', e); message(messageErreur(e));
+                } finally {
+                    occupe = false;
+                }
+            }
+
+            async function revenirSessionAvant() {
+                if (sessionAvant) {
+                    try {
+                        await client.auth.setSession({ access_token: sessionAvant.access_token, refresh_token: sessionAvant.refresh_token });
+                        retenirUtilisateur(sessionAvant.user);
+                    } catch (e) { journal('retour à la session précédente impossible', e); }
+                }
+                sessionAvant = null; partieTrouvee = null; enPause = false;
+            }
+
+            // La partie retrouvée remplace celle du téléphone, puis le jeu redémarre.
+            function remplacer() {
+                if (!partieTrouvee) return;
+                // Bloque saveProgress (toutes les 3 s), qui réécrirait la partie en mémoire.
+                try { _resetting = true; } catch (e) {}
+                const texte = JSON.stringify(partieTrouvee.donnees);
+                try { localStorage.setItem(CLE_PARTIE, texte); } catch (e) {}
+                retenirUtilisateur(partieTrouvee.user);
+                dernierEnvoi = texte;
+                journal('partie retrouvée, redémarrage');
+                location.reload();
+            }
+
+            async function annuler() {
+                if (mode === 'retrouver' && sessionAvant) await revenirSessionAvant();
+                fermer();
+            }
+
+            function fermer() {
+                $('partieOverlay').classList.remove('show');
+                message('');
+                syncReglages();
+            }
+
+            return { demarrer, envoyer, syncReglages, ouvrir, envoyerCode, validerCode, remplacer, annuler, fermer,
+                     get userId() { return userId; } };
         })();
+        window.EnLigne = EnLigne;
         if (document.readyState === 'complete') EnLigne.demarrer();
         else window.addEventListener('load', () => EnLigne.demarrer());

@@ -2418,6 +2418,17 @@
                     </div>
                 </div>
 
+                <!-- Ma partie : protéger / retrouver par e-mail (Supabase, lot S3, 06/12/2026).
+                     Affichée seulement si la version a la sauvegarde en ligne (cf. EnLigne.syncReglages). -->
+                <div class="settings-row" id="settingsPartieRow" style="display:none">
+                    <div class="settings-row-label"><span>💾</span> Ma partie</div>
+                    <div class="settings-partie-etat" id="settingsPartieEtat" style="display:none"></div>
+                    <div class="settings-seg">
+                        <button type="button" id="settingsPartieProteger" onclick="EnLigne.ouvrir('proteger')">Protéger ma partie</button>
+                        <button type="button" onclick="EnLigne.ouvrir('retrouver')">Retrouver une partie</button>
+                    </div>
+                </div>
+                <p class="settings-note" id="settingsPartieNote" style="display:none">Ta partie est enregistrée sur ce téléphone. Protège-la avec ton e-mail pour la retrouver si tu changes de téléphone.</p>
                 <!-- Journal GPS du test terrain : le testeur l'envoie lui-même, d'un clic
                      (cf. geoEnvoyerJournal). Le texte dit ce qui part, et ce qui part seul. -->
                 <!-- Masqués pour le code invité (classe collecte-test, cf. _accesAppliquerInvite). -->
@@ -2509,6 +2520,40 @@
                 <button class="lang-select-btn code-acces-btn" id="codeAccesAnnuler" onclick="codeAccesFermer()" style="display:none">Annuler</button>
                 <div class="code-acces-msg" id="codeAccesMsg"></div>
             </div>
+        </div>
+
+        <!-- Protéger / retrouver sa partie par e-mail + code à 6 chiffres
+             (Supabase, lot S3, 06/12/2026 ; logique dans src/base/en-ligne.js).
+             Une étape visible à la fois : e-mail → code → (retrouver) confirmation → fin. -->
+        <div id="partieOverlay" class="lang-select-overlay">
+            <div class="lang-select-logo">Exp<em>Lore</em></div>
+            <div class="lang-select-title" id="partieTitre">Protéger ma partie</div>
+            <div class="lang-select-btns" id="partieEtapeEmail">
+                <input id="partieEmail" class="code-acces-input partie-email-input" type="email"
+                       autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
+                       placeholder="ton e-mail" onkeydown="if (event.key === 'Enter') EnLigne.envoyerCode()">
+                <button class="lang-select-btn code-acces-btn" onclick="EnLigne.envoyerCode()">Recevoir un code</button>
+                <div class="lang-select-sub partie-aide">On t'envoie un code à 6 chiffres. Ton e-mail sert uniquement à retrouver ta partie.</div>
+            </div>
+            <div class="lang-select-btns" id="partieEtapeCode" style="display:none">
+                <div class="lang-select-sub partie-aide" id="partieCodeEnvoye"></div>
+                <input id="partieCode" class="code-acces-input" type="text" inputmode="numeric"
+                       autocomplete="one-time-code" maxlength="10"
+                       onkeydown="if (event.key === 'Enter') EnLigne.validerCode()">
+                <button class="lang-select-btn code-acces-btn" onclick="EnLigne.validerCode()">Valider</button>
+                <button type="button" class="partie-lien" onclick="EnLigne.envoyerCode(true)">Renvoyer le code</button>
+            </div>
+            <div class="lang-select-btns" id="partieEtapeConfirmer" style="display:none">
+                <div class="lang-select-sub partie-aide" id="partieResume"></div>
+                <div class="lang-select-sub partie-aide">Elle va remplacer la partie de ce téléphone.</div>
+                <button class="lang-select-btn code-acces-btn" onclick="EnLigne.remplacer()">Remplacer</button>
+            </div>
+            <div class="lang-select-btns" id="partieEtapeFin" style="display:none">
+                <div class="lang-select-sub partie-aide">C'est fait : ta partie est protégée.</div>
+                <button class="lang-select-btn code-acces-btn" onclick="EnLigne.fermer()">Fermer</button>
+            </div>
+            <div class="code-acces-msg" id="partieMsg"></div>
+            <button type="button" class="partie-lien" id="partieAnnuler" onclick="EnLigne.annuler()">Annuler</button>
         </div>
 
         <div id="introBDCinematic" class="intro-bd-cinematic hidden">

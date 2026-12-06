@@ -39,6 +39,8 @@
                 sb.disabled = !!a.sessionClosed;
                 sb.textContent = T(a.sessionClosed ? 'Session terminée ✓' : 'Terminer ma session');
             }
+            // Ma partie (protéger / retrouver, src/base/en-ligne.js)
+            if (window.EnLigne) window.EnLigne.syncReglages();
         }
         // Choisir la langue déjà active ne doit rien faire : toggleLanguage
         // recharge la page.
