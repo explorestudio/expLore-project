@@ -56,6 +56,31 @@ Message body :
 </div>
 ```
 
+### « Confirm signup » (sert au tableau de bord, adresse encore sans compte)
+
+Le jeu ne s'en sert jamais : il n'arrive que quand une adresse **nouvelle**
+se connecte au tableau de bord (jeu/tableau-de-bord/), qui crée alors le
+compte. Le modèle d'origine contient un lien, inutilisable : la page
+attend un code.
+
+Subject :
+
+```
+Ton code ExpLore : {{ .Token }}
+```
+
+Message body :
+
+```html
+<div style="font-family: Georgia, serif; max-width: 420px; margin: 0 auto; padding: 24px; color: #1a0f2e;">
+  <p style="font-size: 22px; font-weight: bold; margin: 0 0 16px;">Exp<span style="color: #b8860b;">Lore</span></p>
+  <p>Voici ton code pour te connecter au tableau de bord :</p>
+  <p style="font-size: 32px; letter-spacing: 6px; font-weight: bold; margin: 16px 0;">{{ .Token }}</p>
+  <p>Saisis-le sur la page. Il reste valable une heure.</p>
+  <p style="color: #777; font-size: 13px; margin-top: 24px;">Tu n'as rien demandé ? Ignore simplement cet e-mail.</p>
+</div>
+```
+
 Enregistrer chaque modèle (**Save changes**).
 
 ## À savoir
