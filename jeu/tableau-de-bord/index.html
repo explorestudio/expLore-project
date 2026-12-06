@@ -143,9 +143,9 @@
                 <p class="sous">Joueurs différents qui ont ouvert le jeu ce jour-là.</p>
                 <div id="grapheJours"></div>
             </section>
-            <section class="carte">
+            <section class="carte large">
                 <h2>Tutoriel : jusqu'où vont les joueurs</h2>
-                <p class="sous">Part des joueurs ayant commencé le tutoriel qui atteignent chaque section.</p>
+                <p class="sous">Part des joueurs ayant commencé le tutoriel qui atteignent chaque section. Les titres viennent de <code>tableau-de-bord/tutoriel-sections.jsonc</code>.</p>
                 <div id="grapheTuto"></div>
             </section>
             <section class="carte">
@@ -177,6 +177,8 @@
     let client = null;
     let evenements = [];          // tous les événements chargés pour la période
     let nomsCartes = {};          // id → nom (contenu/cartes.jsonc)
+    let tutoSections = {};        // version → { sections, decouvertes } (tutoriel-sections.jsonc)
+    let tutoVersion = null;       // version du tutoriel affichée
     let periode = '30', joueurs = 'tous';
 
     // ── Utilitaires ──
@@ -232,6 +234,8 @@
     // ══════════ Connexion ══════════
     async function demarrer() {
         await chargerNomsCartes();
+        try { tutoSections = (await chargerJsonc('tutoriel-sections.jsonc')).versions || {}; }
+        catch (e) { console.warn('[tableau] titres du tutoriel indisponibles', e); }
         if (MAQUETTE) {
             $('bandeauMaquette').style.display = '';
             $('compteEmail').textContent = 'maquette';
@@ -400,22 +404,50 @@
         ).join('') + '</div>';
     }
 
+    // Tutoriel : pour chaque section, la part des joueurs qui l'ont atteinte,
+    // parmi ceux qui ont commencé (section la plus basse journalisée). Compté
+    // section par section, pas en cumul : la 14 est hors du fil, et une section
+    // peut disparaître d'une version à l'autre. Un événement sans « tuto » date
+    // d'avant le marquage : il compte pour la version 1.
     function dessinerTuto(ev) {
-        const maxParJoueur = {};
-        ev.filter(e => e.type === 'tuto_step' && e.donnees && e.donnees.section <= 18).forEach(e => {
-            maxParJoueur[e.user_id] = Math.max(maxParJoueur[e.user_id] || 0, Number(e.donnees.section) || 0);
+        const etapes = ev.filter(e => e.type === 'tuto_step' && e.donnees && e.donnees.section != null);
+        if (!etapes.length) { $('grapheTuto').innerHTML = '<p class="vide">Aucune étape de tutoriel sur cette période.</p>'; return; }
+        const versionDe = (e) => String(e.donnees.tuto || 1);
+        const versions = [...new Set(etapes.map(versionDe))].sort((a, b) => Number(a) - Number(b));
+        if (!versions.includes(tutoVersion)) tutoVersion = versions[versions.length - 1];
+        const def = tutoSections[tutoVersion] || { sections: [], decouvertes: {} };
+        const titre = (n) => { const s = (def.sections || []).find(x => x.n === n); return s ? s.titre : null; };
+        const ici = etapes.filter(e => versionDe(e) === tutoVersion);
+
+        const parSection = {}, parDecouverte = {};
+        ici.forEach(e => {
+            const d = e.donnees.decouverte, cible = d ? parDecouverte : parSection, cle = d || Number(e.donnees.section);
+            (cible[cle] || (cible[cle] = new Set())).add(e.user_id);
         });
-        const partis = Object.values(maxParJoueur);
-        if (!partis.length) { $('grapheTuto').innerHTML = '<p class="vide">Aucune étape de tutoriel sur cette période.</p>'; return; }
-        const total = partis.length;
-        const lignes = [];
-        for (let s = 1; s <= 18; s++) {
-            const n = partis.filter(m => m >= s).length;
-            lignes.push({ nom: 'Section ' + s, v: n, pct: Math.round(n / total * 100),
-                          info: '<b>Section ' + s + '</b><br>' + n + ' joueur' + (n > 1 ? 's' : '') + ' sur ' + total + ' (' + Math.round(n / total * 100) + ' %)' });
-        }
-        $('grapheTuto').innerHTML = barres(lignes, total, l => l.pct + ' %') +
-            tableHtml(['Section', 'Joueurs', 'Part'], lignes.map(l => [l.nom, l.v, l.pct + ' %']));
+        const numeros = [...new Set([...(def.sections || []).map(s => s.n), ...Object.keys(parSection).map(Number)])].sort((a, b) => a - b);
+        const premier = numeros.find(n => parSection[n]);
+        const total = premier != null ? parSection[premier].size : 0;
+        const lignes = numeros.map(n => {
+            const v = parSection[n] ? parSection[n].size : 0, pct = total ? Math.round(v / total * 100) : 0;
+            const s = (def.sections || []).find(x => x.n === n);
+            const nom = n + ' · ' + (titre(n) || 'section sans titre (à ajouter dans tutoriel-sections.jsonc)') + (s && s.horsFil ? ' (hors du fil)' : '');
+            return { nom, v, pct, info: '<b>' + echapper(nom) + '</b><br>' + v + ' joueur' + (v > 1 ? 's' : '') + ' sur ' + total + ' (' + pct + ' %)' };
+        });
+        const decs = Object.entries(parDecouverte).map(([cle, set]) => {
+            const nom = (def.decouvertes || {})[cle] || cle;
+            return { nom, v: set.size, info: '<b>' + echapper(nom) + '</b><br>' + set.size + ' joueur' + (set.size > 1 ? 's' : '') };
+        }).sort((a, b) => b.v - a.v);
+
+        const choixVersion = versions.length > 1
+            ? '<div class="seg" id="filtreTuto" style="margin-bottom:12px">' + versions.map(v =>
+                '<button data-v="' + v + '"' + (v === tutoVersion ? ' class="actif"' : '') + '>Tutoriel v' + v + (tutoSections[v] && tutoSections[v].date ? ' (' + tutoSections[v].date + ')' : '') + '</button>').join('') + '</div>'
+            : '';
+        $('grapheTuto').innerHTML = choixVersion + barres(lignes, Math.max(1, total), l => l.pct + ' %') +
+            tableHtml(['Section', 'Joueurs', 'Part'], lignes.map(l => [echapper(l.nom), l.v, l.pct + ' %'])) +
+            (decs.length ? '<h2 style="margin-top:18px">Découvertes libres</h2><p class="sous">Hors du fil du tutoriel : joueurs ayant fait chaque découverte.</p>' +
+                barres(decs, Math.max(...decs.map(d => d.v)), l => l.v) : '');
+        const f = $('filtreTuto');
+        if (f) f.onclick = (e) => { const b = e.target.closest('button'); if (b) { tutoVersion = b.dataset.v; dessinerTuto(filtrer()); } };
     }
 
     function dessinerCartes(ev) {
@@ -512,8 +544,10 @@
                 const session = user + 's' + s;
                 const add = (type, donnees) => { t += alea() * 240000; if (t < maintenant) ev.push({ user_id: user, t: new Date(t).toISOString(), type, donnees: donnees || {}, session, version_jeu: 'appli v1.9.106', plateforme: 'Android', code }); };
                 add('app_open', { version: 'v1.9.106' });
-                const fin = Math.min(18, section + 2 + Math.floor(alea() * 12));
-                while (section < fin && alea() > 0.06) { section++; add('tuto_step', { section }); }
+                const fil = [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19];
+                const fin = Math.min(fil.length, section + 2 + Math.floor(alea() * 12));
+                while (section < fin && alea() > 0.06) { add('tuto_step', { section: fil[section], tuto: 1 }); section++; if (section === 12 && alea() > 0.4) add('tuto_step', { section: 14, tuto: 1 }); }
+                if (alea() > 0.7) add('tuto_step', { section: 19 + Math.floor(alea() * 4), decouverte: ['panorama', 'panneau', 'scroll', 'energie'][Math.floor(alea() * 4)], tuto: 1 });
                 const nbCartes = Math.floor(alea() * 6);
                 for (let c = 0; c < nbCartes && cartes.length; c++) {
                     const id = cartes[Math.floor(Math.pow(alea(), 1.8) * cartes.length)];

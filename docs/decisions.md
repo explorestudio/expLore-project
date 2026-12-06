@@ -5,6 +5,27 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Étape 2b : le tableau de bord
+
+- **Quoi** : `jeu/tableau-de-bord/index.html`, une page seule (HTML + JS,
+  sans outil de construction). Connexion par e-mail et code à 6 chiffres
+  (compte créé au besoin), puis `est_admin()` ; lecture seule. Le client
+  Supabase vient de jsdelivr (version figée 2.120.0) : la page ne sert
+  qu'en ligne. `?maquette` : données fictives, sans connexion.
+- **Contenu** : 4 chiffres clés, joueurs par jour, tutoriel section par
+  section, découvertes libres, cartes collectées (noms lus dans
+  `contenu/cartes.jsonc`), quêtes commencées/terminées, erreurs.
+- **Tutoriel versionné** (demande de David : le découpage va changer) :
+  chaque `tuto_step` porte `tuto: TUTO_VERSION`
+  (`src/tutoriel/sections-01-11.js`), et les découvertes libres portent
+  leur clé (`decouverte`), car la découverte « panorama » et la section
+  Ricardo partageaient le numéro 19. Les titres sont dans
+  `tableau-de-bord/tutoriel-sections.jsonc`, un bloc par version. On
+  augmente la version quand les sections changent de sens, et l'ancien
+  bloc reste pour relire les anciennes données.
+- **Écarté** : un comptage cumulé (« a atteint au moins la section n ») :
+  faux pour la 14, hors du fil, et pour la 2, jamais journalisée.
+
 ## 06/12/2026 — Étape 2a : le journal des événements part dans Supabase
 
 **Décidé par David** : tous les joueurs mesurés, événements de jeu

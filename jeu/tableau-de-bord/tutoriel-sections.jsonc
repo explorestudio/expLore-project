@@ -1,0 +1,46 @@
+// ExpLore — ce que recouvre chaque « section » du tutoriel, pour le tableau de bord.
+// Le jeu journalise tuto_step { section: n, tuto: version } ; cette page donne
+// un titre à chaque numéro, POUR CHAQUE VERSION du découpage.
+//
+// Quand le tutoriel change (sections ajoutées, retirées, renumérotées) :
+//   1. augmenter TUTO_VERSION dans src/tutoriel/sections-01-11.js ;
+//   2. ajouter ici un bloc pour la nouvelle version, sans toucher aux anciens
+//      (ils servent à relire les données déjà collectées).
+//
+// Titres de la version 1 : brouillon de Claude (06/12/2026), tiré des
+// commentaires du code, à corriger par David.
+{
+    "versions": {
+        "1": {
+            "date": "2026-12-06",
+            "sections": [
+                { "n": 1,  "titre": "Le repère sur la mappe" },
+                // Pas de section 2 : le code ne la journalise pas.
+                { "n": 3,  "titre": "Carte recueillie, la jeune fille donne la poussière" },
+                { "n": 4,  "titre": "Première ouverture de la carte" },
+                { "n": 5,  "titre": "Première poussière donnée à la carte" },
+                { "n": 6,  "titre": "Première page du carnet inscrite" },
+                { "n": 7,  "titre": "Présentation du carnet" },
+                { "n": 8,  "titre": "Retour sur la mappe : poussière, orbe, échoppe" },
+                { "n": 9,  "titre": "Orbe ramassée" },
+                { "n": 10, "titre": "Sortie de l'échoppe, guidage jusqu'au carnet" },
+                { "n": 11, "titre": "Retour du carnet vers la mappe" },
+                { "n": 12, "titre": "Clara : feuille de mission, présentation" },
+                { "n": 13, "titre": "Feuille de route ouverte, la carte du périmètre" },
+                { "n": 14, "titre": "Première vue haute aux jumelles", "horsFil": true },
+                { "n": 15, "titre": "Pseudo saisi, « Faire ses preuves » accomplie" },
+                { "n": 16, "titre": "L'avatar apparaît" },
+                { "n": 17, "titre": "Arrivée dans l'Explorium" },
+                { "n": 18, "titre": "Synthèse de Clara sur la mappe" },
+                { "n": 19, "titre": "Ricardo au QG : « (Re)faire ses preuves »" }
+            ],
+            // Découvertes laissées à la curiosité, hors du fil du tutoriel.
+            "decouvertes": {
+                "panorama": "Premier panorama",
+                "panneau":  "Premier point d'information",
+                "scroll":   "Premier parchemin",
+                "energie":  "Première carte épuisée (énergie vide)"
+            }
+        }
+    }
+}

@@ -65,7 +65,7 @@
             if (_arr) { console.warn('[Explorium] arrivée déjà en cours'); return; }
             const ecran = document.getElementById('voutV2Screen');
             if (!ecran || typeof openVoutV2 !== 'function') { fini(); return; }
-            if (typeof journalLog === 'function') { try { journalLog('tuto_step', { section: 17 }); } catch (e) {} }
+            if (typeof journalLog === 'function') { try { journalLog('tuto_step', { section: 17, tuto: TUTO_VERSION }); } catch (e) {} }
 
             // Couche d'effets : fond de nuit + canevas de poussière, au-dessus de l'Explorium
             const couche = document.createElement('div');

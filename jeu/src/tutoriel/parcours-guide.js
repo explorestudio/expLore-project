@@ -202,7 +202,7 @@
                 // Répliques construites au moment de parler (nomClara() peut avoir changé)
                 if (typeof lines === 'function') lines = lines();
                 if (typeof journalLog === 'function' && _OB_DECOUVERTE_SECTION[key]) {
-                    try { journalLog('tuto_step', { section: _OB_DECOUVERTE_SECTION[key] }); } catch (e) {}
+                    try { journalLog('tuto_step', { section: _OB_DECOUVERTE_SECTION[key], decouverte: key, tuto: TUTO_VERSION }); } catch (e) {}
                 }
                 try { vnShow(lines, null); } catch (e) {}
             }, 600);

@@ -507,7 +507,7 @@
             if (!e.s14) {
                 e.s14 = 'dite';
                 if (!_tutoAtteindre(14) && typeof journalLog === 'function') {
-                    try { journalLog('tuto_step', { section: 14 }); } catch (err) {}
+                    try { journalLog('tuto_step', { section: 14, tuto: TUTO_VERSION }); } catch (err) {}
                 }
                 _tutoSauver();
             }

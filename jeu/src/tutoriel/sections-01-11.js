@@ -140,10 +140,16 @@
         // telles quelles à la reprise d'une partie.
         // sansJournal : l'événement est journalisé ailleurs (section 17 :
         // jouerArriveeExplorium le fait elle-même).
+        // Version du découpage du tutoriel, jointe à chaque événement tuto_step.
+        // À AUGMENTER dès que les sections changent de sens (ajout, retrait,
+        // renumérotation), avec un nouveau bloc de titres dans
+        // tableau-de-bord/tutoriel-sections.jsonc : le tableau de bord ne mélange
+        // alors jamais deux tutoriels différents sous un même numéro.
+        const TUTO_VERSION = 1;
         function _tutoAtteindre(n, sansJournal) {
             if (_obDone || n <= _tutoSection) return false;
             _tutoSection = n;
-            if (!sansJournal && typeof journalLog === 'function') { try { journalLog('tuto_step', { section: n }); } catch (e) {} }
+            if (!sansJournal && typeof journalLog === 'function') { try { journalLog('tuto_step', { section: n, tuto: TUTO_VERSION }); } catch (e) {} }
             try { saveProgress(); } catch (e) {}
             _tutoDemarrerTick();
             return true;
