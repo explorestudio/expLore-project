@@ -5,6 +5,32 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — MapLibre embarqué : le jeu démarre sans réseau
+
+**Feuille de route du 06/12, étape 1.**
+
+- **Quoi** : MapLibre GL n'est plus chargé depuis le CDN jsdelivr. Il est
+  installé par npm, version figée à 4.4.1 (la même qu'avant), et
+  `outils/construire.js` le copie dans `dist/main/` (`maplibre-gl.js`,
+  `maplibre-gl.css`, 0,9 Mo). `index.html` les appelle en local.
+- **Pourquoi** : sans réseau, la bibliothèque ne se chargeait pas et le jeu
+  s'arrêtait avant même l'écran de langue.
+- **Vérifié** (Chrome, tout ce qui n'est pas local coupé) : écran de langue
+  affiché, carte chargée sur le fond uni de secours (déjà présent), partie
+  créée et sauvegardée. Le fond de carte OpenFreeMap reste en ligne : sans
+  réseau, pas de rues, mais le jeu tourne, et le vrai fond revient seul
+  avec le réseau (nouvel essai toutes les 30 s).
+- **Écarté pour l'instant** : embarquer les tuiles de Lyon (plusieurs
+  dizaines de Mo et une mise à jour à gérer). À reconsidérer si les tests
+  terrain montrent des coupures fréquentes.
+
+## 06/12/2026 — La page revient à sa place après le clavier
+
+**Signalé par David** (test-8) : après avoir tapé un code dans les
+Paramètres, une bande orange restait en bas de la carte. `scrollIntoView`
+faisait défiler la page entière, que rien ne redescendait. Corrigé dans
+`src/base/clavier.js` (remise à zéro à la fermeture), APK test-9.
+
 ## 06/12/2026 — Le clavier se pose par-dessus le jeu
 
 **Signalé par David** : à la fermeture du clavier, une bande de fond (blanche,

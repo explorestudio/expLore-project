@@ -56,5 +56,9 @@ copier('medias/audio', 'main/audio');
 copier('medias/icones-app', 'icons');
 // Client Supabase (sauvegarde en ligne), chargé à la demande par src/base/en-ligne.js.
 copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase.js');
+// Carte MapLibre embarquée (06/12/2026) : plus de dépendance au CDN jsdelivr,
+// le jeu se charge sans réseau. Version figée dans package.json.
+copier('node_modules/maplibre-gl/dist/maplibre-gl.js', 'main/maplibre-gl.js');
+copier('node_modules/maplibre-gl/dist/maplibre-gl.css', 'main/maplibre-gl.css');
 
 console.log('Construit : jeu/dist/ (' + ordre.length + ' fichiers de code, ' + Math.round(code.length / 1024) + ' Ko)');
