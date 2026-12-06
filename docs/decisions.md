@@ -5,6 +5,28 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Étape 2a : le journal des événements part dans Supabase
+
+**Décidé par David** : tous les joueurs mesurés, événements de jeu
+seulement, jamais de position GPS ; les codes restent au Sheet pour
+l'instant ; tableau de bord = page à part dans le dépôt (lot 2b).
+
+- **Quoi** : table `evenements` (`jeu/supabase/03-evenements.sql`, à
+  exécuter par David). `journalEvenement` remplit une seconde file
+  (`evenementsEnAttente`), pour tous les joueurs, invités compris ;
+  `EnLigne` la vide par lots de 500 toutes les 30 s et au passage en
+  arrière-plan. Chaque ligne : heure du téléphone et du serveur, type,
+  données, session (un identifiant par lancement), version, plateforme,
+  code de test s'il y en a un.
+- **Sécurité** : un joueur peut seulement ajouter ses événements, pas les
+  relire. Une table `admins` et la fonction `est_admin()` réservent la
+  lecture de tout (événements et parties) au compte de David.
+- **Inchangé** : l'envoi au Sheet pour les sessions à code continue en
+  parallèle, jusqu'à ce que le tableau de bord le remplace.
+- **Limite connue** : quiconque possède la clé publique peut créer un
+  compte anonyme et envoyer de faux événements. Acceptable pendant les
+  tests ; à durcir avant le public (limite de débit côté serveur).
+
 ## 06/12/2026 — MapLibre embarqué : le jeu démarre sans réseau
 
 **Feuille de route du 06/12, étape 1.**

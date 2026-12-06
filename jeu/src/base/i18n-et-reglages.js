@@ -489,6 +489,40 @@
         function _jrnPersister() {
             try { localStorage.setItem(JOURNAL_QUEUE_KEY, JSON.stringify(_jrnQueue)); } catch (e) {}
         }
+
+        // ── Journal vers Supabase (étape 2a, 06/12/2026) ──
+        // Les mêmes événements partent aussi vers la table « evenements »
+        // (jeu/supabase/03-evenements.sql), pour TOUS les joueurs, code ou non,
+        // invités compris (décision de David, 06/12). Jamais de position GPS :
+        // aucun événement n'en porte. File à part, en localStorage, vidée par
+        // EnLigne (src/base/en-ligne.js) une fois le compte connecté ; elle
+        // attend le réseau aussi longtemps qu'il faut.
+        const EVT_FILE_KEY = 'evenementsEnAttente';
+        let _evtFile = [];
+        try { _evtFile = JSON.parse(localStorage.getItem(EVT_FILE_KEY) || '[]'); } catch (e) { _evtFile = []; }
+        if (!Array.isArray(_evtFile)) _evtFile = [];
+        let _evtSession = null;     // un identifiant par lancement de l'appli
+        function _evtPersister() {
+            try { localStorage.setItem(EVT_FILE_KEY, JSON.stringify(_evtFile)); } catch (e) {}
+        }
+        function _evtAjouter(type, data) {
+            if (!_evtSession) _evtSession = _jrnIdAleatoire();
+            const a = _acces || _accesLire() || {};
+            _evtFile.push({
+                t: new Date().toISOString(), type: String(type).slice(0, 64),
+                donnees: _jrnTronquer(data || {}), session: _evtSession,
+                plateforme: _jrnPlateforme(), code: a.code || null
+            });
+            if (_evtFile.length > JOURNAL_MAX) _evtFile.splice(0, _evtFile.length - JOURNAL_MAX);
+            _evtPersister();
+        }
+        // Pour EnLigne : prendre un lot, puis le retirer une fois parti.
+        function evenementsEnAttente(n) { return _evtFile.slice(0, n); }
+        function evenementsPartis(lot) {
+            const partis = new Set(lot);
+            _evtFile = _evtFile.filter(ev => !partis.has(ev));
+            _evtPersister();
+        }
         // Tronque chaque chaîne à 500 caractères, à toute profondeur.
         function _jrnTronquer(v, prof) {
             if (typeof v === 'string') return v.length > JOURNAL_TXT_MAX ? v.slice(0, JOURNAL_TXT_MAX) : v;
@@ -506,6 +540,7 @@
         // Invité : jamais rien en file, pas même avec force.
         function journalEvenement(type, data, force) {
             if (!CONFIG.journal) return;   // démo : ni file locale, ni envoi au Sheet
+            try { _evtAjouter(type, data); } catch (e) {}   // Supabase : tous les joueurs
             if ((_jrnStopped && !force) || accesEstInvite()) return;
             _jrnQueue.push({ t: new Date().toISOString(), type: String(type), data: _jrnTronquer(data || {}) });
             if (_jrnQueue.length > JOURNAL_MAX) _jrnQueue.splice(0, _jrnQueue.length - JOURNAL_MAX);

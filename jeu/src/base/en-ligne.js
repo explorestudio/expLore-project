@@ -79,6 +79,32 @@
                 }
             }
 
+            // Journal des événements (étape 2a, 06/12) : la file tenue par
+            // journalEvenement (i18n-et-reglages.js) part par lots de 500 dans
+            // la table « evenements ». En échec (réseau, table absente), le lot
+            // reste en file pour le tour suivant.
+            let evtEnCours = false;
+            async function envoyerEvenements() {
+                if (!client || !userId || evtEnCours || enPause) return;
+                const lot = evenementsEnAttente(500);
+                if (!lot.length) return;
+                evtEnCours = true;
+                try {
+                    const version = versionJeu();
+                    const { error } = await client.from('evenements').insert(lot.map(ev => ({
+                        user_id: userId, t: ev.t, type: ev.type, donnees: ev.donnees,
+                        session: ev.session, plateforme: ev.plateforme, code: ev.code, version_jeu: version
+                    })));
+                    if (error) throw error;
+                    evenementsPartis(lot);
+                    journal(lot.length + ' événement(s) envoyé(s)');
+                } catch (e) {
+                    journal('événements reportés : ' + (e && e.message || e));
+                } finally {
+                    evtEnCours = false;
+                }
+            }
+
             async function demarrer() {
                 const cfg = CONFIG.supabase;
                 if (!cfg || !cfg.url || !cfg.cle) return;
@@ -95,10 +121,11 @@
                 setInterval(async () => {
                     try { if (client && !userId && !enPause) await connecter(); } catch (e) {}
                     envoyer();
+                    envoyerEvenements();
                 }, INTERVALLE_MS);
-                document.addEventListener('visibilitychange', () => { if (document.hidden) envoyer(); });
-                window.addEventListener('pagehide', envoyer);
-                setTimeout(envoyer, 5000);
+                document.addEventListener('visibilitychange', () => { if (document.hidden) { envoyer(); envoyerEvenements(); } });
+                window.addEventListener('pagehide', () => { envoyer(); envoyerEvenements(); });
+                setTimeout(() => { envoyer(); envoyerEvenements(); }, 5000);
             }
 
             // ── Paramètres › Ma partie ──
