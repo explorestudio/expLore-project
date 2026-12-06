@@ -33,9 +33,20 @@
                 document.body.classList.add('clavier-ouvert');
                 setTimeout(rendreVisible, 120);   // après la mise en page
             });
+            // scrollIntoView fait aussi défiler la page entière (html/body) :
+            // à la fermeture, rien ne la redescendait et le jeu restait décalé
+            // vers le haut, une bande vide en bas (signalé par David, 06/12).
+            function remettreEnPlace() {
+                window.scrollTo(0, 0);
+                racine.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
+
             K.addListener('keyboardWillHide', () => {
                 hauteur = 0;
                 racine.style.setProperty('--clavier', '0px');
                 document.body.classList.remove('clavier-ouvert');
+                remettreEnPlace();
             });
+            K.addListener('keyboardDidHide', remettreEnPlace);
         })();
