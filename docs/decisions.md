@@ -24,13 +24,24 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 - **Limite** : seule la sauvegarde principale (`lyon_cards_progress`)
   voyage ; les réglages propres au téléphone (langue, code d'accès,
   points visités) restent ceux de l'appareil.
+- **Envoi des e-mails par Brevo** (choix de David, option « Gmail dédiée ») :
+  depuis 2025, Supabase n'autorise la modification des modèles d'e-mail
+  qu'avec un service d'envoi branché (SMTP). Brevo (compte existant de
+  David), expéditeur `ExpLore <explorestudiocontact@gmail.com>`. Écarté :
+  `ExpLoreStudio@proton.me` (Proton impose la quarantaine aux e-mails
+  envoyés par un autre serveur, vérifié dans son DMARC). Le blocage des
+  « adresses IP inconnues » de Brevo a été désactivé : il refusait les
+  envois de Supabase (« 525 5.7.1 Unauthorized IP address »). À revoir
+  avec un nom de domaine avant le public (délivrabilité).
 - **Réglages Supabase** (par David) : modèles d'e-mail « Change Email
   Address » et « Magic Link » qui affichent le code, longueur du code 6 :
   `jeu/supabase/emails.md`.
 - **Vérifié** (Chrome) : ligne des Paramètres, fenêtre, e-mail invalide,
   e-mail inconnu (« Aucune partie n'est liée à cet e-mail », sans envoi
-  d'e-mail), annulation. **Pas vérifiable par Claude** : la réception du
-  code et les deux parcours complets, à faire par David avec sa boîte.
+  d'e-mail), annulation. **Vérifié par David sur son téléphone** (06/12) :
+  code reçu, partie protégée, puis retrouvée après effacement des données.
+- **Corrigé** : une erreur du serveur (5xx) s'affichait « Pas de connexion »
+  (le client Supabase les range parmi les erreurs réseau).
 
 ## 06/12/2026 — Barre de navigation du bas cachée
 
