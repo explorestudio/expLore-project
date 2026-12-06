@@ -59,7 +59,7 @@
             }
 
             async function envoyer() {
-                if (!client || !userId || envoiEnCours || enPause) return;
+                if (!client || !userId || envoiEnCours || enPause || !collecteEnLigneAutorisee()) return;
                 let texte = null;
                 try { texte = localStorage.getItem(CLE_PARTIE); } catch (e) {}
                 if (!texte || texte === dernierEnvoi) return;
@@ -85,7 +85,7 @@
             // reste en file pour le tour suivant.
             let evtEnCours = false;
             async function envoyerEvenements() {
-                if (!client || !userId || evtEnCours || enPause) return;
+                if (!client || !userId || evtEnCours || enPause || !collecteEnLigneAutorisee()) return;
                 const lot = evenementsEnAttente(500);
                 if (!lot.length) return;
                 evtEnCours = true;

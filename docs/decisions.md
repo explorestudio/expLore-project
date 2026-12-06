@@ -5,6 +5,20 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 06/12/2026 — Le code invité (TEST124) ne collecte rien, Supabase compris
+
+**Décidé par David**, sur signalement de Claude : TEST124 avait été promis
+« sans aucune collecte », et l'étape 2a l'incluait dans Supabase.
+
+- **Quoi** : pour l'invité, aucun événement ni copie de partie ne part à
+  Supabase ; la file d'avant la saisie est jetée. Pour tous, rien ne part
+  avant la saisie d'un code (`collecteEnLigneAutorisee()`), puisqu'on ne
+  sait pas encore si le joueur est invité.
+- **Reste** : un compte anonyme vide est créé au lancement, invité ou non.
+  Une partie invitée n'est pas copiée en ligne, donc « Retrouver » ne la
+  retrouve pas.
+- **Usage** : David teste les APK avec TEST124 sans salir les mesures.
+
 ## 06/12/2026 — Étape 2b : le tableau de bord
 
 - **Quoi** : `jeu/tableau-de-bord/index.html`, une page seule (HTML + JS,
@@ -39,7 +53,7 @@ l'instant ; tableau de bord = page à part dans le dépôt (lot 2b).
 
 - **Quoi** : table `evenements` (`jeu/supabase/03-evenements.sql`, à
   exécuter par David). `journalEvenement` remplit une seconde file
-  (`evenementsEnAttente`), pour tous les joueurs, invités compris ;
+  (`evenementsEnAttente`), pour tous les joueurs (sauf l'invité, voir plus haut) ;
   `EnLigne` la vide par lots de 500 toutes les 30 s et au passage en
   arrière-plan. Chaque ligne : heure du téléphone et du serveur, type,
   données, session (un identifiant par lancement), version, plateforme,

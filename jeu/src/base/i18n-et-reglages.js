@@ -301,6 +301,9 @@
             _jrnQueue = [];
             _jrnPersister();
             try { localStorage.removeItem(JOURNAL_SENT_KEY); } catch (e) {}
+            // Supabase non plus (David, 06/12) : la file d'avant la saisie est jetée.
+            _evtFile = [];
+            _evtPersister();
             _accesAppliquerInvite();
             _accesTerminerSaisie();
         }
@@ -516,6 +519,12 @@
             if (_evtFile.length > JOURNAL_MAX) _evtFile.splice(0, _evtFile.length - JOURNAL_MAX);
             _evtPersister();
         }
+        // Rien ne part avant la saisie d'un code (on ne sait pas encore si le
+        // joueur est invité), ni jamais pour l'invité : partie comprise.
+        function collecteEnLigneAutorisee() {
+            const a = _acces || _accesLire();
+            return !!(a && a.code && !a.invite);
+        }
         // Pour EnLigne : prendre un lot, puis le retirer une fois parti.
         function evenementsEnAttente(n) { return _evtFile.slice(0, n); }
         function evenementsPartis(lot) {
@@ -540,7 +549,9 @@
         // Invité : jamais rien en file, pas même avec force.
         function journalEvenement(type, data, force) {
             if (!CONFIG.journal) return;   // démo : ni file locale, ni envoi au Sheet
-            try { _evtAjouter(type, data); } catch (e) {}   // Supabase : tous les joueurs
+            // Supabase : tous les joueurs, sauf l'invité (TEST124), promis « sans
+            // aucune collecte » (décision de David, 06/12).
+            if (!accesEstInvite()) { try { _evtAjouter(type, data); } catch (e) {} }
             if ((_jrnStopped && !force) || accesEstInvite()) return;
             _jrnQueue.push({ t: new Date().toISOString(), type: String(type), data: _jrnTronquer(data || {}) });
             if (_jrnQueue.length > JOURNAL_MAX) _jrnQueue.splice(0, _jrnQueue.length - JOURNAL_MAX);
