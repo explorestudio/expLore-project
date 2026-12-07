@@ -93,6 +93,11 @@ window.MODELES = (function () {
     //   objet   un groupe de champs (champs) ;
     //   liste   des éléments répétés (champs ; unite = nom d'un élément) ;
     //   textes  une liste de phrases (nb = nombre fixe).
+    // Option `zones` d'une liste : ZONES À TOUCHER. L'éditeur montre l'image
+    // (`image` = chemin dans la mise en page) et, pour chaque élément, des
+    // repères à glisser : `points` (x, y en % de l'image ; `image` = vignette
+    // du repère), `taille` (w, h en % : rectangle centré sur le 1er point,
+    // poignée dans son coin). Prévu aussi pour les entrées interactives.
     // `traduire` : case anglaise (I18N_EN, clé = texte français).
     // Une ENTRÉE INTERACTIVE (objet à détacher, énigme, mini-jeu) s'ajoutera
     // ici comme un gabarit de plus ; une sorte nouvelle (zone à toucher sur
@@ -125,7 +130,9 @@ window.MODELES = (function () {
                 { cle: 'imageCaption', libelle: 'Légende de la photo', sorte: 'texte', traduire: true }, CORPS,
                 IMG('imageBelow', 'Seconde photo, sous le texte'), { cle: 'imageBelowCaption', libelle: 'Légende de la seconde photo', sorte: 'texte', traduire: true },
                 { cle: 'imageBelowHotspots', libelle: 'Cartouches sur la seconde photo', sorte: 'liste', unite: 'Cartouche',
-                  aide: 'Positions en % de la photo (0 = bord gauche ou haut, 100 = bord droit ou bas).', champs: [
+                  aide: 'Glisse les repères sur la photo, ou saisis les positions en % (0 = bord gauche ou haut, 100 = bord droit ou bas).',
+                  zones: { image: 'imageBelow', points: [{ x: 'lx', y: 'ly', nom: 'Plaque' }, { x: 'x', y: 'y', nom: 'Point visé', petit: true }], taille: { w: 'w', h: 'h' } },
+                  champs: [
                     { cle: 'label', libelle: 'Nom', sorte: 'texte', traduire: true }, { cle: 'text', libelle: 'Ce que dit le cartouche', sorte: 'texte', traduire: true },
                     { cle: 'lx', libelle: 'Plaque x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'ly', libelle: 'Plaque y %', sorte: 'nombre', min: 0, max: 100 },
                     { cle: 'x', libelle: 'Point visé x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'y', libelle: 'Point visé y %', sorte: 'nombre', min: 0, max: 100 },
@@ -171,7 +178,9 @@ window.MODELES = (function () {
                   aide: 'Une rubrique par ligne, « Libellé : valeur ». Vide : les lignes du texte de la page.' }, DECOS] },
         presse_bulles: { titre: 'Objet et bulles', description: 'Un objet détouré ; des bulles (photo ronde et légende) éclosent une à une, reliées à un point de l\'objet.',
             champs: [TITRE, IMG('image', 'Objet détouré (fond transparent)'), { cle: 'imageRatio', libelle: 'Proportion de l\'objet (largeur / hauteur)', sorte: 'nombre', min: 0.2, max: 5, pas: 0.01, aide: 'Calculée à l\'envoi de l\'image.' },
-                { cle: 'bulles', libelle: 'Bulles', sorte: 'liste', unite: 'Bulle', aide: 'Positions en % de l\'objet.', champs: [
+                { cle: 'bulles', libelle: 'Bulles', sorte: 'liste', unite: 'Bulle', aide: 'Glisse les repères sur l\'objet, ou saisis les positions en %.',
+                  zones: { image: 'image', points: [{ x: 'x', y: 'y', nom: 'Bulle', image: 'src' }, { x: 'vx', y: 'vy', nom: 'Point visé', petit: true }] },
+                  champs: [
                     IMG('src', 'Photo de la bulle'), { cle: 'label', libelle: 'Légende', sorte: 'texte', traduire: true },
                     { cle: 'x', libelle: 'Bulle x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'y', libelle: 'Bulle y %', sorte: 'nombre', min: 0, max: 100 },
                     { cle: 'vx', libelle: 'Point visé x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'vy', libelle: 'Point visé y %', sorte: 'nombre', min: 0, max: 100 }] },
