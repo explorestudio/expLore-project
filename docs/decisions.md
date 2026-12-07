@@ -5,6 +5,38 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Éditeur : le carnet des cartes (lot A, les textes)
+
+- **Ce qui est fait** : un onglet « Carnet » à côté de la fiche, avec le
+  même bouton d'enregistrement et la même protection contre deux
+  enregistrements croisés.
+  - Il édite `CARD_DIALOGUES[id]`, rangé par chapitre (niveau 0, 1, 2).
+  - Les répliques libres ont leur seuil `minRevealed`.
+  - Les pages (`heart`) ont leur réplique, leur titre d'arc, leur type
+    (texte, visuel, audio) et leur texte, en français et en anglais.
+  - Les lignes se montent, se descendent, changent de chapitre,
+    s'ajoutent et se suppriment (deux clics si la ligne est remplie).
+- **La mise en page** (`JSB_ENTRIES`) est repérée par niveau et rang. Dans
+  l'éditeur, elle voyage avec sa page : réordonner les pages réécrit les
+  rangs. Une mise en page sans page est gardée telle quelle.
+- **Le carnet n'est réécrit que s'il a été touché.** Enregistrer la fiche
+  seule laisse `CARD_DIALOGUES` et `JSB_ENTRIES` identiques (vérifié).
+- **Traductions** : elles sont posées, jamais retirées. `I18N_EN` est rangé
+  par phrase française, et un même titre d'arc ou une même phrase sert
+  ailleurs (exemple : l'accroche de Dolet est aussi une de ses répliques).
+- **Alertes, non bloquantes** :
+  - le nombre de pages d'un chapitre diffère du nombre de paliers de la
+    rareté (2, 3 ou 4) ;
+  - une page n'a ni texte ni mise en page ;
+  - un texte n'a pas d'anglais.
+- **Erreur bloquante** : une réplique vide.
+- **Pas encore** :
+  - l'édition des mises en page (les dix gabarits), en lot B, un modèle
+    par gabarit dans `modeles.js` ;
+  - puis les entrées interactives ;
+  - les images et les sons des pages (`photo` et `audio` sont gardés tels
+    quels).
+
 ## 07/12/2026 — Éditeur : une image par niveau, plus de rareté « épique »
 
 **Demande de David.** Une carte a trois niveaux, donc trois images.

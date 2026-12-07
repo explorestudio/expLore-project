@@ -68,6 +68,33 @@
     input[readonly] { opacity: .6; }
     textarea { min-height: 70px; resize: vertical; }
     input.emoji { width: 80px; font-size: 20px; text-align: center; }
+    input.court { width: 70px; display: inline-block; margin: 0 6px; }
+
+    /* Onglets Fiche / Carnet */
+    .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--surface-3); margin: 4px 0 14px; }
+    .onglets button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); font: inherit; padding: 8px 14px; cursor: pointer; }
+    .onglets button.actif { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
+    .compte-onglet { font-size: 11.5px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }
+
+    /* Carnet */
+    #ongletCarnet > .aide { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+    #ongletCarnet code { background: var(--surface-2); padding: 0 4px; border-radius: 4px; }
+    .compte-pages { font-size: 12px; font-weight: 400; color: var(--text-secondary); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+    .compte-pages.ecart { color: var(--warning); }
+    .ligne-carnet { border: 1px solid var(--surface-2); border-left: 3px solid var(--surface-3); border-radius: 8px; padding: 10px 12px; }
+    .ligne-carnet.page { border-left-color: var(--accent); }
+    .ligne-carnet.ko { border-color: var(--critical); }
+    .tete-ligne { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .tete-ligne .etiquette { font-weight: 600; font-size: 13px; min-width: 120px; }
+    .tete-ligne select { width: auto; padding: 4px 8px; font-size: 12.5px; }
+    .tete-ligne .outils { margin-left: auto; display: flex; gap: 4px; }
+    .tete-ligne .outils button { background: var(--surface-2); border: 0; border-radius: 6px; color: var(--text-primary); width: 30px; height: 28px; cursor: pointer; }
+    .tete-ligne .outils button:hover { background: var(--surface-3); }
+    .sous-champ { margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+    .sous-champ > .lib { display: block; font-size: 12px; margin-bottom: 3px; }
+    .mep { padding: 8px 0; color: var(--text-primary); }
+    .ajouts { display: flex; gap: 8px; margin: 2px 0 18px; }
+    .ajouts .bouton { padding: 6px 12px; font-size: 13px; }
     .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .duo .langue { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
     .rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
@@ -154,8 +181,75 @@
         const e = toutesLesCartes(D).find(x => x.carte.id === id);
         if (!e) return null;
         const t = D.I18N_EN || {};
+        const carnet = (D.CARD_DIALOGUES || {})[id] || null, mep = (D.JSB_ENTRIES || {})[id] || null;
+        const tradCarnet = {};
+        for (const l of carnet || []) for (const fr of [l.text, l.entry && l.entry.date, l.entry && l.entry.text]) if (fr && t[fr]) tradCarnet[fr] = t[fr];
         return { carte: e.carte, groupe: e.groupe, poi: poiPropre(D, id),
-                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] } };
+                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] }, carnet, mep, tradCarnet };
+    }
+
+    // ══════════ Carnet de la carte ══════════
+    // CARD_DIALOGUES[id] : les répliques de la carte, par niveau. Une réplique
+    // « cœur » (heart) ouvre une page du carnet (entry). Les pages d'un niveau
+    // se débloquent dans l'ordre, une par palier de la jauge : 2 / 3 / 4
+    // selon la rareté (detail-carte.js, heartsPerLevel).
+    // JSB_ENTRIES[id] : la mise en page des pages (gabarit bd_cases,
+    // id_card…), repérée par niveau + rang de la page dans le niveau. Dans
+    // l'éditeur, elle voyage avec sa page (_mep) : changer l'ordre des pages
+    // la suit. Elle s'édite plus tard (modèles de pages, puis entrées
+    // interactives : voir modeles.js).
+    const PAGES_PAR_NIVEAU = { common: 2, rare: 3, legendary: 4 };
+    const NOMS_NIVEAU = ['Chapitre I (niveau 0)', 'Chapitre II (niveau 1)', 'Chapitre III (niveau 2)'];
+    const TYPES_PAGE = [['text', '✒️ Texte'], ['visual', '🖼️ Visuel'], ['audio', '🎧 Audio']];
+    function lireCarnet(e) {
+        const lignes = A.copie(e.carnet || []);
+        const tr = e.tradCarnet || {};
+        const mep = A.copie(e.mep || []), prises = new Set();
+        const rang = [0, 0, 0];
+        for (const l of lignes) {
+            l._en = { text: tr[l.text] || '', date: l.entry ? tr[l.entry.date] || '' : '', corps: l.entry ? tr[l.entry.text] || '' : '' };
+            if (!l.heart) continue;
+            const i = rang[l.level] = (rang[l.level] || 0), m = mep.findIndex((x, k) => !prises.has(k) && x.level === l.level && x.index === i);
+            rang[l.level]++;
+            if (m >= 0) { prises.add(m); const { level, index, ...reste } = mep[m]; l._mep = reste; }
+        }
+        return { lignes, orphelines: mep.filter((x, k) => !prises.has(k)) };
+    }
+    function nouvelleLigne(niveau, coeur) {
+        const l = { text: '', heart: !!coeur, level: niveau };
+        if (coeur) l.entry = { date: '', _type: 'text', text: '', photo: null, audio: null };
+        else { l.minLevel = niveau; l.minRevealed = 0; }
+        l._en = { text: '', date: '', corps: '' };
+        return l;
+    }
+    // Lignes rangées par niveau (ordre gardé dans un niveau), sans les clés de l'éditeur.
+    function ecrireCarnet(D, id, carnet, avant) {
+        const lignes = [0, 1, 2].flatMap(n => carnet.lignes.filter(l => l.level === n));
+        D.I18N_EN = D.I18N_EN || {};
+        const mep = [], rang = [0, 0, 0];
+        const sortie = lignes.map(l => {
+            const o = {};
+            for (const [k, v] of Object.entries(l)) if (!k.startsWith('_')) o[k] = v;
+            o.text = String(o.text || '').trim();
+            if (o.heart) {
+                if (o.entry) { o.entry.date = String(o.entry.date || '').trim(); o.entry.text = String(o.entry.text || '').trim(); }
+                if (l._mep) mep.push({ level: l.level, index: rang[l.level], ...l._mep });
+                rang[l.level]++;
+            } else delete o.entry;
+            // Traductions : posées, jamais retirées (une même phrase, un même titre
+            // d'arc peut servir ailleurs dans le jeu).
+            const pose = (fr, en) => { en = String(en || '').trim(); if (fr && en) D.I18N_EN[fr] = en; };
+            pose(o.text, l._en && l._en.text);
+            if (o.entry) { pose(o.entry.date, l._en && l._en.date); pose(o.entry.text, l._en && l._en.corps); }
+            return o;
+        });
+        mep.push(...carnet.orphelines);
+        D.CARD_DIALOGUES = D.CARD_DIALOGUES || {};
+        if (sortie.length) D.CARD_DIALOGUES[id] = sortie;
+        else if (avant && avant.carnet) delete D.CARD_DIALOGUES[id];
+        D.JSB_ENTRIES = D.JSB_ENTRIES || {};
+        if (mep.length) D.JSB_ENTRIES[id] = mep;
+        else if (avant && avant.mep) delete D.JSB_ENTRIES[id];
     }
     function urlImage(u) {
         if (!u) return '';
@@ -198,15 +292,20 @@
     // ══════════ Édition ══════════
     function ouvrir(id) {
         avertiQuitter = false;
+        const garderOnglet = courant ? { id: courant.carte.id, onglet: courant.onglet } : {};   // rouvrir après enregistrement : même onglet
         if (id) {
             const e = extraire(C, id);
             courant = { nouveau: false, idAvant: id, instantane: A.copie(e), carte: A.copie(e.carte), groupe: e.groupe,
                         poi: A.copie(e.poi), trad: { name: e.trad.name || '', incipit: e.trad.incipit || '' }, idTouche: true };
             if (!courant.poi && courant.carte.poiId) courant.poiPartage = (C.POIS || []).find(p => p.id === courant.carte.poiId) || null;
+            courant.carnet = lireCarnet(e);
         } else {
             const groupe = $('filtreGroupe').value || Object.keys(C.COLLECTIONS)[0];
-            courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, trad: { name: '', incipit: '' }, idTouche: false };
+            courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, trad: { name: '', incipit: '' }, idTouche: false,
+                        carnet: { lignes: [], orphelines: [] } };
         }
+        courant.onglet = (id && garderOnglet.id === id) ? garderOnglet.onglet : 'fiche';
+        courant.carnetModifie = false;
         courant.modifie = false;
         courant.erreurs = {};
         if (courant.carte.cardKind === 'local' && !courant.poi && !courant.poiPartage) courant.poi = nouveauLieu();
@@ -312,6 +411,12 @@
         if (carto) { carto.remove(); carto = null; }
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
+        const nPages = courant.carnet.lignes.filter(l => l.heart).length;
+        html += '<div class="onglets"><button data-onglet="fiche"' + (courant.onglet === 'fiche' ? ' class="actif"' : '') + '>Fiche</button>' +
+            '<button data-onglet="carnet"' + (courant.onglet === 'carnet' ? ' class="actif"' : '') + '>Carnet <span class="compte-onglet">' +
+            courant.carnet.lignes.length + ' répliques · ' + nPages + ' pages</span></button></div>';
+        html += '<div id="ongletCarnet"' + (courant.onglet === 'carnet' ? '' : ' style="display:none"') + '>' + htmlCarnet() + '</div>';
+        html += '<div id="ongletFiche"' + (courant.onglet === 'fiche' ? '' : ' style="display:none"') + '>';
         for (const s of M.sections) {
             if (s.si && !s.si(c)) continue;
             html += '<h3>' + esc(s.titre) + '</h3>';
@@ -323,19 +428,64 @@
             }
             if (courts.length) html += '<div class="rangee">' + courts.map(htmlChamp).join('') + '</div>';
         }
-        html += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+        html += '</div><div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
             '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div>' +
             '<div id="bilan"></div>';
         $('formulaire').innerHTML = html;
         $('boutonEnregistrer').onclick = enregistrer;
         $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrir(courant.idAvant); if (!courant.idAvant) $('formulaire').innerHTML = '<div class="vide">Choisis une carte à gauche, ou crée-en une.</div>'; };
-        if ($('carto')) creerCarto();
+        if ($('carto') && courant.onglet === 'fiche') creerCarto();
+    }
+
+    function htmlCarnet() {
+        const c = courant.carte, attendu = PAGES_PAR_NIVEAU[c.rarity];
+        const L = courant.carnet.lignes;
+        const zone = (i, k, fr, en, long, lib) => {
+            const f = long ? '<textarea data-cn="' + i + ':' + k + '">' + esc(fr || '') + '</textarea>' : '<input type="text" data-cn="' + i + ':' + k + '" value="' + esc(fr || '') + '">';
+            const e = long ? '<textarea data-cn="' + i + ':' + k + ':en">' + esc(en || '') + '</textarea>' : '<input type="text" data-cn="' + i + ':' + k + ':en" value="' + esc(en || '') + '">';
+            return '<div class="sous-champ"><span class="lib">' + lib + '</span><div class="duo"><div><div class="langue">Français</div>' + f + '</div><div><div class="langue">Anglais (facultatif)</div>' + e + '</div></div></div>';
+        };
+        let html = '<p class="aide">Les <b>répliques libres</b> sortent quand on touche l\'illustration de la carte. Chaque <b>page</b> s\'inscrit au carnet quand la jauge franchit un palier : ' +
+            'sa réplique est dite, puis la page se débloque. Les pages d\'un chapitre se débloquent dans l\'ordre affiché. ' +
+            'Dans le texte d\'une page : une ligne vide = nouveau paragraphe ; <code>&gt;&gt;</code> en début de paragraphe = encart lettre ; <code>{{sp:réponse}}</code> = réponse cachée, dévoilée au toucher.</p>';
+        if (!L.length && !courant.nouveau) html += '<p class="aide">Cette carte n\'a pas encore de carnet : le jeu lui prête les répliques génériques.</p>';
+        for (const n of [0, 1, 2]) {
+            const idx = L.map((l, i) => i).filter(i => L[i].level === n);
+            const pages = idx.filter(i => L[i].heart).length;
+            const ecart = attendu && pages !== attendu;
+            html += '<h3>' + NOMS_NIVEAU[n] + ' <span class="compte-pages' + (ecart ? ' ecart' : '') + '">' + pages + ' page(s)' + (attendu ? ' · la rareté en prévoit ' + attendu : '') + '</span></h3>';
+            let rangPage = 0;
+            for (const i of idx) {
+                const l = L[i], err = courant.erreurs['carnet:' + i];
+                html += '<div class="champ ligne-carnet' + (l.heart ? ' page' : '') + (err ? ' ko' : '') + '" data-ligne="' + i + '">';
+                html += '<div class="tete-ligne"><span class="etiquette">' + (l.heart ? '📖 Page ' + (++rangPage) : '💬 Réplique libre') + '</span>' +
+                    '<select data-cn="' + i + ':level" title="Chapitre">' + NOMS_NIVEAU.map((nm, k) => '<option value="' + k + '"' + (k === l.level ? ' selected' : '') + '>' + nm + '</option>').join('') + '</select>' +
+                    '<span class="outils"><button data-cn-act="haut" data-i="' + i + '" title="Monter">↑</button><button data-cn-act="bas" data-i="' + i + '" title="Descendre">↓</button>' +
+                    '<button data-cn-act="suppr" data-i="' + i + '" title="Supprimer">🗑</button></span></div>';
+                html += zone(i, 'text', l.text, l._en.text, true, l.heart ? 'Réplique qui annonce la page *' : 'Réplique *');
+                if (l.heart) {
+                    const e = l.entry || {};
+                    html += '<div class="rangee">' + '<div class="sous-champ"><span class="lib">Type de page</span><select data-cn="' + i + ':_type">' +
+                        TYPES_PAGE.map(([v, lib]) => '<option value="' + v + '"' + ((e._type || 'text') === v ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></div>' +
+                        '<div class="sous-champ"><span class="lib">Mise en page</span><div class="mep">' + (l._mep ? '🎨 ' + esc(l._mep.template || '?') + ' <span class="aide">(modifiable plus tard)</span>' : 'Texte simple') + '</div></div></div>';
+                    html += zone(i, 'date', e.date, l._en.date, false, 'Titre d\'arc (ex. « Arc I · Un homme exilé à Lyon »)');
+                    html += zone(i, 'corps', e.text, l._en.corps, true, 'Texte de la page');
+                } else {
+                    html += '<div class="sous-champ"><span class="lib">Apparaît après</span><input type="number" min="0" max="12" class="court" data-cn="' + i + ':minRevealed" value="' + (l.minRevealed || 0) + '"> page(s) révélée(s) de cette carte</div>';
+                }
+                if (err) html += '<div class="err">' + esc(err) + '</div>';
+                html += '</div>';
+            }
+            html += '<div class="ajouts"><button class="bouton second" data-cn-act="page" data-n="' + n + '">+ Page</button><button class="bouton second" data-cn-act="replique" data-n="' + n + '">+ Réplique libre</button></div>';
+        }
+        if (courant.carnet.orphelines.length) html += '<p class="aide">' + courant.carnet.orphelines.length + ' mise(s) en page sans page correspondante : gardée(s) telle(s) quelle(s).</p>';
+        return html;
     }
 
     // Saisie : texte → modèle sans redessiner ; choix et cases → redessiner (champs conditionnels).
     // Une correction efface l'erreur affichée du champ.
     function effacerErreur(t) {
-        const cle = t.dataset.cle || t.dataset.trad || t.dataset.multi || (t.dataset.lieu ? '_lieu' : null);
+        const cle = t.dataset.cle || t.dataset.trad || t.dataset.multi || (t.dataset.lieu ? '_lieu' : null) || (t.dataset.cn ? 'carnet:' + t.dataset.cn.split(':')[0] : null);
         if (!cle || !courant.erreurs[cle]) return;
         delete courant.erreurs[cle];
         const champ = t.closest('.champ.ko') || (cle === '_lieu' && document.querySelector('[data-lieu]').closest('.champ.ko'));
@@ -359,6 +509,7 @@
             }
         }
         if (t.dataset.trad) { courant.trad[t.dataset.trad] = t.value; courant.modifie = true; }
+        if (t.dataset.cn && t.tagName !== 'SELECT') saisirCarnet(t);
         if (t.dataset.lieu && ['name', 'radius', 'lat', 'lng'].includes(t.dataset.lieu)) {
             const k = t.dataset.lieu;
             if (k === 'name') { courant.poi.name = t.value; courant.lieuNomme = true; }
@@ -379,11 +530,67 @@
         else if (t.dataset.lieu === 'gated') { if (t.checked) courant.poi.gated = 'ville_du_livre'; else delete courant.poi.gated; courant.modifie = true; }
         else if (t.dataset.lieu === 'disabled') { if (t.checked) courant.poi.disabled = true; else delete courant.poi.disabled; courant.modifie = true; }
         else if (t.dataset.image) envoyerImage(t.dataset.image, Number(t.dataset.niveau) || 0, t.files[0]);
+        else if (t.dataset.cn && t.tagName === 'SELECT') { saisirCarnet(t); dessinerFormulaire(); }
     });
     $('formulaire').addEventListener('click', (e) => {
+        const o = e.target.closest('[data-onglet]');
+        if (o) { changerOnglet(o.dataset.onglet); return; }
+        const a = e.target.closest('[data-cn-act]');
+        if (a) { actionCarnet(a.dataset.cnAct, Number(a.dataset.i), Number(a.dataset.n)); return; }
         const b = e.target.closest('[data-retirer-image]'); if (!b) return;
         poserImage(b.dataset.retirerImage, Number(b.dataset.niveau) || 0, ''); dessinerFormulaire();
     });
+    function changerOnglet(nom) {
+        courant.onglet = nom;
+        $('ongletFiche').style.display = nom === 'fiche' ? '' : 'none';
+        $('ongletCarnet').style.display = nom === 'carnet' ? '' : 'none';
+        document.querySelectorAll('[data-onglet]').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
+        if (nom === 'fiche' && $('carto') && !carto) creerCarto();
+    }
+    // Carnet : « i:clé » ou « i:clé:en » (traduction).
+    function saisirCarnet(t) {
+        const [i, k, en] = t.dataset.cn.split(':');
+        const l = courant.carnet.lignes[Number(i)]; if (!l) return;
+        const v = t.value;
+        if (en) l._en[k] = v;
+        else if (k === 'text') l.text = v;
+        else if (k === 'date' || k === 'corps') { l.entry = l.entry || {}; l.entry[k === 'date' ? 'date' : 'text'] = v; }
+        else if (k === '_type') {
+            l.entry._type = v;
+            // Une page visuelle sans image montre le cadre « image à venir » du jeu.
+            if (v === 'visual' && !l.entry.photo) l.entry.photo = 'placeholder_visual';
+            if (v !== 'visual' && l.entry.photo === 'placeholder_visual') l.entry.photo = null;
+        }
+        else if (k === 'minRevealed') l.minRevealed = Math.max(0, Math.round(Number(v)) || 0);
+        else if (k === 'level') {
+            // Changer de chapitre : la ligne passe en fin du chapitre visé.
+            const n = Number(v); courant.carnet.lignes.splice(Number(i), 1);
+            l.level = n; if (!l.heart) l.minLevel = n;
+            courant.carnet.lignes.push(l);
+        }
+        courant.modifie = courant.carnetModifie = true;
+    }
+    function actionCarnet(act, i, n) {
+        const L = courant.carnet.lignes;
+        if (act === 'page' || act === 'replique') L.push(nouvelleLigne(n, act === 'page'));
+        else if (act === 'suppr') {
+            const l = L[i];
+            const plein = l.text || (l.entry && (l.entry.text || l.entry.date)) || l._mep;
+            if (plein && !confirmerSuppr.has(l)) { confirmerSuppr.add(l); message('Clique à nouveau sur 🗑 pour supprimer cette ' + (l.heart ? 'page' : 'réplique') + (l._mep ? ' et sa mise en page' : '') + '.', 'alerte'); return; }
+            L.splice(i, 1);
+        }
+        else if (act === 'haut' || act === 'bas') {
+            // Échange avec la ligne voisine du même chapitre.
+            const memes = L.map((x, k) => k).filter(k => L[k].level === L[i].level);
+            const p = memes.indexOf(i), j = memes[p + (act === 'haut' ? -1 : 1)];
+            if (j === undefined) return;
+            [L[i], L[j]] = [L[j], L[i]];
+        }
+        courant.erreurs = Object.fromEntries(Object.entries(courant.erreurs).filter(([k]) => !k.startsWith('carnet:')));   // les rangs ont bougé
+        courant.modifie = courant.carnetModifie = true;
+        dessinerFormulaire();
+    }
+    const confirmerSuppr = new WeakSet();
     function changerSorte() {
         if (courant.carte.cardKind === 'local' && !courant.poi) courant.poi = nouveauLieu();
         if (courant.carte.cardKind !== 'local') courant.poi = null;
@@ -503,6 +710,22 @@
         }
         if (!c.art) alertes.push('Pas d\'image : le jeu affichera l\'icône.');
         if (!courant.trad.name && !courant.trad.incipit) alertes.push('Pas de traduction anglaise : les joueurs anglophones liront le français.');
+        // Carnet
+        const L = courant.carnet.lignes;
+        L.forEach((l, i) => { if (!String(l.text || '').trim()) err['carnet:' + i] = l.heart ? 'La réplique qui annonce la page est vide.' : 'Réplique vide.'; });
+        if (courant.carnetModifie) {
+            const attendu = PAGES_PAR_NIVEAU[c.rarity];
+            for (const n of [0, 1, 2]) {
+                const p = L.filter(l => l.level === n && l.heart).length;
+                if (!attendu || p === attendu || !L.length) continue;
+                alertes.push(NOMS_NIVEAU[n] + ' : ' + p + ' page(s) pour ' + attendu + ' paliers. ' +
+                    (p < attendu ? (p ? 'Les paliers en trop répètent la dernière page.' : 'Le jeu remplit les paliers par des pages provisoires.') : 'Les pages au-delà du ' + attendu + 'e ne s\'afficheront jamais.'));
+            }
+            const sansTexte = L.filter(l => l.heart && !String((l.entry || {}).text || '').trim() && !l._mep && (l.entry || {})._type !== 'audio').length;
+            if (sansTexte) alertes.push(sansTexte + ' page(s) sans texte ni mise en page : elles s\'ouvriront vides.');
+            const sansEn = L.filter(l => (l.text && !l._en.text) || (l.heart && l.entry && ((l.entry.text && !l._en.corps) || (l.entry.date && !l._en.date)))).length;
+            if (sansEn) alertes.push(sansEn + ' réplique(s) ou page(s) du carnet sans anglais.');
+        }
         return { err, alertes };
     }
 
@@ -552,6 +775,8 @@
         }
         // 5. L'emoji de la carte dans l'Explorium suit l'icône d'indice.
         if (D.V2_CARD_META && D.V2_CARD_META[id] && avant && D.V2_CARD_META[id].emoji === avant.clueIcon) D.V2_CARD_META[id].emoji = rangee.clueIcon;
+        // 6. Son carnet, s'il a été touché (sinon rien n'est réécrit).
+        if (ed.carnet) ecrireCarnet(D, id, ed.carnet, instantane);
     }
 
     let confirmerAlertes = false;
@@ -562,6 +787,7 @@
         if (nErr) {
             const champs = Object.keys(err);
             dessinerFormulaire();
+            changerOnglet(champs.some(k => !k.startsWith('carnet:')) ? 'fiche' : 'carnet');
             message(nErr + ' champ(s) à corriger.', 'ko');
             const el = document.querySelector('.champ.ko'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
             return champs;
@@ -581,7 +807,8 @@
             while (pris.has(id)) id = base + '_' + n++;
             courant.poi.id = id;
         }
-        const ed = { carte: A.copie(courant.carte), groupe: courant.groupe, poi: A.copie(courant.poi), trad: A.copie(courant.trad) };
+        const ed = { carte: A.copie(courant.carte), groupe: courant.groupe, poi: A.copie(courant.poi), trad: A.copie(courant.trad),
+                     carnet: courant.carnetModifie ? A.copie(courant.carnet) : null };
         $('boutonEnregistrer').disabled = true;
         message('Enregistrement…');
         try {
