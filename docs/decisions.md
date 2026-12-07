@@ -5,6 +5,26 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Éditeur : une image par niveau, plus de rareté « épique »
+
+**Demande de David.** Une carte a trois niveaux, donc trois images.
+
+- **Ce qui est fait** : le champ image de l'éditeur devient trois cases
+  (niveaux 0, 1, 2).
+  - Le niveau 0 s'écrit dans `art`.
+  - Dès qu'un niveau 1 ou 2 a une image, la carte reçoit `artByLevel`,
+    que le jeu sait déjà lire (`getCardArtForLevel`, rangée de pastilles
+    de la fiche).
+  - Sans image aux niveaux 1 et 2, pas d'`artByLevel` : le jeu garde
+    ses trois états automatiques de l'image unique.
+  - Un niveau vide entre deux images s'affiche « à venir » dans le jeu.
+- **La rareté « epic »** reste dans `RARITY_CONFIG`, mais l'éditeur ne
+  la propose plus : aucune carte ni aucun code ne s'en sert.
+- **Écarté** : garder un `artByLevel` de cases vides quand on retire les
+  images 1 et 2. Ça couperait les états automatiques sans rien montrer.
+  La Clef de la ville, qui réserve ses niveaux « à venir », n'est pas
+  dans la liste de l'éditeur.
+
 ## 07/12/2026 — Étape 3b : l'éditeur de cartes
 
 **Plan validé par David.** Les cartes d'abord. Les images vont dans

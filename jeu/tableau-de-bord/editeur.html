@@ -73,9 +73,12 @@
     .rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
     .coches { display: flex; flex-wrap: wrap; gap: 6px 14px; }
     .coches label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-primary); cursor: pointer; }
-    .visuel { display: flex; gap: 14px; align-items: flex-start; }
-    .visuel .apercu { width: 120px; aspect-ratio: 9/16; border-radius: 8px; background: var(--surface-2) center/cover no-repeat;
-                      display: flex; align-items: center; justify-content: center; font-size: 34px; flex: none; }
+    .niveaux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 520px; }
+    .niveau { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .niveau .apercu { width: 100%; aspect-ratio: 9/16; border-radius: 8px; background: var(--surface-2) center/cover no-repeat;
+                      display: flex; align-items: center; justify-content: center; font-size: 30px; color: var(--text-secondary); }
+    .niveau input[type=file] { font-size: 11px; width: 100%; }
+    .niveau .msg { font-size: 11.5px; }
     .carto { height: 320px; border-radius: 10px; overflow: hidden; margin: 6px 0; }
     .alerte { color: var(--warning); font-size: 12.5px; margin-top: 4px; }
     .barre { position: sticky; bottom: 0; background: var(--surface-1); border-top: 1px solid var(--surface-2);
@@ -219,6 +222,21 @@
         if (cle === '_groupe') courant.groupe = v; else courant.carte[cle] = v;
         courant.modifie = true;
     }
+    // Images par niveau : `art` porte le niveau 0 (le jeu y retombe toujours) ;
+    // `artByLevel` n'existe que si un niveau 1 ou 2 a une image : sans lui, le
+    // jeu fait les trois états automatiques (voilé, à moitié, net) de l'image 0.
+    function imagesParNiveau(c, n) {
+        const par = Array.isArray(c.artByLevel) ? c.artByLevel : [];
+        return Array.from({ length: n || 3 }, (_, i) => par[i] || (i === 0 ? c.art : '') || '');
+    }
+    function poserImage(cle, niveau, url) {
+        const c = courant.carte, ch = M.sections.flatMap(s => s.champs).find(x => x.cle === cle);
+        const t = imagesParNiveau(c, ch.niveaux);
+        t[niveau] = url || '';
+        c[cle] = t[0];
+        if (t.slice(1).some(Boolean)) c.artByLevel = t.map(x => x || null); else delete c.artByLevel;
+        courant.modifie = true;
+    }
     const options = (ch) => typeof ch.options === 'function' ? ch.options(C) : (ch.options || []);
     // Un champ figé après la création : l'identifiant (sauvegardes des joueurs) et
     // la sorte (une carte ancrée a un lieu ; pour la retirer de la mappe, on désactive le lieu).
@@ -249,11 +267,14 @@
             case 'case':
                 corps = '<div class="coches"><label><input type="checkbox"' + nomAttr + (v ? ' checked' : '') + '> oui</label></div>';
                 break;
-            case 'image': {
-                const u = urlImage(v);
-                corps = '<div class="visuel"><div class="apercu" id="apercuImage" style="' + (u ? 'background-image:url(\'' + esc(u) + '\')' : '') + '">' + (u ? '' : esc(courant.carte.clueIcon || '❖')) + '</div><div>' +
-                    '<input type="file" accept="image/*" data-image="' + ch.cle + '"><div class="msg" id="msgImage" style="margin-top:6px"></div>' +
-                    (v ? '<button class="bouton second" data-retirer-image="' + ch.cle + '" style="margin-top:6px">Retirer l\'image</button>' : '') + '</div></div>';
+            case 'images': {
+                corps = '<div class="niveaux">' + imagesParNiveau(courant.carte, ch.niveaux).map((v, n) => {
+                    const u = urlImage(v);
+                    return '<div class="niveau"><div class="langue">Niveau ' + n + (n === 0 ? ' (à la collecte)' : '') + '</div>' +
+                        '<div class="apercu" style="' + (u ? 'background-image:url(\'' + esc(u) + '\')' : '') + '">' + (u ? '' : esc(n === 0 ? (courant.carte.clueIcon || '❖') : '—')) + '</div>' +
+                        '<input type="file" accept="image/*" data-image="' + ch.cle + '" data-niveau="' + n + '"><div class="msg" id="msgImage' + n + '"></div>' +
+                        (v ? '<button class="bouton second" data-retirer-image="' + ch.cle + '" data-niveau="' + n + '">Retirer</button>' : '') + '</div>';
+                }).join('') + '</div>';
                 break;
             }
             case 'lieu':
@@ -357,11 +378,11 @@
         }
         else if (t.dataset.lieu === 'gated') { if (t.checked) courant.poi.gated = 'ville_du_livre'; else delete courant.poi.gated; courant.modifie = true; }
         else if (t.dataset.lieu === 'disabled') { if (t.checked) courant.poi.disabled = true; else delete courant.poi.disabled; courant.modifie = true; }
-        else if (t.dataset.image) envoyerImage(t.dataset.image, t.files[0]);
+        else if (t.dataset.image) envoyerImage(t.dataset.image, Number(t.dataset.niveau) || 0, t.files[0]);
     });
     $('formulaire').addEventListener('click', (e) => {
         const b = e.target.closest('[data-retirer-image]'); if (!b) return;
-        ecrire(b.dataset.retirerImage, ''); dessinerFormulaire();
+        poserImage(b.dataset.retirerImage, Number(b.dataset.niveau) || 0, ''); dessinerFormulaire();
     });
     function changerSorte() {
         if (courant.carte.cardKind === 'local' && !courant.poi) courant.poi = nouveauLieu();
@@ -425,10 +446,10 @@
     }
 
     // ── Image : redimensionnée, convertie en WebP, déposée dans Supabase ──
-    async function envoyerImage(cle, fichier) {
+    async function envoyerImage(cle, niveau, fichier) {
         if (!fichier) return;
         const ch = M.sections.flatMap(s => s.champs).find(x => x.cle === cle);
-        const msg = (t, k) => { $('msgImage').textContent = t; $('msgImage').className = 'msg' + (k ? ' ' + k : ''); };
+        const msg = (t, k) => { const el = $('msgImage' + niveau); if (el) { el.textContent = t; el.className = 'msg' + (k ? ' ' + k : ''); } };
         try {
             msg('Préparation…');
             const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image illisible')); i.src = URL.createObjectURL(fichier); });
@@ -444,12 +465,12 @@
             if (MAQUETTE) url = URL.createObjectURL(blob);
             else {
                 msg('Envoi (' + Math.round(blob.size / 1024) + ' Ko)…');
-                const chemin = ch.dossier + '/' + (courant.carte.id || 'sans_id') + '/' + Date.now() + '.webp';
+                const chemin = ch.dossier + '/' + (courant.carte.id || 'sans_id') + '/niveau' + niveau + '-' + Date.now() + '.webp';
                 const r = await session.client.storage.from('images').upload(chemin, blob, { contentType: 'image/webp', cacheControl: '31536000' });
                 if (r.error) throw r.error;
                 url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
             }
-            ecrire(cle, url);
+            poserImage(cle, niveau, url);
             dessinerFormulaire();
             msg('Image prête (' + cv.width + ' × ' + cv.height + ', ' + Math.round(blob.size / 1024) + ' Ko).' + (ecart ? ' ⚠ Pas au format portrait 9:16 : le jeu la recadrera.' : ''), ecart ? 'alerte' : 'ok');
         } catch (e) { msg('Échec : ' + (e.message || e), 'ko'); }
@@ -499,6 +520,8 @@
             const vide = v == null || v === '' || v === false || (Array.isArray(v) && !v.length && k !== 'collections');
             if (!visibles.has(k) || vide) delete sortie[k]; else sortie[k] = typeof v === 'string' ? v.trim() : v;
         }
+        // Images par niveau : `artByLevel` suit le champ « images » (voir poserImage).
+        if (Array.isArray(ed.carte.artByLevel)) sortie.artByLevel = ed.carte.artByLevel; else delete sortie.artByLevel;
         if (ed.carte.cardKind === 'local' && ed.poi) sortie.poiId = ed.poi.id;
         else if (ed.carte.cardKind !== 'local') delete sortie.poiId;
         let rangee = sortie;
