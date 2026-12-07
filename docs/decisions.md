@@ -5,6 +5,49 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Éditeur : les mises en page du carnet (lot B)
+
+- **Les onze gabarits** de `JSB_TEMPLATES` sont décrits dans
+  `tableau-de-bord/modeles.js` (`pages`), un modèle chacun, avec les seuls
+  champs que le gabarit lit.
+  - Dans une page du carnet, une liste déroulante choisit la mise en page
+    (ou « Texte simple »). En changeant de gabarit, on garde les champs
+    communs aux deux.
+  - Le formulaire est fabriqué depuis le modèle. L'éditeur sait traiter
+    ces sortes de champ : texte, image, son, nombre, case, choix, cases à
+    cocher, groupe, liste d'éléments réordonnables, liste de phrases.
+  - Une entrée interactive sera un modèle de plus. Une sorte nouvelle
+    (zone à toucher, réponse attendue) s'ajoute une fois à l'éditeur.
+- **Aperçu** : un cadre charge `src/carnet/entrees.js`, `pastilles.js`,
+  `lecteur-audio.js` et `style/style.css` du dépôt, avec quelques
+  remplaçants (`T`, `TF`, `openJsbDossier`).
+  - C'est le code du jeu qui dessine la page. L'aperçu ne peut donc pas
+    diverger du jeu.
+  - Les chemins `./main/…` sont ramenés vers `medias/`.
+  - L'aperçu est en français.
+  - Écarté : réécrire les gabarits dans l'éditeur. Ce serait deux copies
+    à tenir.
+- **Traductions de la mise en page** : rangées par texte français.
+  - Elles suivent l'élément quand on réordonne une liste.
+  - Elles suivent aussi le texte quand on corrige le français.
+- **Rien n'est réécrit sans modification.** Les anciennes frises
+  (colonnes est/ouest) s'affichent en gauche/droite, mais ne sont
+  réécrites que si on les touche (vérifié sur l'Office du Tourisme).
+- **Enregistrement d'une page modifiée** : les champs vides, les listes
+  vides et les cases décochées sont retirés.
+- **Fichiers** : images et sons des mises en page vont dans
+  `images/carnet/<carte>/`. Les images sont réduites à 1600 px et
+  converties en WebP, transparence gardée. Les sons partent tels quels,
+  8 Mo au plus.
+  - `supabase/07-sons.sql` ouvre l'espace aux formats audio. **À exécuter
+    par David.**
+  - `construire.js` embarque déjà tout fichier de cet espace dans l'APK.
+- **Ajout** : « Reprendre les images de la page » remplit un dossier
+  photo avec les images de la mise en page, sans doublon.
+- **Pas encore** : placer les bulles et les cartouches en cliquant sur
+  l'image. Leurs positions se saisissent en %. Ce sera la sorte « zone à
+  toucher », utile aussi aux entrées interactives.
+
 ## 07/12/2026 — Éditeur : le carnet des cartes (lot A, les textes)
 
 - **Ce qui est fait** : un onglet « Carnet » à côté de la fiche, avec le

@@ -82,5 +82,109 @@ window.MODELES = (function () {
         ]
     };
 
-    return { carte, UNIVERS };
+    // ══════════ Mises en page des pages du carnet (JSB_ENTRIES) ══════════
+    // Une par gabarit du jeu (src/carnet/pastilles.js, JSB_TEMPLATES). Les
+    // champs suivent ce que le gabarit lit, rien de plus.
+    // Sortes de champ propres aux mises en page (en plus de texte, texteLong,
+    // case, choix, multi, emoji) :
+    //   image   envoyée dans Supabase (WebP, transparence gardée) ;
+    //   son     fichier audio envoyé tel quel ;
+    //   nombre  (min, max, pas) ; lien (adresse web) ;
+    //   objet   un groupe de champs (champs) ;
+    //   liste   des éléments répétés (champs ; unite = nom d'un élément) ;
+    //   textes  une liste de phrases (nb = nombre fixe).
+    // `traduire` : case anglaise (I18N_EN, clé = texte français).
+    // Une ENTRÉE INTERACTIVE (objet à détacher, énigme, mini-jeu) s'ajoutera
+    // ici comme un gabarit de plus ; une sorte nouvelle (zone à toucher sur
+    // une image, réponse attendue…) s'ajoute une fois à l'éditeur.
+    const TITRE = { cle: 'title', libelle: 'Titre de la page', sorte: 'texte', traduire: true };
+    const CORPS = { cle: 'body', libelle: 'Texte propre à la mise en page', sorte: 'texteLong', traduire: true,
+                    aide: 'Vide : la page reprend son texte (champ « Texte de la page » plus haut). À remplir seulement pour s\'en écarter.' };
+    const DECOS = { cle: 'decorations', libelle: 'Décorations', sorte: 'multi', options: [
+        ['tape_top', 'Scotch en haut'], ['tape_corner', 'Scotch en coin'], ['corner_fold', 'Coin corné'], ['paperclip_top', 'Trombone'],
+        ['nebula_edge', 'Nébuleuse en marge'], ['nebula_corner', 'Nébuleuse en coin'], ['stamp_date', 'Tampon daté (millésime)'],
+        ['stamp_lyon_patrimoine', 'Tampon « Lyon Patrimoine »'], ['stamp_onlylyon', 'Tampon ONLYLYON']] };
+    const MILLESIME = { cle: 'stampDate', libelle: 'Millésime du tampon daté', sorte: 'texte', aide: 'Ex. 1856. Il faut aussi cocher la décoration « Tampon daté ».' };
+    const CITATION = { cle: 'quote', libelle: 'Citation en pied de page', sorte: 'texte', traduire: true, aide: 'Affichée entre guillemets.' };
+    const IMG = (cle, libelle, aide) => ({ cle, libelle, sorte: 'image', largeur: 1600, hauteur: 1600, aide });
+    const DOSSIER = (cle, libelle) => ({ cle: cle || 'dossier', libelle: libelle || 'Dossier photo', sorte: 'objet',
+        aide: 'Les vues qui s\'ouvrent en grand quand on touche l\'image. Sans vue, l\'image ne s\'ouvre pas.',
+        champs: [
+            { cle: 'title', libelle: 'Titre du dossier', sorte: 'texte', traduire: true },
+            { cle: 'photos', libelle: 'Vues', sorte: 'liste', unite: 'Vue', reprendre: true, champs: [
+                IMG('src', 'Image'), { cle: 'caption', libelle: 'Légende', sorte: 'texte', traduire: true }] }] });
+    const POSTIT = { cle: 'postit', libelle: 'Post-it', sorte: 'objet', champs: [
+        { cle: 'text', libelle: 'Texte du post-it', sorte: 'texteLong', traduire: true },
+        { cle: 'color', libelle: 'Couleur', sorte: 'choix', options: [['yellow', 'Jaune'], ['pink', 'Rose'], ['blue', 'Bleu']] }] };
+    const CASE_FRISE = (cle, libelle) => ({ cle, libelle, sorte: 'objet', champs: [
+        { cle: 'icon', libelle: 'Icône', sorte: 'emoji' }, { cle: 'text', libelle: 'Événement', sorte: 'texte', traduire: true }] });
+
+    const pages = {
+        image_citation: { titre: 'Image et citation', description: 'Une photo scotchée, sa légende, le texte, une citation. Une seconde photo peut suivre le texte, avec des cartouches à toucher.',
+            champs: [TITRE, IMG('image', 'Photo'), { cle: 'imageAVenir', libelle: 'Sans photo : montrer le cadre « Image à venir »', sorte: 'case' },
+                { cle: 'imageCaption', libelle: 'Légende de la photo', sorte: 'texte', traduire: true }, CORPS,
+                IMG('imageBelow', 'Seconde photo, sous le texte'), { cle: 'imageBelowCaption', libelle: 'Légende de la seconde photo', sorte: 'texte', traduire: true },
+                { cle: 'imageBelowHotspots', libelle: 'Cartouches sur la seconde photo', sorte: 'liste', unite: 'Cartouche',
+                  aide: 'Positions en % de la photo (0 = bord gauche ou haut, 100 = bord droit ou bas).', champs: [
+                    { cle: 'label', libelle: 'Nom', sorte: 'texte', traduire: true }, { cle: 'text', libelle: 'Ce que dit le cartouche', sorte: 'texte', traduire: true },
+                    { cle: 'lx', libelle: 'Plaque x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'ly', libelle: 'Plaque y %', sorte: 'nombre', min: 0, max: 100 },
+                    { cle: 'x', libelle: 'Point visé x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'y', libelle: 'Point visé y %', sorte: 'nombre', min: 0, max: 100 },
+                    { cle: 'w', libelle: 'Largeur % (plaque peinte dans la photo)', sorte: 'nombre', min: 0, max: 100 }, { cle: 'h', libelle: 'Hauteur %', sorte: 'nombre', min: 0, max: 100 }] },
+                CITATION, MILLESIME, { cle: 'framesOpenDossier', libelle: 'Les photos s\'affichent en grand et ouvrent chacune sa vue (au lieu d\'une pile)', sorte: 'case' },
+                DOSSIER(), DECOS] },
+        image_anecdote_postit: { titre: 'Anecdote et post-it', description: 'Une image collée sur le côté, le texte qui l\'entoure, un post-it.',
+            champs: [TITRE, IMG('image', 'Image'), { cle: 'imageDetoure', libelle: 'Image détourée (fond transparent, posée sans cadre)', sorte: 'case' },
+                { cle: 'imageSide', libelle: 'Côté de l\'image', sorte: 'choix', options: [['', 'Droite'], ['left', 'Gauche']] }, CORPS, POSTIT, DOSSIER(), DECOS] },
+        illustration_list: { titre: 'Illustration et liste', description: 'Une illustration, une liste « À observer » à côté, le texte, un post-it.',
+            champs: [TITRE, IMG('image', 'Illustration'), { cle: 'listTitle', libelle: 'Titre de la liste', sorte: 'texte', traduire: true, aide: 'Vide : « À observer ».' },
+                { cle: 'list', libelle: 'Éléments de la liste', sorte: 'textes', unite: 'Élément', traduire: true }, CORPS, POSTIT, DECOS] },
+        two_images_compare: { titre: 'Deux images comparées', description: 'Deux images côte à côte, chacune avec son étiquette ; chaque côté peut avoir son dossier, qui défile tout seul.',
+            champs: [TITRE, IMG('imageLeft', 'Image de gauche'), { cle: 'imageLeftLabel', libelle: 'Étiquette de gauche', sorte: 'texte', traduire: true },
+                IMG('imageRight', 'Image de droite'), { cle: 'imageRightLabel', libelle: 'Étiquette de droite', sorte: 'texte', traduire: true },
+                CORPS, CITATION, MILLESIME, DOSSIER('dossierLeft', 'Dossier de gauche'), DOSSIER('dossierRight', 'Dossier de droite'), DECOS] },
+        audio_entry: { titre: 'Enregistrement audio', description: 'Une cassette à écouter (lecture au toucher), le texte, une note.',
+            champs: [TITRE, CORPS, { cle: 'audio', libelle: 'Enregistrement', sorte: 'objet', champs: [
+                    { cle: 'src', libelle: 'Fichier son', sorte: 'son', aide: 'MP3 ou M4A, 8 Mo au plus.' },
+                    { cle: 'label', libelle: 'Étiquette de la cassette', sorte: 'texte', traduire: true }] },
+                { cle: 'audioNote', libelle: 'Note sous la cassette', sorte: 'texte', traduire: true }, DECOS] },
+        links_screen: { titre: 'Liens', description: 'Des liens vers un site ou une appli, qui s\'ouvrent hors du jeu.',
+            champs: [TITRE, CORPS, { cle: 'bodyVoice', libelle: 'Voix du texte', sorte: 'choix', options: [['', 'Le scribe (manuscrit)'], ['org', 'Une note rapportée (police des dialogues)']] },
+                { cle: 'links', libelle: 'Liens', sorte: 'liste', unite: 'Lien', champs: [
+                    { cle: 'icon', libelle: 'Emoji', sorte: 'emoji' }, IMG('iconImage', 'Logo (remplace l\'emoji)'),
+                    { cle: 'label', libelle: 'Libellé', sorte: 'texte', traduire: true }, { cle: 'caption', libelle: 'Sous-titre', sorte: 'texte', traduire: true },
+                    { cle: 'href', libelle: 'Adresse', sorte: 'lien', aide: 'Vide : « lien à venir ».' }] },
+                { cle: 'linksNote', libelle: 'Note sous les liens', sorte: 'texte', traduire: true }, DECOS] },
+        timeline_page: { titre: 'Frise en deux colonnes', description: 'Une frise datée en deux colonnes ; un repère peut couvrir les deux.',
+            champs: [TITRE, CORPS, CITATION, { cle: 'columns', libelle: 'Titres des deux colonnes', sorte: 'textes', nb: 2, traduire: true },
+                { cle: 'timeline', libelle: 'Repères', sorte: 'liste', unite: 'Repère', champs: [
+                    { cle: 'when', libelle: 'Quand', sorte: 'texte', traduire: true },
+                    CASE_FRISE('left', 'Colonne de gauche'), CASE_FRISE('right', 'Colonne de droite'),
+                    CASE_FRISE('both', 'Les deux colonnes à la fois (remplace les deux cases)')] },
+                { cle: 'timelineNote', libelle: 'Note sous la frise', sorte: 'texte', traduire: true }, DECOS],
+            // Les premières frises nommaient leurs colonnes est / ouest : même chose que left / right.
+            normaliser: (e) => { for (const r of e.timeline || []) { if (r.est && !r.left) r.left = r.est; if (r.ouest && !r.right) r.right = r.ouest; delete r.est; delete r.ouest; } } },
+        id_card: { titre: 'Carte d\'identité', description: 'Une carte d\'identité : timbre, nom, surnom, puis une rubrique par ligne du texte.',
+            champs: [TITRE, { cle: 'idHeader', libelle: 'En-tête', sorte: 'texte', traduire: true, aide: 'Vide : « Carte d\'identité ».' },
+                { cle: 'idName', libelle: 'Nom', sorte: 'texte' }, { cle: 'idAlias', libelle: 'Surnom', sorte: 'texte', traduire: true },
+                IMG('stamp', 'Timbre', 'Sans image : « Timbre à venir ».'),
+                { cle: 'body', libelle: 'Rubriques propres à la mise en page', sorte: 'texteLong', traduire: true,
+                  aide: 'Une rubrique par ligne, « Libellé : valeur ». Vide : les lignes du texte de la page.' }, DECOS] },
+        presse_bulles: { titre: 'Objet et bulles', description: 'Un objet détouré ; des bulles (photo ronde et légende) éclosent une à une, reliées à un point de l\'objet.',
+            champs: [TITRE, IMG('image', 'Objet détouré (fond transparent)'), { cle: 'imageRatio', libelle: 'Proportion de l\'objet (largeur / hauteur)', sorte: 'nombre', min: 0.2, max: 5, pas: 0.01, aide: 'Calculée à l\'envoi de l\'image.' },
+                { cle: 'bulles', libelle: 'Bulles', sorte: 'liste', unite: 'Bulle', aide: 'Positions en % de l\'objet.', champs: [
+                    IMG('src', 'Photo de la bulle'), { cle: 'label', libelle: 'Légende', sorte: 'texte', traduire: true },
+                    { cle: 'x', libelle: 'Bulle x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'y', libelle: 'Bulle y %', sorte: 'nombre', min: 0, max: 100 },
+                    { cle: 'vx', libelle: 'Point visé x %', sorte: 'nombre', min: 0, max: 100 }, { cle: 'vy', libelle: 'Point visé y %', sorte: 'nombre', min: 0, max: 100 }] },
+                CORPS, IMG('portrait', 'Portrait détouré sous le texte'), { cle: 'portraitCaption', libelle: 'Légende du portrait', sorte: 'texte', traduire: true },
+                DOSSIER(), DECOS] },
+        portrait_detoure: { titre: 'Portrait détouré', description: 'Un portrait détouré en grand, sa légende, le texte, une note.',
+            champs: [TITRE, IMG('portrait', 'Portrait détouré (fond transparent)'), { cle: 'portraitCaption', libelle: 'Légende', sorte: 'texte', traduire: true },
+                CORPS, { cle: 'note', libelle: 'Note', sorte: 'texte', traduire: true }, DOSSIER(), DECOS] },
+        bd_cases: { titre: 'BD qui défile', description: 'Des cases montrées une à une en grand, qui se rangent en vignettes sous la scène.',
+            champs: [TITRE, { cle: 'cases', libelle: 'Cases', sorte: 'liste', unite: 'Case', champs: [
+                    IMG('src', 'Image de la case'), { cle: 'legende', libelle: 'Légende (lue en anglais sous la case)', sorte: 'texte', traduire: true }] },
+                CORPS, DOSSIER(), DECOS] }
+    };
+
+    return { carte, UNIVERS, pages };
 })();

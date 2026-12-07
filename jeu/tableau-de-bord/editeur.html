@@ -95,6 +95,33 @@
     .mep { padding: 8px 0; color: var(--text-primary); }
     .ajouts { display: flex; gap: 8px; margin: 2px 0 18px; }
     .ajouts .bouton { padding: 6px 12px; font-size: 13px; }
+
+    /* Mise en page d'une page */
+    .bouton.petit { padding: 4px 10px; font-size: 12px; }
+    .mep-bloc { margin-top: 6px; border-top: 1px dashed var(--surface-3); padding-top: 8px; }
+    .mep-tete { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mep-tete .bouton { padding: 6px 12px; font-size: 13px; }
+    .mep-corps { margin-top: 10px; }
+    .mep-corps .aide { font-size: 12px; color: var(--text-secondary); margin: 2px 0 6px; }
+    fieldset.groupe { border: 1px solid var(--surface-3); border-radius: 8px; padding: 8px 10px 10px; margin: 0 0 10px; }
+    fieldset.groupe legend { font-size: 12px; color: var(--text-secondary); padding: 0 4px; }
+    .element-liste { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+    .element-liste .element-liste { background: var(--surface-1); }
+    .tete-element { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+    .tete-element .outils { display: flex; gap: 4px; }
+    .tete-element .outils button { background: var(--surface-3); border: 0; border-radius: 6px; color: var(--text-primary); width: 28px; height: 26px; cursor: pointer; }
+    .element-liste .sous-champ.nombre { display: inline-block; width: 23.5%; margin-right: 1.5%; vertical-align: top; }
+    .ligne-case { display: flex; gap: 6px; align-items: center; color: var(--text-primary); cursor: pointer; }
+    .fichier { display: flex; gap: 10px; align-items: flex-start; }
+    .fichier .mini { width: 64px; height: 64px; flex: none; border-radius: 6px; background: var(--surface-2) center/contain no-repeat; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+    .fichier input[type=file] { font-size: 12px; }
+    .fichier audio { height: 32px; max-width: 220px; }
+    body.avec-apercu .racine { margin-right: 420px; max-width: none; }
+    .panneau-apercu { position: fixed; top: 10px; right: 10px; bottom: 10px; width: 400px; z-index: 50; background: var(--surface-1);
+                      border: 1px solid var(--surface-3); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+    .tete-apercu { display: flex; gap: 8px; align-items: center; padding: 10px 12px; font-size: 13px; }
+    .tete-apercu .aide { color: var(--text-secondary); font-size: 11.5px; flex: 1; }
+    .panneau-apercu iframe { flex: 1; border: 0; border-radius: 0 0 12px 12px; background: #e8dcc0; }
     .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .duo .langue { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
     .rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
@@ -211,7 +238,10 @@
             if (!l.heart) continue;
             const i = rang[l.level] = (rang[l.level] || 0), m = mep.findIndex((x, k) => !prises.has(k) && x.level === l.level && x.index === i);
             rang[l.level]++;
-            if (m >= 0) { prises.add(m); const { level, index, ...reste } = mep[m]; l._mep = reste; }
+            if (m >= 0) {
+                prises.add(m); const { level, index, ...reste } = mep[m]; l._mep = reste;
+                const g = PAGES[reste.template]; if (g && g.normaliser) g.normaliser(reste);   // réécrit seulement si la page est modifiée
+            }
         }
         return { lignes, orphelines: mep.filter((x, k) => !prises.has(k)) };
     }
@@ -233,7 +263,8 @@
             o.text = String(o.text || '').trim();
             if (o.heart) {
                 if (o.entry) { o.entry.date = String(o.entry.date || '').trim(); o.entry.text = String(o.entry.text || '').trim(); }
-                if (l._mep) mep.push({ level: l.level, index: rang[l.level], ...l._mep });
+                if (l._mep) mep.push({ level: l.level, index: rang[l.level], ...(l._mepModifie ? nettoyer(l._mep) : l._mep) });
+                for (const [fr, en] of Object.entries(l._enMep || {})) if (fr.trim() && String(en).trim()) D.I18N_EN[fr.trim()] = String(en).trim();
                 rang[l.level]++;
             } else delete o.entry;
             // Traductions : posées, jamais retirées (une même phrase, un même titre
@@ -292,6 +323,7 @@
     // ══════════ Édition ══════════
     function ouvrir(id) {
         avertiQuitter = false;
+        fermerApercu();
         const garderOnglet = courant ? { id: courant.carte.id, onglet: courant.onglet } : {};   // rouvrir après enregistrement : même onglet
         if (id) {
             const e = extraire(C, id);
@@ -467,9 +499,12 @@
                     const e = l.entry || {};
                     html += '<div class="rangee">' + '<div class="sous-champ"><span class="lib">Type de page</span><select data-cn="' + i + ':_type">' +
                         TYPES_PAGE.map(([v, lib]) => '<option value="' + v + '"' + ((e._type || 'text') === v ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></div>' +
-                        '<div class="sous-champ"><span class="lib">Mise en page</span><div class="mep">' + (l._mep ? '🎨 ' + esc(l._mep.template || '?') + ' <span class="aide">(modifiable plus tard)</span>' : 'Texte simple') + '</div></div></div>';
+                        '<div class="sous-champ"><span class="lib">Mise en page</span><select data-mp-gabarit="' + i + '"><option value="">Texte simple</option>' +
+                        Object.entries(PAGES).map(([k, g]) => '<option value="' + k + '"' + (l._mep && l._mep.template === k ? ' selected' : '') + '>' + esc(g.titre) + '</option>').join('') +
+                        (l._mep && !PAGES[l._mep.template] ? '<option selected>' + esc(l._mep.template) + ' (inconnu)</option>' : '') + '</select></div></div>';
                     html += zone(i, 'date', e.date, l._en.date, false, 'Titre d\'arc (ex. « Arc I · Un homme exilé à Lyon »)');
                     html += zone(i, 'corps', e.text, l._en.corps, true, 'Texte de la page');
+                    if (l._mep && PAGES[l._mep.template]) html += htmlMep(l, i);
                 } else {
                     html += '<div class="sous-champ"><span class="lib">Apparaît après</span><input type="number" min="0" max="12" class="court" data-cn="' + i + ':minRevealed" value="' + (l.minRevealed || 0) + '"> page(s) révélée(s) de cette carte</div>';
                 }
@@ -480,6 +515,266 @@
         }
         if (courant.carnet.orphelines.length) html += '<p class="aide">' + courant.carnet.orphelines.length + ' mise(s) en page sans page correspondante : gardée(s) telle(s) quelle(s).</p>';
         return html;
+    }
+
+    // ══════════ Mise en page d'une page (JSB_ENTRIES), d'après modeles.js ══════════
+    // Chemins : « bulles.2.label ». Traductions de la mise en page : l._enMep,
+    // rangées par texte français (elles suivent l'élément quand on réordonne).
+    const PAGES = window.MODELES.pages;
+    const ouvertes = new WeakSet();   // mises en page dépliées
+    function lireChemin(o, p) { return p.split('.').reduce((x, k) => x == null ? undefined : x[k], o); }
+    function poserChemin(o, p, v) {
+        const ks = p.split('.'); let x = o;
+        ks.slice(0, -1).forEach((k, n) => { if (x[k] == null || typeof x[k] !== 'object') x[k] = /^\d+$/.test(ks[n + 1]) ? [] : {}; x = x[k]; });
+        x[ks[ks.length - 1]] = v;
+    }
+    function enMep(l, fr) { return (l._enMep && fr in l._enMep) ? l._enMep[fr] : ((C.I18N_EN || {})[fr] || ''); }
+    function htmlMep(l, i) {
+        const g = PAGES[l._mep.template], ouvert = ouvertes.has(l);
+        let h = '<div class="mep-bloc"><div class="mep-tete"><button class="bouton second" data-mp-act="deplier" data-i="' + i + '">' + (ouvert ? '▾' : '▸') + ' Mise en page « ' + esc(g.titre) + ' »</button>' +
+            '<button class="bouton second" data-mp-act="apercu" data-i="' + i + '">👁 Aperçu</button></div>';
+        if (ouvert) h += '<div class="mep-corps"><p class="aide">' + esc(g.description) + '</p>' + htmlChampsMep(g.champs, l, i, '') + '</div>';
+        return h + '</div>';
+    }
+    function htmlChampsMep(champs, l, i, base) {
+        return champs.map(ch => htmlChampMep(ch, l, i, base ? base + '.' + ch.cle : ch.cle)).join('');
+    }
+    function htmlChampMep(ch, l, i, p) {
+        const v = lireChemin(l._mep, p), id = i + '|' + p;
+        const lib = '<span class="lib">' + esc(ch.libelle) + '</span>';
+        const aide = ch.aide ? '<div class="aide">' + esc(ch.aide) + '</div>' : '';
+        const texte = (val, chemin, long) => {
+            const fr = long ? '<textarea data-mp="' + i + '|' + chemin + '">' + esc(val || '') + '</textarea>' : '<input type="text" data-mp="' + i + '|' + chemin + '" value="' + esc(val || '') + '">';
+            if (!ch.traduire) return fr;
+            const en = enMep(l, val || '');
+            const e = long ? '<textarea data-mp-en="' + i + '|' + chemin + '">' + esc(en) + '</textarea>' : '<input type="text" data-mp-en="' + i + '|' + chemin + '" value="' + esc(en) + '">';
+            return '<div class="duo"><div><div class="langue">Français</div>' + fr + '</div><div><div class="langue">Anglais</div>' + e + '</div></div>';
+        };
+        const outils = (k, n) => '<span class="outils"><button data-mp-act="haut" data-mp="' + id + '" data-k="' + k + '">↑</button><button data-mp-act="bas" data-mp="' + id + '" data-k="' + k + '">↓</button>' +
+            '<button data-mp-act="retirer" data-mp="' + id + '" data-k="' + k + '">🗑</button></span>';
+        switch (ch.sorte) {
+            case 'texte': case 'lien': return '<div class="sous-champ">' + lib + texte(v, p, false) + aide + '</div>';
+            case 'texteLong': return '<div class="sous-champ">' + lib + texte(v, p, true) + aide + '</div>';
+            case 'emoji': return '<div class="sous-champ">' + lib + '<input type="text" class="emoji" maxlength="12" data-mp="' + id + '" value="' + esc(v || '') + '">' + aide + '</div>';
+            case 'nombre': return '<div class="sous-champ nombre">' + lib + '<input type="number" data-mp="' + id + '" data-nombre="1" step="' + (ch.pas || 'any') + '"' +
+                (ch.min != null ? ' min="' + ch.min + '"' : '') + (ch.max != null ? ' max="' + ch.max + '"' : '') + ' value="' + (v == null ? '' : esc(v)) + '">' + aide + '</div>';
+            case 'case': return '<div class="sous-champ"><label class="ligne-case"><input type="checkbox" data-mp="' + id + '"' + (v ? ' checked' : '') + '> ' + esc(ch.libelle) + '</label>' + aide + '</div>';
+            case 'choix': return '<div class="sous-champ">' + lib + '<select data-mp="' + id + '">' + ch.options.map(([o, t]) => '<option value="' + esc(o) + '"' + ((v || '') === o ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' + aide + '</div>';
+            case 'multi': {
+                const vs = Array.isArray(v) ? v : [];
+                return '<div class="sous-champ">' + lib + '<div class="coches">' + ch.options.map(([o, t]) => '<label><input type="checkbox" data-mp-multi="' + id + '" value="' + esc(o) + '"' + (vs.includes(o) ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') + '</div>' + aide + '</div>';
+            }
+            case 'image': case 'son': {
+                const u = urlImage(v || '');
+                const apercu = ch.sorte === 'image'
+                    ? '<div class="mini' + (u ? '' : ' vide') + '" style="' + (u ? 'background-image:url(\'' + esc(u) + '\')' : '') + '">' + (u ? '' : '—') + '</div>'
+                    : (u ? '<audio controls preload="none" src="' + esc(u) + '"></audio>' : '<div class="mini vide">—</div>');
+                return '<div class="sous-champ">' + lib + '<div class="fichier">' + apercu + '<div><input type="file" accept="' + (ch.sorte === 'image' ? 'image/*' : 'audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg') + '" data-mp-fichier="' + id + '" data-sorte="' + ch.sorte + '">' +
+                    (v ? ' <button class="bouton second petit" data-mp-act="vider" data-mp="' + id + '">Retirer</button>' : '') + '<div class="msg" data-msg="' + esc(id) + '"></div></div></div>' + aide + '</div>';
+            }
+            case 'objet':
+                return '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' + aide + htmlChampsMep(ch.champs, l, i, p) + '</fieldset>';
+            case 'textes': {
+                const t = Array.isArray(v) ? v : [];
+                const n = ch.nb || t.length;
+                let h = '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' + aide;
+                for (let k = 0; k < n; k++) h += '<div class="element-liste"><div class="tete-element"><span>' + esc((ch.unite || '') + ' ' + (k + 1)) + '</span>' + (ch.nb ? '' : outils(k)) + '</div>' + texte(t[k], p + '.' + k, false) + '</div>';
+                if (!ch.nb) h += '<button class="bouton second petit" data-mp-act="ajouter" data-mp="' + id + '">+ ' + esc(ch.unite || 'Élément') + '</button>';
+                return h + '</fieldset>';
+            }
+            case 'liste': {
+                const t = Array.isArray(v) ? v : [];
+                let h = '<fieldset class="groupe"><legend>' + esc(ch.libelle) + ' (' + t.length + ')</legend>' + aide;
+                t.forEach((_, k) => { h += '<div class="element-liste"><div class="tete-element"><span>' + esc(ch.unite + ' ' + (k + 1)) + '</span>' + outils(k) + '</div>' + htmlChampsMep(ch.champs, l, i, p + '.' + k) + '</div>'; });
+                h += '<button class="bouton second petit" data-mp-act="ajouter" data-mp="' + id + '">+ ' + esc(ch.unite) + '</button>';
+                if (ch.reprendre) h += ' <button class="bouton second petit" data-mp-act="reprendre" data-mp="' + id + '" title="Ajoute les images de la mise en page qui n\'y sont pas encore">Reprendre les images de la page</button>';
+                return h + '</fieldset>';
+            }
+        }
+        return '';
+    }
+    // Champ du modèle au chemin p (indices de liste ignorés).
+    function champMep(l, p) {
+        let champs = PAGES[l._mep.template].champs, ch = null;
+        for (const k of p.split('.')) { if (/^\d+$/.test(k)) continue; ch = (champs || []).find(c => c.cle === k); if (!ch) return null; champs = ch.champs; }
+        return ch;
+    }
+    const cibleMep = (t, attr) => { const [i, p] = t.getAttribute(attr).split('|'); return { l: courant.carnet.lignes[Number(i)], p }; };
+    function mepModifiee(l) { l._mepModifie = true; courant.modifie = courant.carnetModifie = true; majApercu(l); }
+    function saisirMep(t) {
+        if (t.dataset.mp) {
+            const { l, p } = cibleMep(t, 'data-mp');
+            const ch = champMep(l, p) || {};
+            let v;
+            if (t.type === 'checkbox') v = t.checked;
+            else if (t.dataset.nombre) v = t.value === '' ? undefined : Number(t.value);
+            else v = t.value;
+            // Une traduction suit son texte français quand on le corrige.
+            const avant = lireChemin(l._mep, p);
+            if (ch.traduire && l._enMep && typeof avant === 'string' && avant in l._enMep && !(v in l._enMep)) { l._enMep[v] = l._enMep[avant]; }
+            poserChemin(l._mep, p, v);
+        } else if (t.dataset.mpEn) {
+            const { l, p } = cibleMep(t, 'data-mp-en');
+            const fr = lireChemin(l._mep, p);
+            if (!fr) { message('Écris d\'abord le texte français.', 'alerte'); return; }
+            (l._enMep = l._enMep || {})[fr] = t.value;
+        } else if (t.dataset.mpMulti) {
+            const { l, p } = cibleMep(t, 'data-mp-multi');
+            poserChemin(l._mep, p, [...document.querySelectorAll('[data-mp-multi="' + t.dataset.mpMulti + '"]:checked')].map(x => x.value));
+            mepModifiee(l); return;
+        } else return;
+        mepModifiee(cibleMep(t, t.dataset.mp ? 'data-mp' : 'data-mp-en').l);
+    }
+    function actionMep(b) {
+        const act = b.dataset.mpAct;
+        if (act === 'deplier' || act === 'apercu') {
+            const l = courant.carnet.lignes[Number(b.dataset.i)];
+            if (act === 'deplier') { if (ouvertes.has(l)) ouvertes.delete(l); else ouvertes.add(l); dessinerFormulaire(); }
+            else ouvrirApercu(l);
+            return;
+        }
+        const { l, p } = cibleMep(b, 'data-mp');
+        const k = Number(b.dataset.k), ch = champMep(l, p);
+        let t = lireChemin(l._mep, p);
+        if (act === 'vider') { poserChemin(l._mep, p, ''); }
+        else if (act === 'ajouter') {
+            if (!Array.isArray(t)) { t = []; poserChemin(l._mep, p, t); }
+            t.push(ch.sorte === 'textes' ? '' : {});
+        }
+        else if (act === 'retirer') t.splice(k, 1);
+        else if (act === 'haut' || act === 'bas') { const j = k + (act === 'haut' ? -1 : 1); if (j < 0 || j >= t.length) return; [t[k], t[j]] = [t[j], t[k]]; }
+        else if (act === 'reprendre') {
+            if (!Array.isArray(t)) { t = []; poserChemin(l._mep, p, t); }
+            const deja = new Set(t.map(x => x.src));
+            for (const v of imagesDeLaPage(l._mep)) if (!deja.has(v.src)) { t.push(v); deja.add(v.src); }
+        }
+        mepModifiee(l);
+        dessinerFormulaire();
+    }
+    // Les images posées par la mise en page, avec leur légende (pour remplir un dossier).
+    function imagesDeLaPage(m) {
+        const r = [], ajout = (src, caption) => { if (src) r.push(caption ? { src, caption } : { src }); };
+        ajout(m.image, m.imageCaption); ajout(m.imageBelow, m.imageBelowCaption); ajout(m.imageLeft, m.imageLeftLabel); ajout(m.imageRight, m.imageRightLabel);
+        (m.cases || []).forEach(c => ajout(c.src, c.legende)); (m.bulles || []).forEach(b => ajout(b.src, b.label));
+        ajout(m.portrait, m.portraitCaption);
+        return r;
+    }
+    function changerGabarit(t) {
+        const l = courant.carnet.lignes[Number(t.dataset.mpGabarit)];
+        const nv = t.value;
+        if (!nv) {
+            if (l._mep && !confirmerSuppr.has(l._mep)) { confirmerSuppr.add(l._mep); message('La page perdra sa mise en page « ' + (PAGES[l._mep.template] || {}).titre + ' ». Choisis à nouveau « Texte simple » pour confirmer.', 'alerte'); t.value = l._mep.template; return; }
+            delete l._mep;
+        } else {
+            // Les champs que les deux gabarits partagent sont gardés.
+            const garde = new Set(PAGES[nv].champs.map(c => c.cle));
+            const m = { template: nv };
+            for (const [k, v] of Object.entries(l._mep || {})) if (garde.has(k)) m[k] = v;
+            l._mep = m;
+            ouvertes.add(l);
+        }
+        l._mepModifie = true;
+        courant.modifie = courant.carnetModifie = true;
+        dessinerFormulaire();
+    }
+    // Vide ce que l'éditeur laisse de vide : chaînes, listes, groupes, cases décochées.
+    function nettoyer(v) {
+        if (Array.isArray(v)) return v.map(nettoyer).filter(x => x !== undefined && !(typeof x === 'object' && x && !Array.isArray(x) && !Object.keys(x).length));
+        if (v && typeof v === 'object') {
+            const o = {};
+            for (const [k, x] of Object.entries(v)) {
+                const n = nettoyer(x);
+                if (n === undefined || n === '' || n === false || (Array.isArray(n) && !n.length) || (n && typeof n === 'object' && !Array.isArray(n) && !Object.keys(n).length)) continue;
+                o[k] = typeof n === 'string' ? n.trim() : n;
+            }
+            return o;
+        }
+        return v;
+    }
+
+    // ── Aperçu : la page dessinée par le code du jeu lui-même ──
+    // Le cadre charge src/carnet/*.js et le style du jeu ; le texte n'est pas
+    // traduit (aperçu en français). Les chemins ./main/… sont ceux de l'appli :
+    // ils sont ramenés vers les médias du dépôt.
+    let apercu = null;   // { l, cadre, pret }
+    function ouvrirApercu(l) {
+        fermerApercu();
+        const panneau = document.createElement('div');
+        panneau.className = 'panneau-apercu';
+        panneau.innerHTML = '<div class="tete-apercu"><b>Aperçu</b><span class="aide">dessiné par le code du jeu · en français</span><button class="bouton second petit" id="fermerApercu">Fermer</button></div><iframe id="cadreApercu"></iframe>';
+        document.body.appendChild(panneau);
+        document.body.classList.add('avec-apercu');
+        $('fermerApercu').onclick = fermerApercu;
+        const cadre = $('cadreApercu');
+        apercu = { l, cadre, pret: false };
+        cadre.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../style/style.css">' +
+            '<style>html,body{margin:0;background:#e8dcc0;overflow-x:hidden}body{padding:10px;font-family:Georgia,serif}</style>' +
+            '<scr' + 'ipt>var CONTENU={JSB_ENTRIES:{}};var CURRENT_LANG="fr";function T(s){return s}function TF(s){var a=[].slice.call(arguments,1);return String(s).replace(/%(\\d)/g,function(m,n){return a[n-1]})}' +
+            'var _jsbDsrData={};function openJsbDossier(){}</scr' + 'ipt>' +
+            '<scr' + 'ipt src="../src/carnet/entrees.js"></scr' + 'ipt><scr' + 'ipt src="../src/carnet/pastilles.js"></scr' + 'ipt><scr' + 'ipt src="../src/carnet/lecteur-audio.js"></scr' + 'ipt>' +
+            '<scr' + 'ipt>window.rendre=function(e,ctx){var f=JSB_TEMPLATES[e.template];if(!f){document.body.innerHTML="<p>Gabarit inconnu.</p>";return}' +
+            'try{document.body.innerHTML=f(e,ctx).replace(/\\.\\/main\\/(img|audio)\\//g,"../medias/$1/");_jsbAnimerBulles(document);_jsbBdDefiler(document)}catch(x){document.body.innerHTML="<p style=\\"color:#a00\\">Erreur du gabarit : "+x.message+"</p>"}}</scr' + 'ipt>' +
+            '</head><body></body></html>';
+        cadre.onload = () => { apercu && (apercu.pret = true); majApercu(l, true); };
+    }
+    function fermerApercu() { const p = document.querySelector('.panneau-apercu'); if (p) p.remove(); document.body.classList.remove('avec-apercu'); apercu = null; }
+    let minuteurApercu = null;
+    function majApercu(l, tout) {
+        if (!apercu || apercu.l !== l || !apercu.pret) return;
+        clearTimeout(minuteurApercu);
+        minuteurApercu = setTimeout(() => {
+            if (!apercu || !apercu.cadre.contentWindow || !apercu.cadre.contentWindow.rendre) return;
+            const m = nettoyer(A.copie(l._mep));
+            if (m.body === undefined) m.body = (l.entry && l.entry.text) || '';
+            const g = PAGES[m.template];
+            if (g && g.normaliser) g.normaliser(m);
+            apercu.cadre.contentWindow.rendre(m, { key: 'apercu', date: (l.entry && l.entry.date) || '', type: (l.entry && l.entry._type) || '' });
+        }, tout ? 0 : 350);
+    }
+
+    // ── Envoi d'une image ou d'un son de mise en page ──
+    async function envoyerFichierMep(t) {
+        const { l, p } = cibleMep(t, 'data-mp-fichier');
+        const fichier = t.files[0]; if (!fichier) return;
+        const ch = champMep(l, p) || {};
+        const zoneMsg = document.querySelector('[data-msg="' + CSS.escape(t.dataset.mpFichier) + '"]');
+        const msg = (s, k) => { if (zoneMsg) { zoneMsg.textContent = s; zoneMsg.className = 'msg' + (k ? ' ' + k : ''); } };
+        try {
+            let blob, ext, type, info = '';
+            if (t.dataset.sorte === 'son') {
+                if (fichier.size > 8 * 1024 * 1024) throw new Error('fichier trop lourd (8 Mo au plus)');
+                blob = fichier; type = fichier.type || 'audio/mpeg';
+                ext = (/\.(mp3|m4a|aac|ogg)$/i.exec(fichier.name) || [, 'mp3'])[1].toLowerCase();
+                info = Math.round(fichier.size / 1024) + ' Ko';
+            } else {
+                msg('Préparation…');
+                const img = await new Promise((ok, ko) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ko(new Error('image illisible')); x.src = URL.createObjectURL(fichier); });
+                const k = Math.min(1, (ch.largeur || 1600) / img.naturalWidth, (ch.hauteur || 1600) / img.naturalHeight);
+                const cv = document.createElement('canvas');
+                cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+                cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // la transparence est gardée en WebP
+                blob = await new Promise(ok => cv.toBlob(ok, 'image/webp', 0.86));
+                if (!blob) throw new Error('conversion WebP impossible');
+                ext = 'webp'; type = 'image/webp';
+                info = cv.width + ' × ' + cv.height + ', ' + Math.round(blob.size / 1024) + ' Ko';
+                // L'objet des bulles : sa proportion règle la zone des bulles.
+                if (l._mep.template === 'presse_bulles' && p === 'image') l._mep.imageRatio = Math.round(img.naturalWidth / img.naturalHeight * 1000) / 1000;
+            }
+            let url;
+            if (MAQUETTE) url = URL.createObjectURL(blob);
+            else {
+                msg('Envoi (' + Math.round(blob.size / 1024) + ' Ko)…');
+                const chemin = 'carnet/' + (courant.carte.id || 'sans_id') + '/' + Date.now() + '.' + ext;
+                const r = await session.client.storage.from('images').upload(chemin, blob, { contentType: type, cacheControl: '31536000' });
+                if (r.error) throw r.error;
+                url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
+            }
+            poserChemin(l._mep, p, url);
+            mepModifiee(l);
+            dessinerFormulaire();
+            const z = document.querySelector('[data-msg="' + CSS.escape(t.dataset.mpFichier) + '"]');
+            if (z) { z.textContent = 'Envoyé (' + info + ').'; z.className = 'msg ok'; }
+        } catch (e) { msg('Échec : ' + (e.message || e), 'ko'); }
     }
 
     // Saisie : texte → modèle sans redessiner ; choix et cases → redessiner (champs conditionnels).
@@ -510,6 +805,7 @@
         }
         if (t.dataset.trad) { courant.trad[t.dataset.trad] = t.value; courant.modifie = true; }
         if (t.dataset.cn && t.tagName !== 'SELECT') saisirCarnet(t);
+        if ((t.dataset.mp || t.dataset.mpEn) && t.tagName !== 'SELECT' && t.type !== 'checkbox' && t.type !== 'file') saisirMep(t);
         if (t.dataset.lieu && ['name', 'radius', 'lat', 'lng'].includes(t.dataset.lieu)) {
             const k = t.dataset.lieu;
             if (k === 'name') { courant.poi.name = t.value; courant.lieuNomme = true; }
@@ -531,10 +827,15 @@
         else if (t.dataset.lieu === 'disabled') { if (t.checked) courant.poi.disabled = true; else delete courant.poi.disabled; courant.modifie = true; }
         else if (t.dataset.image) envoyerImage(t.dataset.image, Number(t.dataset.niveau) || 0, t.files[0]);
         else if (t.dataset.cn && t.tagName === 'SELECT') { saisirCarnet(t); dessinerFormulaire(); }
+        else if (t.dataset.mpGabarit !== undefined) changerGabarit(t);
+        else if (t.dataset.mpFichier) envoyerFichierMep(t);
+        else if (t.dataset.mpMulti || (t.dataset.mp && (t.tagName === 'SELECT' || t.type === 'checkbox'))) saisirMep(t);
     });
     $('formulaire').addEventListener('click', (e) => {
         const o = e.target.closest('[data-onglet]');
         if (o) { changerOnglet(o.dataset.onglet); return; }
+        const m = e.target.closest('[data-mp-act]');
+        if (m) { actionMep(m); return; }
         const a = e.target.closest('[data-cn-act]');
         if (a) { actionCarnet(a.dataset.cnAct, Number(a.dataset.i), Number(a.dataset.n)); return; }
         const b = e.target.closest('[data-retirer-image]'); if (!b) return;
