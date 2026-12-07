@@ -5,6 +5,62 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Éditeur : zones à toucher, puis les quêtes
+
+**Zones à toucher.** Une liste qui porte l'option `zones` (bulles de
+`presse_bulles`, cartouches d'`image_citation`) montre son image, avec des
+repères à glisser.
+- Positions en % de l'image, repères centrés comme dans le jeu.
+- Une poignée règle la taille des cartouches peints dans la photo (`w`, `h`).
+- La géométrie est vérifiée sur la photo de l'Office du Tourisme : les
+  rectangles tombent sur les cartouches peints.
+- Prévu pour resservir aux entrées interactives.
+
+**Moteur de formulaires générique.** Les formulaires générés travaillent sur
+des « racines » `{ obj, champs, en, modif, dossier }`, plus seulement sur la
+mise en page d'une ligne du carnet. Le même moteur sert aux quêtes.
+
+**Sortes ajoutées** :
+- couleur ;
+- `fige` : identifiant affiché, jamais modifiable, car il sert de clé aux
+  sauvegardes des joueurs. L'éditeur le fabrique lui-même à la création.
+- `nombres` (liste fixe) ;
+- `point` : lieu de la mappe, placé sur une carte en surimpression, avec
+  rayon et alerte eau. On peut retirer le lieu : le jeu affiche alors
+  « Lieu à découvrir ».
+- choix dont les options viennent du contenu (cartes, cases de la BD,
+  réponses saisies) ;
+- choix `entier`, qui enregistre un nombre et non du texte.
+
+Les listes de choix dépendantes se refont à la saisie, sans redessiner le
+formulaire : on garde le focus, et le clic suivant n'est pas perdu.
+
+**Quête locale** (`LOCAL_QUESTS[carte]`) : troisième onglet de la carte.
+- Contenu : titre, introduction, reliques (nom, icône, indice, question,
+  réponses, bonne réponse).
+- On peut la créer ou la supprimer (deux clics).
+- Elle n'est réécrite que si on l'a touchée.
+- Vérifications : un titre, au moins une relique, deux réponses ou plus, et
+  la bonne réponse non vide.
+
+**Quêtes de grappe** (`GRAPPE_QUESTS`) : listées sous les cartes. Le
+formulaire couvre :
+- le nom et la couleur ;
+- la quête : étapes avec titre, indice, lieu, cartes à posséder (niveau 0 à
+  3, `MAX_LEVEL`), cases débloquées, Voix, chantier, et média (ambiance,
+  écrans avec scène, pictogramme, textes, voix, fin de la voix) ;
+- les cases de la BD ;
+- les panneaux de la verrière.
+
+Choix et limites :
+- **Pas de nettoyage à l'enregistrement** : les vides des données existantes
+  (texte `""`, audio `null`) gardent leur forme. Vérifié : une grappe
+  enregistrée sans modification ressort identique.
+- Les scènes et les pictogrammes viennent du code (`VR_SCENES`,
+  `VR_PICTOS`). En ajouter un demande une APK.
+- **Pas encore éditables** : les étages et les liens de la verrière, la
+  création d'une nouvelle grappe, les rangs (`PLAYER_RANKS`).
+
 ## 07/12/2026 — Éditeur : les mises en page du carnet (lot B)
 
 - **Les onze gabarits** de `JSB_TEMPLATES` sont décrits dans

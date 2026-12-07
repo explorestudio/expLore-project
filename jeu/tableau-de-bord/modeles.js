@@ -195,5 +195,92 @@ window.MODELES = (function () {
                 CORPS, DOSSIER(), DECOS] }
     };
 
-    return { carte, UNIVERS, pages };
+    // ══════════ Quêtes ══════════
+    // Sortes en plus : couleur ; fige (valeur affichée, jamais modifiée : les
+    // identifiants servent de clés aux sauvegardes des joueurs) ; point (lieu
+    // sur la mappe : lat, lng, rayon, nom, placé sur une carte).
+    // `options` peut être une fonction (contenu, objet édité) → liste.
+    // `nouveau` (liste) : fabrique un élément neuf (identifiant compris).
+    const ident = (prefixe) => prefixe + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const NIVEAUX = [[0, 'Niveau 0 (carte possédée)'], [1, 'Niveau 1'], [2, 'Niveau 2'], [3, 'Niveau 3 (max)']];   // MAX_LEVEL = 3
+    // Scènes animées du lecteur de médias et pictogrammes de la verrière :
+    // dessinés dans le CODE (src/explorium/fresque.js, VR_SCENES et VR_PICTOS).
+    const SCENES = ['vitrine', 'copiste', 'cloitre', 'documents', 'rayonnages', 'quai', 'atelier', 'pile', 'routes'];
+    const PICTOS = ['copiste', 'supports', 'armoire', 'presse', 'maison', 'colophon', 'rue', 'atelier', 'contrat', 'presse_arret', 'supplique', 'echafaudage', 'enclume', 'cloitre'];
+    const toutesCartes = (C) => Object.values(C.COLLECTIONS || {}).flatMap(g => g.cards || []);
+
+    // Quête locale d'une carte (LOCAL_QUESTS[id]) : des reliques à trouver sur
+    // place, chacune validée par une question à choix.
+    const queteLocale = {
+        nouveau: () => ({ title: '', intro: '', steps: [] }),
+        champs: [
+            { cle: 'title', libelle: 'Titre de la quête', sorte: 'texte', traduire: true },
+            { cle: 'intro', libelle: 'Introduction', sorte: 'texteLong', traduire: true },
+            { cle: 'steps', libelle: 'Reliques à trouver', sorte: 'liste', unite: 'Relique', titreElement: (e) => e.label,
+              nouveau: () => ({ id: ident('rel'), label: '', clue: '', relicIcon: '', question: '', choix: ['', '', ''], bonne: 0 }),
+              champs: [
+                { cle: 'label', libelle: 'Nom de la relique', sorte: 'texte', traduire: true },
+                { cle: 'relicIcon', libelle: 'Icône', sorte: 'emoji' },
+                { cle: 'clue', libelle: 'Indice (où chercher)', sorte: 'texteLong', traduire: true },
+                { cle: 'question', libelle: 'Question posée sur place', sorte: 'texte', traduire: true },
+                { cle: 'choix', libelle: 'Réponses proposées', sorte: 'textes', unite: 'Réponse', traduire: true, redessiner: true },
+                { cle: 'bonne', libelle: 'Bonne réponse', sorte: 'choix', entier: true,
+                  options: (C, q, el) => (el.choix || []).map((c, i) => [i, (i + 1) + '. ' + (c || '(vide)')]) }] }]
+    };
+
+    // Quête de grappe (GRAPPE_QUESTS[id]) : la BD (cases), la quête (étapes
+    // géolocalisées qui débloquent des cases), la verrière de l'Explorium.
+    const queteGrappe = {
+        champs: [
+            { cle: 'title', libelle: 'Nom de la grappe', sorte: 'texte', traduire: true },
+            { cle: 'color', libelle: 'Couleur', sorte: 'couleur' },
+            { cle: 'quete', libelle: 'La quête', sorte: 'objet', champs: [
+                { cle: 'titre', libelle: 'Titre de la quête', sorte: 'texte', traduire: true },
+                { cle: 'etapes', libelle: 'Étapes', sorte: 'liste', unite: 'Étape', titreElement: (e) => e.titre,
+                  nouveau: (g) => ({ id: ident('et'), titre: '', indice: '', prerequis: [], objectifGeo: { lat: 45.7578, lng: 4.832, rayon: 80, nom: '' }, rewardCases: [] }),
+                  champs: [
+                    { cle: 'id', libelle: 'Identifiant', sorte: 'fige' },
+                    { cle: 'titre', libelle: 'Titre', sorte: 'texte', traduire: true },
+                    { cle: 'indice', libelle: 'Indice donné au joueur', sorte: 'texteLong', traduire: true },
+                    { cle: 'objectifGeo', libelle: 'Où aller', sorte: 'point', aide: 'Sans lieu, le jeu affiche « Lieu à découvrir » (étapes en chantier).' },
+                    { cle: 'prerequis', libelle: 'Cartes à posséder avant', sorte: 'liste', unite: 'Carte',
+                      nouveau: () => ({ cardId: '', minLevel: 0 }), champs: [
+                        { cle: 'cardId', libelle: 'Carte', sorte: 'choix',
+                          options: (C) => [['', '(choisir)'], ['__tuto_lock__', '(fin du tutoriel)'], ...toutesCartes(C).map(c => [c.id, c.name || c.id])] },
+                        { cle: 'minLevel', libelle: 'Niveau minimum', sorte: 'choix', entier: true, options: NIVEAUX }] },
+                    { cle: 'rewardCases', libelle: 'Cases de BD débloquées', sorte: 'multi',
+                      options: (C, g) => ((g.bd || {}).cases || []).map(c => [c.id, c.title || c.id]) },
+                    { cle: 'voix', libelle: 'La Voix donne cette étape (elle reste cachée tant qu\'elle n\'a pas parlé)', sorte: 'case' },
+                    { cle: 'chantier', libelle: 'En chantier (case montrée en construction, média fermé)', sorte: 'case' },
+                    { cle: 'media', libelle: 'Média de l\'étape (lecteur de la verrière)', sorte: 'objet', champs: [
+                        { cle: 'texteValide', libelle: 'Texte validé : le média est lisible', sorte: 'case' },
+                        { cle: 'ambiance', libelle: 'Ambiance sonore (en boucle)', sorte: 'son' },
+                        { cle: 'ecrans', libelle: 'Écrans', sorte: 'liste', unite: 'Écran', titreElement: (e) => e.d, champs: [
+                            { cle: 's', libelle: 'Scène animée', sorte: 'choix', options: [['', '(pictogramme)'], ...SCENES.map(s => [s, s])] },
+                            { cle: 'a', libelle: 'Pictogramme (sans scène)', sorte: 'choix', options: [['', '(aucun)'], ...PICTOS.map(s => [s, s])] },
+                            { cle: 'd', libelle: 'Titre de l\'écran', sorte: 'texte', traduire: true },
+                            { cle: 'b', libelle: 'Bandeau', sorte: 'texte', traduire: true },
+                            { cle: 't', libelle: 'Texte', sorte: 'texteLong', traduire: true },
+                            { cle: 'audio', libelle: 'Voix de l\'écran', sorte: 'son' },
+                            { cle: 'audioFin', libelle: 'Fin de la voix (secondes)', sorte: 'nombre', min: 0, pas: 0.01,
+                              aide: 'L\'écran suivant vient à cet instant.' }] }] }] }] },
+            { cle: 'bd', libelle: 'La BD de la grappe', sorte: 'objet', champs: [
+                { cle: 'totalCases', libelle: 'Nombre de cases prévues', sorte: 'nombre', min: 1, pas: 1 },
+                { cle: 'cases', libelle: 'Cases', sorte: 'liste', unite: 'Case', titreElement: (e) => e.title,
+                  nouveau: () => ({ id: ident('case'), title: '', text: '' }), champs: [
+                    { cle: 'id', libelle: 'Identifiant', sorte: 'fige' },
+                    { cle: 'title', libelle: 'Titre', sorte: 'texte', traduire: true },
+                    { cle: 'text', libelle: 'Texte', sorte: 'texteLong', traduire: true }] }] },
+            { cle: 'verriere', libelle: 'Verrière de l\'Explorium (panneaux)', sorte: 'objet',
+              aide: 'Un panneau par case. Les étages et les liens entre panneaux ne s\'éditent pas encore ici.', champs: [
+                { cle: 'panneaux', libelle: 'Panneaux', sorte: 'liste', unite: 'Panneau', titreElement: (e) => e.caseId, champs: [
+                    { cle: 'caseId', libelle: 'Case', sorte: 'choix', options: (C, g) => [['', '(choisir)'], ...((g.bd || {}).cases || []).map(c => [c.id, c.title || c.id])] },
+                    { cle: 'n', libelle: 'Numéro', sorte: 'nombre', min: 1, pas: 1 },
+                    { cle: 'coul', libelle: 'Couleur', sorte: 'couleur' },
+                    { cle: 'pic', libelle: 'Pictogramme', sorte: 'choix', options: [['', '(automatique)'], ...PICTOS.map(s => [s, s])] },
+                    { cle: 'box', libelle: 'Cadre (x, y, largeur, hauteur)', sorte: 'nombres', nb: 4 }] }] }
+        ]
+    };
+
+    return { carte, UNIVERS, pages, queteLocale, queteGrappe };
 })();

@@ -129,6 +129,15 @@
     .repere:active { cursor: grabbing; }
     .zone-rect { position: absolute; border: 2px dashed var(--accent); background: rgba(212,160,23,.12); border-radius: 4px; pointer-events: none; }
     .poignee-taille { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: var(--accent); border: 2px solid #fff; border-radius: 3px; cursor: nwse-resize; pointer-events: auto; }
+    /* Quêtes */
+    .formulaire-grappe .aide, #ongletQuete .aide, fieldset.groupe .aide { font-size: 12px; color: var(--text-secondary); margin: 3px 0 6px; }
+    .element-liste .bouton.second { background: var(--surface-3); }
+    .fige { padding: 7px 10px; border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); font-family: monospace; font-size: 12.5px; }
+    .nombres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    input[type=color] { width: 70px; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--surface-3); background: var(--page); }
+    .fond-carte { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+    .boite-carte { width: min(900px, 94vw); background: var(--surface-1); border-radius: 12px; overflow: hidden; }
+    #cartePoint { height: min(560px, 70vh); }
     body.avec-apercu .racine { margin-right: 420px; max-width: none; }
     .panneau-apercu { position: fixed; top: 10px; right: 10px; bottom: 10px; width: 400px; z-index: 50; background: var(--surface-1);
                       border: 1px solid var(--surface-3); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; }
@@ -225,7 +234,7 @@
         const tradCarnet = {};
         for (const l of carnet || []) for (const fr of [l.text, l.entry && l.entry.date, l.entry && l.entry.text]) if (fr && t[fr]) tradCarnet[fr] = t[fr];
         return { carte: e.carte, groupe: e.groupe, poi: poiPropre(D, id),
-                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] }, carnet, mep, tradCarnet };
+                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] }, carnet, mep, tradCarnet, quete: (D.LOCAL_QUESTS || {})[id] || null };
     }
 
     // ══════════ Carnet de la carte ══════════
@@ -310,14 +319,26 @@
             if (groupe !== groupePrec) { html += '<div class="groupe-titre">' + esc((C.COLLECTIONS[groupe] || {}).name || groupe) + '</div>'; groupePrec = groupe; }
             const poi = poiPropre(C, c.id);
             const notes = [c.cardKind === 'thematic' ? 'thématique' : '', !c.art ? 'sans image' : '', poi && poi.disabled ? 'lieu désactivé' : ''].filter(Boolean).join(' · ');
-            html += '<div class="element' + (courant && courant.idAvant === c.id ? ' actif' : '') + '" data-id="' + esc(c.id) + '"><span class="ic">' + esc(c.clueIcon || '❖') +
+            html += '<div class="element' + (courant && !courant.sorte && courant.idAvant === c.id ? ' actif' : '') + '" data-id="' + esc(c.id) + '"><span class="ic">' + esc(c.clueIcon || '❖') +
                 '</span><span class="nm">' + esc(c.name || c.id) + (notes ? '<div class="pt">' + esc(notes) + '</div>' : '') + '</span></div>';
+        }
+        // Les quêtes de grappe, sous les cartes.
+        if (!g) {
+            const gs = Object.entries(C.GRAPPE_QUESTS || {}).filter(([id, gr]) => !q || ((gr.title || '') + ' ' + id).toLowerCase().includes(q));
+            if (gs.length) html += '<div class="groupe-titre">Quêtes de grappe</div>';
+            for (const [id, gr] of gs) {
+                const n = ((gr.quete || {}).etapes || []).length;
+                html += '<div class="element' + (courant && courant.sorte === 'grappe' && courant.idAvant === id ? ' actif' : '') + '" data-grappe="' + esc(id) + '"><span class="ic" style="color:' + esc(gr.color || '#888') + '">◆</span>' +
+                    '<span class="nm">' + esc(gr.title || id) + '<div class="pt">' + n + ' étape(s)</div></span></div>';
+            }
         }
         $('elements').innerHTML = html || '<p class="sous" style="padding:6px">Aucune carte.</p>';
     }
     $('recherche').oninput = dessinerListe;
     $('filtreGroupe').onchange = dessinerListe;
     $('elements').addEventListener('click', (e) => {
+        const gr = e.target.closest('[data-grappe]');
+        if (gr) { if (quitterSiPossible()) ouvrirGrappe(gr.dataset.grappe); return; }
         const el = e.target.closest('[data-id]'); if (!el) return;
         if (!quitterSiPossible()) return;
         ouvrir(el.dataset.id);
@@ -333,17 +354,75 @@
         return false;
     }
 
+    // ══════════ Quête de grappe (GRAPPE_QUESTS[id]) ══════════
+    // Écrite telle quelle (sans nettoyage) : les valeurs vides des données
+    // existantes (texte "", audio null) gardent leur forme.
+    function ouvrirGrappe(id) {
+        avertiQuitter = false;
+        fermerApercu();
+        courant = { sorte: 'grappe', idAvant: id, instantane: A.copie((C.GRAPPE_QUESTS || {})[id]), obj: A.copie((C.GRAPPE_QUESTS || {})[id]), en: {}, modifie: false, erreurs: {} };
+        dessinerFormulaire();
+        dessinerListe();
+    }
+    function dessinerGrappe() {
+        const gr = courant.obj;
+        let h = '<h2>◆ ' + esc(gr.title || courant.idAvant) + '</h2><p class="aide">Quête de grappe <code>' + esc(courant.idAvant) + '</code> : ses étapes se jouent sur la mappe et débloquent les cases de sa BD, montrées dans la verrière de l\'Explorium.' +
+            ' Les identifiants des étapes et des cases servent aux sauvegardes des joueurs : ils ne changent jamais.</p>';
+        if (courant.erreurs.grappe) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.grappe) + '</div></div>';
+        const n = racine({ obj: gr, champs: window.MODELES.queteGrappe.champs, en: courant.en, dossier: 'quetes', sousDossier: courant.idAvant,
+                           modif: () => { courant.modifie = true; } });
+        h += '<div class="formulaire-grappe">' + htmlChampsMep(window.MODELES.queteGrappe.champs, n, '') + '</div>';
+        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        $('formulaire').innerHTML = h;
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirGrappe(courant.idAvant); };
+    }
+    function validerGrappe() {
+        const gr = courant.obj, pb = [];
+        const cases = new Set(((gr.bd || {}).cases || []).map(c => c.id));
+        ((gr.quete || {}).etapes || []).forEach((e, k) => {
+            const nom = 'étape ' + (k + 1) + (e.titre ? ' « ' + e.titre + ' »' : '');
+            if (!String(e.titre || '').trim()) pb.push(nom + ' sans titre');
+            const o = e.objectifGeo;
+            if (o && !(o.lat > LYON.latMin && o.lat < LYON.latMax && o.lng > LYON.lngMin && o.lng < LYON.lngMax)) pb.push(nom + ' : l\'objectif doit être à Lyon');
+            if (o && o.rayon != null && (o.rayon < 20 || o.rayon > 500)) pb.push(nom + ' : rayon entre 20 et 500 m');
+            (e.prerequis || []).forEach(r => { if (!r.cardId) pb.push(nom + ' : une carte à posséder n\'est pas choisie'); });
+            (e.rewardCases || []).forEach(c => { if (!cases.has(c)) pb.push(nom + ' : débloque une case qui n\'existe plus'); });
+        });
+        ((gr.verriere || {}).panneaux || []).forEach((p, k) => { if (!cases.has(p.caseId)) pb.push('panneau ' + (k + 1) + ' : sa case n\'existe pas'); });
+        return pb;
+    }
+    async function enregistrerGrappe() {
+        const pb = validerGrappe();
+        courant.erreurs = pb.length ? { grappe: 'À corriger : ' + pb.join(' ; ') + '.' } : {};
+        if (pb.length) { dessinerFormulaire(); message(pb.length + ' point(s) à corriger.', 'ko'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        const id = courant.idAvant, obj = A.copie(courant.obj), en = A.copie(courant.en);
+        const app = (D) => { D.GRAPPE_QUESTS = D.GRAPPE_QUESTS || {}; D.GRAPPE_QUESTS[id] = obj; poserTraductions(D, en); };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) app(C);
+            else await enregistrerEnLigne(null, { extraire: (D) => (D.GRAPPE_QUESTS || {})[id], appliquer: app, verifier: true });
+            courant.modifie = false;
+            ouvrirGrappe(id);
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
+    }
+
     // ══════════ Édition ══════════
     function ouvrir(id) {
         avertiQuitter = false;
         fermerApercu();
-        const garderOnglet = courant ? { id: courant.carte.id, onglet: courant.onglet } : {};   // rouvrir après enregistrement : même onglet
+        const garderOnglet = courant && courant.carte ? { id: courant.carte.id, onglet: courant.onglet } : {};   // rouvrir après enregistrement : même onglet
         if (id) {
             const e = extraire(C, id);
             courant = { nouveau: false, idAvant: id, instantane: A.copie(e), carte: A.copie(e.carte), groupe: e.groupe,
                         poi: A.copie(e.poi), trad: { name: e.trad.name || '', incipit: e.trad.incipit || '' }, idTouche: true };
             if (!courant.poi && courant.carte.poiId) courant.poiPartage = (C.POIS || []).find(p => p.id === courant.carte.poiId) || null;
             courant.carnet = lireCarnet(e);
+            courant.quete = A.copie(e.quete);
         } else {
             const groupe = $('filtreGroupe').value || Object.keys(C.COLLECTIONS)[0];
             courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, trad: { name: '', incipit: '' }, idTouche: false,
@@ -351,6 +430,8 @@
         }
         courant.onglet = (id && garderOnglet.id === id) ? garderOnglet.onglet : 'fiche';
         courant.carnetModifie = false;
+        courant.queteModifiee = false; courant.queteEn = {};
+        if (courant.quete === undefined) courant.quete = null;
         courant.modifie = false;
         courant.erreurs = {};
         if (courant.carte.cardKind === 'local' && !courant.poi && !courant.poiPartage) courant.poi = nouveauLieu();
@@ -455,12 +536,16 @@
     function dessinerFormulaire() {
         if (carto) { carto.remove(); carto = null; }
         RACINES = [];
+        if (courant.sorte === 'grappe') return dessinerGrappe();
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
         html += '<div class="onglets"><button data-onglet="fiche"' + (courant.onglet === 'fiche' ? ' class="actif"' : '') + '>Fiche</button>' +
             '<button data-onglet="carnet"' + (courant.onglet === 'carnet' ? ' class="actif"' : '') + '>Carnet <span class="compte-onglet">' +
-            courant.carnet.lignes.length + ' répliques · ' + nPages + ' pages</span></button></div>';
+            courant.carnet.lignes.length + ' répliques · ' + nPages + ' pages</span></button>' +
+            '<button data-onglet="quete"' + (courant.onglet === 'quete' ? ' class="actif"' : '') + '>Quête locale <span class="compte-onglet">' +
+            (courant.quete ? (courant.quete.steps || []).length + ' relique(s)' : 'aucune') + '</span></button></div>';
+        html += '<div id="ongletQuete"' + (courant.onglet === 'quete' ? '' : ' style="display:none"') + '>' + htmlQueteLocale() + '</div>';
         html += '<div id="ongletCarnet"' + (courant.onglet === 'carnet' ? '' : ' style="display:none"') + '>' + htmlCarnet() + '</div>';
         html += '<div id="ongletFiche"' + (courant.onglet === 'fiche' ? '' : ' style="display:none"') + '>';
         for (const s of M.sections) {
@@ -531,6 +616,31 @@
         return html;
     }
 
+    // ══════════ Quête locale de la carte (LOCAL_QUESTS[id]) ══════════
+    function htmlQueteLocale() {
+        let h = '<p class="aide">La quête locale se lance depuis la fiche de la carte, sur place : le joueur cherche des reliques autour du lieu ; chacune se valide par une bonne réponse.</p>';
+        if (courant.erreurs.quete) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.quete) + '</div></div>';
+        if (!courant.quete) return h + '<button class="bouton second" data-quete-act="creer">+ Créer une quête locale</button>';
+        const n = racine({ obj: courant.quete, champs: window.MODELES.queteLocale.champs, en: courant.queteEn, dossier: 'quetes',
+                           modif: () => { courant.queteModifiee = courant.modifie = true; } });
+        return h + htmlChampsMep(window.MODELES.queteLocale.champs, n, '') +
+            '<button class="bouton second" data-quete-act="supprimer">Supprimer la quête</button>';
+    }
+    // Traductions d'un formulaire (texte français → anglais) : posées, jamais retirées.
+    function poserTraductions(D, en) {
+        D.I18N_EN = D.I18N_EN || {};
+        for (const [fr, t] of Object.entries(en || {})) if (fr.trim() && String(t).trim()) D.I18N_EN[fr.trim()] = String(t).trim();
+    }
+    function actionQuete(act) {
+        if (act === 'creer') courant.quete = window.MODELES.queteLocale.nouveau();
+        else if (act === 'supprimer') {
+            if (!confirmerSuppr.has(courant.quete)) { confirmerSuppr.add(courant.quete); message('Clique à nouveau sur « Supprimer la quête » pour confirmer. Les joueurs qui l\'avaient commencée la perdront.', 'alerte'); return; }
+            courant.quete = null;
+        }
+        courant.queteModifiee = courant.modifie = true;
+        dessinerFormulaire();
+    }
+
     // ══════════ Mise en page d'une page (JSB_ENTRIES), d'après modeles.js ══════════
     // Chemins : « bulles.2.label ». Traductions de la mise en page : l._enMep,
     // rangées par texte français (elles suivent l'élément quand on réordonne).
@@ -583,10 +693,28 @@
             case 'nombre': return '<div class="sous-champ nombre">' + lib + '<input type="number" data-mp="' + id + '" data-nombre="1" step="' + (ch.pas || 'any') + '"' +
                 (ch.min != null ? ' min="' + ch.min + '"' : '') + (ch.max != null ? ' max="' + ch.max + '"' : '') + ' value="' + (v == null ? '' : esc(v)) + '">' + aide + '</div>';
             case 'case': return '<div class="sous-champ"><label class="ligne-case"><input type="checkbox" data-mp="' + id + '"' + (v ? ' checked' : '') + '> ' + esc(ch.libelle) + '</label>' + aide + '</div>';
-            case 'choix': return '<div class="sous-champ">' + lib + '<select data-mp="' + id + '">' + ch.options.map(([o, t]) => '<option value="' + esc(o) + '"' + ((v || '') === o ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' + aide + '</div>';
+            case 'choix': return '<div class="sous-champ">' + lib + '<select data-mp="' + id + '">' + htmlOptions(optionsMep(ch, Rc, p), v) + '</select>' + aide + '</div>';
+            case 'couleur': return '<div class="sous-champ">' + lib + '<input type="color" data-mp="' + id + '" value="' + esc(/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#888888') + '">' + aide + '</div>';
+            case 'fige': return '<div class="sous-champ">' + lib + '<div class="fige">' + esc(v || '—') + '</div></div>';
+            case 'nombres': {
+                const t = Array.isArray(v) ? v : [];
+                let h = '<div class="sous-champ">' + lib + '<div class="nombres">';
+                for (let k = 0; k < ch.nb; k++) h += '<input type="number" step="any" data-mp="' + i + '|' + p + '.' + k + '" data-nombre="1" value="' + (t[k] == null ? '' : esc(t[k])) + '">';
+                return h + '</div>' + aide + '</div>';
+            }
+            case 'point': {
+                if (!v || typeof v !== 'object') return '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' + aide + '<p class="aide">Pas de lieu.</p>' +
+                    '<button class="bouton second petit" data-mp-act="carte" data-mp="' + id + '">📍 Ajouter un lieu</button></fieldset>';
+                const o = v;
+                const n = (k, lb, pas) => '<div class="sous-champ nombre">' + '<span class="lib">' + lb + '</span><input type="number" step="' + pas + '" data-mp="' + i + '|' + p + '.' + k + '" data-nombre="1" value="' + (o[k] == null ? '' : esc(o[k])) + '"></div>';
+                return '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' +
+                    '<div class="sous-champ"><span class="lib">Nom du lieu</span><input type="text" data-mp="' + i + '|' + p + '.nom" value="' + esc(o.nom || '') + '"></div>' +
+                    n('lat', 'Latitude', '0.00001') + n('lng', 'Longitude', '0.00001') + n('rayon', 'Rayon (m)', '1') +
+                    ' <button class="bouton second petit" data-mp-act="carte" data-mp="' + id + '">📍 Placer sur la carte</button> <button class="bouton second petit" data-mp-act="sanslieu" data-mp="' + id + '">Retirer le lieu</button>' + aide + '</fieldset>';
+            }
             case 'multi': {
                 const vs = Array.isArray(v) ? v : [];
-                return '<div class="sous-champ">' + lib + '<div class="coches">' + ch.options.map(([o, t]) => '<label><input type="checkbox" data-mp-multi="' + id + '" value="' + esc(o) + '"' + (vs.includes(o) ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') + '</div>' + aide + '</div>';
+                return '<div class="sous-champ">' + lib + '<div class="coches">' + optionsMep(ch, Rc, p).map(([o, t]) => '<label><input type="checkbox" data-mp-multi="' + id + '" value="' + esc(o) + '"' + (vs.includes(o) ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') + '</div>' + aide + '</div>';
             }
             case 'image': case 'son': {
                 const u = urlImage(v || '');
@@ -618,6 +746,61 @@
         }
         return '';
     }
+    // Options d'un choix : liste fixe, ou tirée du contenu et de l'objet édité
+    // (options(C, objet racine, élément parent)). Une valeur inconnue reste proposée.
+    function optionsMep(ch, Rc, p) {
+        const parent = lireChemin(Rc.obj, p.split('.').slice(0, -1).join('.')) || Rc.obj;
+        const o = typeof ch.options === 'function' ? ch.options(C, Rc.obj, p.includes('.') ? parent : Rc.obj) : (ch.options || []);
+        const v = lireChemin(Rc.obj, p);
+        if (ch.sorte === 'choix' && v != null && v !== '' && !o.some(x => String(x[0]) === String(v))) return [...o, [v, v + ' (inconnu)']];
+        return o;
+    }
+    const htmlOptions = (opts, v) => opts.map(([o, t]) => '<option value="' + esc(o) + '"' + (String(v == null ? '' : v) === String(o) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+    // Après une saisie : les choix qui dépendent d'autres champs se refont, sans toucher au reste.
+    function rafraichirOptions() {
+        document.querySelectorAll('select[data-mp]').forEach(s => {
+            const [n, p] = s.dataset.mp.split('|'), Rc = RACINES[Number(n)]; if (!Rc) return;
+            const ch = champMep(Rc, p); if (!ch || typeof ch.options !== 'function') return;
+            const h = htmlOptions(optionsMep(ch, Rc, p), lireChemin(Rc.obj, p));
+            if (s.innerHTML !== h) s.innerHTML = h;
+        });
+    }
+
+    // ── Point sur la mappe (objectif d'une étape) : une carte en surimpression ──
+    function ouvrirPointCarte(Rc, p) {
+        const o = lireChemin(Rc.obj, p) || {};
+        if (!Number.isFinite(o.lat) || !Number.isFinite(o.lng)) { o.lat = 45.7578; o.lng = 4.832; o.rayon = o.rayon || 80; o.nom = o.nom || ''; poserChemin(Rc.obj, p, o); }
+        const fond = document.createElement('div');
+        fond.className = 'fond-carte';
+        fond.innerHTML = '<div class="boite-carte"><div class="tete-apercu"><b>' + esc(o.nom || 'Objectif') + '</b><span class="aide">Glisse le repère. Le cercle montre le rayon.</span>' +
+            '<button class="bouton petit" id="finPoint">OK</button></div><div id="cartePoint"></div><div class="alerte" id="alertePoint" style="display:none;padding:6px 12px">⚠ Le repère tombe dans l\'eau (Rhône, Saône…). Ponts tolérés.</div></div>';
+        document.body.appendChild(fond);
+        const m = new maplibregl.Map({ container: 'cartePoint', style: STYLE_CARTE, center: [o.lng, o.lat], zoom: 15.5, attributionControl: { compact: true } });
+        m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        const rond = () => { const r = o.rayon || 80, pts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * 2 * Math.PI; pts.push([o.lng + (r * Math.sin(a)) / (111320 * Math.cos(o.lat * Math.PI / 180)), o.lat + (r * Math.cos(a)) / 110540]); } return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } }; };
+        const eau = () => {
+            const f = m.queryRenderedFeatures(m.project([o.lng, o.lat]));
+            const ko = f.some(x => x.sourceLayer === 'water') && !f.some(x => x.sourceLayer === 'transportation' && x.properties && x.properties.brunnel === 'bridge');
+            $('alertePoint').style.display = ko ? '' : 'none';
+        };
+        const mk = new maplibregl.Marker({ draggable: true, color: '#c08a1e' }).setLngLat([o.lng, o.lat]).addTo(m);
+        mk.on('dragend', () => {
+            const ll = mk.getLngLat();
+            o.lat = Math.round(ll.lat * 1e5) / 1e5; o.lng = Math.round(ll.lng * 1e5) / 1e5;
+            const n = RACINES.indexOf(Rc);
+            for (const k of ['lat', 'lng']) { const c = document.querySelector('[data-mp="' + n + '|' + p + '.' + k + '"]'); if (c) c.value = o[k]; }
+            if (m.getSource('rayon')) m.getSource('rayon').setData(rond());
+            Rc.modif(); m.once('idle', eau);
+        });
+        m.on('load', () => {
+            m.addSource('rayon', { type: 'geojson', data: rond() });
+            m.addLayer({ id: 'rayon', type: 'fill', source: 'rayon', paint: { 'fill-color': '#c08a1e', 'fill-opacity': 0.15 } });
+            m.addLayer({ id: 'rayon-bord', type: 'line', source: 'rayon', paint: { 'line-color': '#c08a1e', 'line-width': 2, 'line-dasharray': [2, 2] } });
+            m.once('idle', eau);
+        });
+        $('finPoint').onclick = () => { m.remove(); fond.remove(); };
+    }
+
     // ── Zones à toucher : l'image, et pour chaque élément ses repères à glisser ──
     // Les repères sont centrés sur leur point, comme dans le jeu (translate -50 %).
     const borne = (v) => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
@@ -710,13 +893,13 @@
             const ch = champMep(Rc, p) || {};
             let v;
             if (t.type === 'checkbox') v = t.checked;
-            else if (t.dataset.nombre) v = t.value === '' ? undefined : Number(t.value);
+            else if (t.dataset.nombre || ch.entier) v = t.value === '' ? undefined : Number(t.value);
             else v = t.value;
             // Une traduction suit son texte français quand on le corrige.
             const avant = lireChemin(Rc.obj, p);
             if (ch.traduire && typeof avant === 'string' && avant in Rc.en && !(v in Rc.en)) { Rc.en[v] = Rc.en[avant]; }
             poserChemin(Rc.obj, p, v);
-            if (ch.redessiner) { Rc.modif(); dessinerFormulaire(); return; }
+            if (ch.redessiner || /\.\d+$/.test(p)) rafraichirOptions();   // une réponse renommée : la liste « bonne réponse » suit
         } else if (t.dataset.mpEn) {
             const { Rc, p } = cibleMep(t, 'data-mp-en');
             const fr = lireChemin(Rc.obj, p);
@@ -738,6 +921,14 @@
             return;
         }
         const { Rc, p } = cibleMep(b, 'data-mp');
+        if (act === 'carte') {
+            if (!lireChemin(Rc.obj, p)) {   // nouveau lieu : posé à Bellecour, le formulaire refait, puis la carte
+                poserChemin(Rc.obj, p, { lat: 45.7578, lng: 4.832, rayon: 80, nom: '' });
+                const n = RACINES.indexOf(Rc); Rc.modif(); dessinerFormulaire(); ouvrirPointCarte(RACINES[n], p);
+            } else ouvrirPointCarte(Rc, p);
+            return;
+        }
+        if (act === 'sanslieu') { poserChemin(Rc.obj, p, undefined); Rc.modif(); dessinerFormulaire(); return; }
         const k = Number(b.dataset.k), ch = champMep(Rc, p);
         let t = lireChemin(Rc.obj, p);
         if (act === 'vider') { poserChemin(Rc.obj, p, ''); }
@@ -944,6 +1135,8 @@
         if (o) { changerOnglet(o.dataset.onglet); return; }
         const m = e.target.closest('[data-mp-act]');
         if (m) { actionMep(m); return; }
+        const q = e.target.closest('[data-quete-act]');
+        if (q) { actionQuete(q.dataset.queteAct); return; }
         const a = e.target.closest('[data-cn-act]');
         if (a) { actionCarnet(a.dataset.cnAct, Number(a.dataset.i), Number(a.dataset.n)); return; }
         const b = e.target.closest('[data-retirer-image]'); if (!b) return;
@@ -953,6 +1146,7 @@
         courant.onglet = nom;
         $('ongletFiche').style.display = nom === 'fiche' ? '' : 'none';
         $('ongletCarnet').style.display = nom === 'carnet' ? '' : 'none';
+        $('ongletQuete').style.display = nom === 'quete' ? '' : 'none';
         document.querySelectorAll('[data-onglet]').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
         if (nom === 'fiche' && $('carto') && !carto) creerCarto();
     }
@@ -1119,6 +1313,20 @@
         }
         if (!c.art) alertes.push('Pas d\'image : le jeu affichera l\'icône.');
         if (!courant.trad.name && !courant.trad.incipit) alertes.push('Pas de traduction anglaise : les joueurs anglophones liront le français.');
+        // Quête locale
+        if (courant.quete && courant.queteModifiee) {
+            const q = courant.quete, pb = [];
+            if (!String(q.title || '').trim()) pb.push('elle n\'a pas de titre');
+            if (!(q.steps || []).length) pb.push('elle n\'a aucune relique');
+            (q.steps || []).forEach((st, k) => {
+                const ch = (st.choix || []).map(x => String(x || '').trim());
+                if (!String(st.label || '').trim()) pb.push('relique ' + (k + 1) + ' sans nom');
+                if (!String(st.question || '').trim()) pb.push('relique ' + (k + 1) + ' sans question');
+                if (ch.filter(Boolean).length < 2) pb.push('relique ' + (k + 1) + ' : il faut au moins deux réponses');
+                if (!ch[st.bonne]) pb.push('relique ' + (k + 1) + ' : la bonne réponse est vide');
+            });
+            if (pb.length) err.quete = 'Quête locale : ' + pb.join(' ; ') + '.';
+        }
         // Carnet
         const L = courant.carnet.lignes;
         L.forEach((l, i) => { if (!String(l.text || '').trim()) err['carnet:' + i] = l.heart ? 'La réplique qui annonce la page est vide.' : 'Réplique vide.'; });
@@ -1186,17 +1394,24 @@
         if (D.V2_CARD_META && D.V2_CARD_META[id] && avant && D.V2_CARD_META[id].emoji === avant.clueIcon) D.V2_CARD_META[id].emoji = rangee.clueIcon;
         // 6. Son carnet, s'il a été touché (sinon rien n'est réécrit).
         if (ed.carnet) ecrireCarnet(D, id, ed.carnet, instantane);
+        // 7. Sa quête locale, si elle a été touchée.
+        if (ed.quete !== undefined) {
+            D.LOCAL_QUESTS = D.LOCAL_QUESTS || {};
+            if (ed.quete) D.LOCAL_QUESTS[id] = ed.quete; else delete D.LOCAL_QUESTS[id];
+            poserTraductions(D, ed.queteEn);
+        }
     }
 
     let confirmerAlertes = false;
     async function enregistrer() {
+        if (courant.sorte === 'grappe') return enregistrerGrappe();
         const { err, alertes } = valider();
         courant.erreurs = err;
         const nErr = Object.keys(err).length;
         if (nErr) {
             const champs = Object.keys(err);
             dessinerFormulaire();
-            changerOnglet(champs.some(k => !k.startsWith('carnet:')) ? 'fiche' : 'carnet');
+            changerOnglet(champs.some(k => !k.startsWith('carnet:') && k !== 'quete') ? 'fiche' : champs.some(k => k.startsWith('carnet:')) ? 'carnet' : 'quete');
             message(nErr + ' champ(s) à corriger.', 'ko');
             const el = document.querySelector('.champ.ko'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
             return champs;
@@ -1217,7 +1432,8 @@
             courant.poi.id = id;
         }
         const ed = { carte: A.copie(courant.carte), groupe: courant.groupe, poi: A.copie(courant.poi), trad: A.copie(courant.trad),
-                     carnet: courant.carnetModifie ? A.copie(courant.carnet) : null };
+                     carnet: courant.carnetModifie ? A.copie(courant.carnet) : null,
+                     quete: courant.queteModifiee ? A.copie(courant.quete) : undefined, queteEn: A.copie(courant.queteEn) };
         $('boutonEnregistrer').disabled = true;
         message('Enregistrement…');
         try {
@@ -1235,7 +1451,8 @@
     }
     // Écriture prudente : si quelqu'un a enregistré entre-temps, on repart de
     // sa version ; si c'est CETTE carte qu'il a changée, on s'arrête.
-    async function enregistrerEnLigne(ed) {
+    async function enregistrerEnLigne(ed, ops) {
+        ops = ops || { extraire: (D) => courant.idAvant ? extraire(D, courant.idAvant) : null, appliquer: (D) => appliquer(D, ed, courant.instantane), verifier: !!courant.idAvant };
         const cl = session.client;
         for (let essai = 0; essai < 3; essai++) {
             let D = C, rev = brouillon.revision;
@@ -1246,11 +1463,11 @@
                 if (f.error) throw f.error;
                 D = f.data.donnees; rev = f.data.revision;
                 brouillon = f.data; C = D;
-                if (courant.idAvant && !A.egal(extraire(D, courant.idAvant), courant.instantane))
-                    throw new Error('Cette carte a été modifiée entre-temps par un autre enregistrement. Tes changements ne sont pas enregistrés : note-les, puis rouvre la carte.');
+                if (ops.verifier && !A.egal(ops.extraire(D), courant.instantane))
+                    throw new Error('Cet élément a été modifié entre-temps par un autre enregistrement. Tes changements ne sont pas enregistrés : note-les, puis rouvre-le.');
             }
             const nv = A.copie(D);
-            appliquer(nv, ed, courant.instantane);
+            ops.appliquer(nv);
             const u = await cl.from('brouillon').update({ donnees: nv, revision: rev + 1 }).eq('id', 1).eq('revision', rev).select('revision,modifie_le');
             if (u.error) throw u.error;
             if (!u.data.length) continue;   // enregistré par quelqu'un d'autre à l'instant : on recommence
