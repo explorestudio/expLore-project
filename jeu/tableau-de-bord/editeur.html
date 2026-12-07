@@ -454,6 +454,7 @@
 
     function dessinerFormulaire() {
         if (carto) { carto.remove(); carto = null; }
+        RACINES = [];
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
@@ -541,25 +542,35 @@
         ks.slice(0, -1).forEach((k, n) => { if (x[k] == null || typeof x[k] !== 'object') x[k] = /^\d+$/.test(ks[n + 1]) ? [] : {}; x = x[k]; });
         x[ks[ks.length - 1]] = v;
     }
-    function enMep(l, fr) { return (l._enMep && fr in l._enMep) ? l._enMep[fr] : ((C.I18N_EN || {})[fr] || ''); }
+    // Racines : chaque formulaire généré (mise en page d'une page, quête…) est
+    // une racine { obj, champs, en, modif, dossier } ; ses champs portent
+    // « n|chemin ». Le registre est refait à chaque dessin du formulaire.
+    let RACINES = [];
+    function racine(r) { r.en = r.en || {}; RACINES.push(r); return RACINES.length - 1; }
+    function enMep(R, fr) { return (fr in R.en) ? R.en[fr] : ((C.I18N_EN || {})[fr] || ''); }
     function htmlMep(l, i) {
         const g = PAGES[l._mep.template], ouvert = ouvertes.has(l);
         let h = '<div class="mep-bloc"><div class="mep-tete"><button class="bouton second" data-mp-act="deplier" data-i="' + i + '">' + (ouvert ? '▾' : '▸') + ' Mise en page « ' + esc(g.titre) + ' »</button>' +
             '<button class="bouton second" data-mp-act="apercu" data-i="' + i + '">👁 Aperçu</button></div>';
-        if (ouvert) h += '<div class="mep-corps"><p class="aide">' + esc(g.description) + '</p>' + htmlChampsMep(g.champs, l, i, '') + '</div>';
+        if (ouvert) {
+            const n = racine({ obj: l._mep, champs: g.champs, en: (l._enMep = l._enMep || {}), dossier: 'carnet',
+                               modif: () => { l._mepModifie = true; courant.modifie = courant.carnetModifie = true; majApercu(l); } });
+            h += '<div class="mep-corps"><p class="aide">' + esc(g.description) + '</p>' + htmlChampsMep(g.champs, n, '') + '</div>';
+        }
         return h + '</div>';
     }
-    function htmlChampsMep(champs, l, i, base) {
-        return champs.map(ch => htmlChampMep(ch, l, i, base ? base + '.' + ch.cle : ch.cle)).join('');
+    function htmlChampsMep(champs, i, base) {
+        return champs.filter(ch => !ch.si || ch.si(RACINES[i].obj, lireChemin(RACINES[i].obj, base) || {})).map(ch => htmlChampMep(ch, i, base ? base + '.' + ch.cle : ch.cle)).join('');
     }
-    function htmlChampMep(ch, l, i, p) {
-        const v = lireChemin(l._mep, p), id = i + '|' + p;
+    function htmlChampMep(ch, i, p) {
+        const Rc = RACINES[i];
+        const v = lireChemin(Rc.obj, p), id = i + '|' + p;
         const lib = '<span class="lib">' + esc(ch.libelle) + '</span>';
         const aide = ch.aide ? '<div class="aide">' + esc(ch.aide) + '</div>' : '';
         const texte = (val, chemin, long) => {
             const fr = long ? '<textarea data-mp="' + i + '|' + chemin + '">' + esc(val || '') + '</textarea>' : '<input type="text" data-mp="' + i + '|' + chemin + '" value="' + esc(val || '') + '">';
             if (!ch.traduire) return fr;
-            const en = enMep(l, val || '');
+            const en = enMep(Rc, val || '');
             const e = long ? '<textarea data-mp-en="' + i + '|' + chemin + '">' + esc(en) + '</textarea>' : '<input type="text" data-mp-en="' + i + '|' + chemin + '" value="' + esc(en) + '">';
             return '<div class="duo"><div><div class="langue">Français</div>' + fr + '</div><div><div class="langue">Anglais</div>' + e + '</div></div>';
         };
@@ -586,7 +597,7 @@
                     (v ? ' <button class="bouton second petit" data-mp-act="vider" data-mp="' + id + '">Retirer</button>' : '') + '<div class="msg" data-msg="' + esc(id) + '"></div></div></div>' + aide + '</div>';
             }
             case 'objet':
-                return '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' + aide + htmlChampsMep(ch.champs, l, i, p) + '</fieldset>';
+                return '<fieldset class="groupe"><legend>' + esc(ch.libelle) + '</legend>' + aide + htmlChampsMep(ch.champs, i, p) + '</fieldset>';
             case 'textes': {
                 const t = Array.isArray(v) ? v : [];
                 const n = ch.nb || t.length;
@@ -598,8 +609,8 @@
             case 'liste': {
                 const t = Array.isArray(v) ? v : [];
                 let h = '<fieldset class="groupe"><legend>' + esc(ch.libelle) + ' (' + t.length + ')</legend>' + aide;
-                if (ch.zones) h += htmlPlaceur(ch.zones, l, i, p, t);
-                t.forEach((_, k) => { h += '<div class="element-liste"><div class="tete-element"><span>' + esc(ch.unite + ' ' + (k + 1)) + '</span>' + outils(k) + '</div>' + htmlChampsMep(ch.champs, l, i, p + '.' + k) + '</div>'; });
+                if (ch.zones) h += htmlPlaceur(ch.zones, i, p, t);
+                t.forEach((el, k) => { h += '<div class="element-liste"><div class="tete-element"><span>' + esc(ch.unite + ' ' + (k + 1) + (ch.titreElement ? ' · ' + (ch.titreElement(el) || '') : '')) + '</span>' + outils(k) + '</div>' + htmlChampsMep(ch.champs, i, p + '.' + k) + '</div>'; });
                 h += '<button class="bouton second petit" data-mp-act="ajouter" data-mp="' + id + '">+ ' + esc(ch.unite) + '</button>';
                 if (ch.reprendre) h += ' <button class="bouton second petit" data-mp-act="reprendre" data-mp="' + id + '" title="Ajoute les images de la mise en page qui n\'y sont pas encore">Reprendre les images de la page</button>';
                 return h + '</fieldset>';
@@ -610,8 +621,8 @@
     // ── Zones à toucher : l'image, et pour chaque élément ses repères à glisser ──
     // Les repères sont centrés sur leur point, comme dans le jeu (translate -50 %).
     const borne = (v) => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
-    function htmlPlaceur(z, l, i, p, t) {
-        const src = urlImage(lireChemin(l._mep, z.image) || '');
+    function htmlPlaceur(z, i, p, t) {
+        const src = urlImage(lireChemin(RACINES[i].obj, z.image) || '');
         if (!src) return '<p class="aide">Envoie d\'abord l\'image (champ plus haut) pour placer les repères dessus.</p>';
         let traits = '', reperes = '';
         t.forEach((el, k) => {
@@ -639,11 +650,11 @@
     function majPlaceur(t) {
         const [i, p] = t.dataset.mp.split('|');
         const ks = p.split('.'); if (ks.length < 3) return;
-        const pl = ks.slice(0, -2).join('.'), l = courant.carnet.lignes[Number(i)];
-        const ch = champMep(l, pl); if (!ch || !ch.zones) return;
+        const pl = ks.slice(0, -2).join('.'), Rc = RACINES[Number(i)];
+        const ch = champMep(Rc, pl); if (!ch || !ch.zones) return;
         const ancien = t.closest('fieldset.groupe') && t.closest('fieldset.groupe').querySelector(':scope > .placeur');
         if (!ancien) return;
-        const d = document.createElement('div'); d.innerHTML = htmlPlaceur(ch.zones, l, i, pl, lireChemin(l._mep, pl));
+        const d = document.createElement('div'); d.innerHTML = htmlPlaceur(ch.zones, Number(i), pl, lireChemin(Rc.obj, pl));
         const neuf = d.querySelector('.placeur'); if (neuf) ancien.replaceWith(neuf);
     }
     let glisse = null;   // { l, iL, p, k, quoi, z, cadre }
@@ -651,15 +662,15 @@
         const r = e.target.closest('[data-z]'); if (!r) return;
         e.preventDefault();
         const [i, p, k, quoi] = r.dataset.z.split('|');
-        const l = courant.carnet.lignes[Number(i)];
-        glisse = { l, iL: Number(i), p, k: Number(k), quoi, z: champMep(l, p).zones, cadre: r.closest('.placeur') };
+        const Rc = RACINES[Number(i)];
+        glisse = { Rc, iL: Number(i), p, k: Number(k), quoi, z: champMep(Rc, p).zones, cadre: r.closest('.placeur') };
         r.setPointerCapture(e.pointerId);
     });
     $('formulaire').addEventListener('pointermove', (e) => {
         if (!glisse) return;
         const g = glisse, b = g.cadre.getBoundingClientRect();
         const x = borne((e.clientX - b.left) / b.width * 100), y = borne((e.clientY - b.top) / b.height * 100);
-        const el = lireChemin(g.l._mep, g.p)[g.k];
+        const el = lireChemin(g.Rc.obj, g.p)[g.k];
         const poser = (cle, v) => {
             el[cle] = v;
             const champ = document.querySelector('[data-mp="' + g.iL + '|' + g.p + '.' + g.k + '.' + cle + '"]');
@@ -680,43 +691,43 @@
         if (trait && pts[1]) { trait.setAttribute('x1', pts[0].x); trait.setAttribute('y1', pts[0].y); trait.setAttribute('x2', pts[1].x); trait.setAttribute('y2', pts[1].y); }
         const rect = g.cadre.querySelector('.zone-rect[data-k="' + g.k + '"]');
         if (rect && g.z.taille) { const w = Number(el[g.z.taille.w]), hh = Number(el[g.z.taille.h]) || 5; Object.assign(rect.style, { left: (pts[0].x - w / 2) + '%', top: (pts[0].y - hh / 2) + '%', width: w + '%', height: hh + '%' }); }
-        mepModifiee(g.l);
+        g.Rc.modif();
     });
     const finGlisse = () => { glisse = null; };
     $('formulaire').addEventListener('pointerup', finGlisse);
     $('formulaire').addEventListener('pointercancel', finGlisse);
 
     // Champ du modèle au chemin p (indices de liste ignorés).
-    function champMep(l, p) {
-        let champs = PAGES[l._mep.template].champs, ch = null;
+    function champMep(Rc, p) {
+        let champs = Rc.champs, ch = null;
         for (const k of p.split('.')) { if (/^\d+$/.test(k)) continue; ch = (champs || []).find(c => c.cle === k); if (!ch) return null; champs = ch.champs; }
         return ch;
     }
-    const cibleMep = (t, attr) => { const [i, p] = t.getAttribute(attr).split('|'); return { l: courant.carnet.lignes[Number(i)], p }; };
-    function mepModifiee(l) { l._mepModifie = true; courant.modifie = courant.carnetModifie = true; majApercu(l); }
+    const cibleMep = (t, attr) => { const [i, p] = t.getAttribute(attr).split('|'); return { Rc: RACINES[Number(i)], p }; };
     function saisirMep(t) {
         if (t.dataset.mp) {
-            const { l, p } = cibleMep(t, 'data-mp');
-            const ch = champMep(l, p) || {};
+            const { Rc, p } = cibleMep(t, 'data-mp');
+            const ch = champMep(Rc, p) || {};
             let v;
             if (t.type === 'checkbox') v = t.checked;
             else if (t.dataset.nombre) v = t.value === '' ? undefined : Number(t.value);
             else v = t.value;
             // Une traduction suit son texte français quand on le corrige.
-            const avant = lireChemin(l._mep, p);
-            if (ch.traduire && l._enMep && typeof avant === 'string' && avant in l._enMep && !(v in l._enMep)) { l._enMep[v] = l._enMep[avant]; }
-            poserChemin(l._mep, p, v);
+            const avant = lireChemin(Rc.obj, p);
+            if (ch.traduire && typeof avant === 'string' && avant in Rc.en && !(v in Rc.en)) { Rc.en[v] = Rc.en[avant]; }
+            poserChemin(Rc.obj, p, v);
+            if (ch.redessiner) { Rc.modif(); dessinerFormulaire(); return; }
         } else if (t.dataset.mpEn) {
-            const { l, p } = cibleMep(t, 'data-mp-en');
-            const fr = lireChemin(l._mep, p);
+            const { Rc, p } = cibleMep(t, 'data-mp-en');
+            const fr = lireChemin(Rc.obj, p);
             if (!fr) { message('Écris d\'abord le texte français.', 'alerte'); return; }
-            (l._enMep = l._enMep || {})[fr] = t.value;
+            Rc.en[fr] = t.value;
         } else if (t.dataset.mpMulti) {
-            const { l, p } = cibleMep(t, 'data-mp-multi');
-            poserChemin(l._mep, p, [...document.querySelectorAll('[data-mp-multi="' + t.dataset.mpMulti + '"]:checked')].map(x => x.value));
-            mepModifiee(l); return;
+            const { Rc, p } = cibleMep(t, 'data-mp-multi');
+            poserChemin(Rc.obj, p, [...document.querySelectorAll('[data-mp-multi="' + t.dataset.mpMulti + '"]:checked')].map(x => x.value));
+            Rc.modif(); return;
         } else return;
-        mepModifiee(cibleMep(t, t.dataset.mp ? 'data-mp' : 'data-mp-en').l);
+        cibleMep(t, t.dataset.mp ? 'data-mp' : 'data-mp-en').Rc.modif();
     }
     function actionMep(b) {
         const act = b.dataset.mpAct;
@@ -726,13 +737,13 @@
             else ouvrirApercu(l);
             return;
         }
-        const { l, p } = cibleMep(b, 'data-mp');
-        const k = Number(b.dataset.k), ch = champMep(l, p);
-        let t = lireChemin(l._mep, p);
-        if (act === 'vider') { poserChemin(l._mep, p, ''); }
+        const { Rc, p } = cibleMep(b, 'data-mp');
+        const k = Number(b.dataset.k), ch = champMep(Rc, p);
+        let t = lireChemin(Rc.obj, p);
+        if (act === 'vider') { poserChemin(Rc.obj, p, ''); }
         else if (act === 'ajouter') {
-            if (!Array.isArray(t)) { t = []; poserChemin(l._mep, p, t); }
-            const nv = ch.sorte === 'textes' ? '' : {};
+            if (!Array.isArray(t)) { t = []; poserChemin(Rc.obj, p, t); }
+            const nv = ch.sorte === 'textes' ? '' : (ch.nouveau ? ch.nouveau(Rc.obj, t) : {});
             // Zones à toucher : le nouvel élément apparaît au milieu de l'image, son point visé juste dessous.
             if (ch.zones) ch.zones.points.forEach((pt, n) => { nv[pt.x] = 50; nv[pt.y] = n ? 62 : 45; });
             t.push(nv);
@@ -740,11 +751,11 @@
         else if (act === 'retirer') t.splice(k, 1);
         else if (act === 'haut' || act === 'bas') { const j = k + (act === 'haut' ? -1 : 1); if (j < 0 || j >= t.length) return; [t[k], t[j]] = [t[j], t[k]]; }
         else if (act === 'reprendre') {
-            if (!Array.isArray(t)) { t = []; poserChemin(l._mep, p, t); }
+            if (!Array.isArray(t)) { t = []; poserChemin(Rc.obj, p, t); }
             const deja = new Set(t.map(x => x.src));
-            for (const v of imagesDeLaPage(l._mep)) if (!deja.has(v.src)) { t.push(v); deja.add(v.src); }
+            for (const v of imagesDeLaPage(Rc.obj)) if (!deja.has(v.src)) { t.push(v); deja.add(v.src); }
         }
-        mepModifiee(l);
+        Rc.modif();
         dessinerFormulaire();
     }
     // Les images posées par la mise en page, avec leur légende (pour remplir un dossier).
@@ -830,9 +841,9 @@
 
     // ── Envoi d'une image ou d'un son de mise en page ──
     async function envoyerFichierMep(t) {
-        const { l, p } = cibleMep(t, 'data-mp-fichier');
+        const { Rc, p } = cibleMep(t, 'data-mp-fichier');
         const fichier = t.files[0]; if (!fichier) return;
-        const ch = champMep(l, p) || {};
+        const ch = champMep(Rc, p) || {};
         const zoneMsg = document.querySelector('[data-msg="' + CSS.escape(t.dataset.mpFichier) + '"]');
         const msg = (s, k) => { if (zoneMsg) { zoneMsg.textContent = s; zoneMsg.className = 'msg' + (k ? ' ' + k : ''); } };
         try {
@@ -854,19 +865,19 @@
                 ext = 'webp'; type = 'image/webp';
                 info = cv.width + ' × ' + cv.height + ', ' + Math.round(blob.size / 1024) + ' Ko';
                 // L'objet des bulles : sa proportion règle la zone des bulles.
-                if (l._mep.template === 'presse_bulles' && p === 'image') l._mep.imageRatio = Math.round(img.naturalWidth / img.naturalHeight * 1000) / 1000;
+                if (Rc.obj.template === 'presse_bulles' && p === 'image') Rc.obj.imageRatio = Math.round(img.naturalWidth / img.naturalHeight * 1000) / 1000;
             }
             let url;
             if (MAQUETTE) url = URL.createObjectURL(blob);
             else {
                 msg('Envoi (' + Math.round(blob.size / 1024) + ' Ko)…');
-                const chemin = 'carnet/' + (courant.carte.id || 'sans_id') + '/' + Date.now() + '.' + ext;
+                const chemin = (Rc.dossier || 'carnet') + '/' + (Rc.sousDossier || courant.carte.id || 'sans_id') + '/' + Date.now() + '.' + ext;
                 const r = await session.client.storage.from('images').upload(chemin, blob, { contentType: type, cacheControl: '31536000' });
                 if (r.error) throw r.error;
                 url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
             }
-            poserChemin(l._mep, p, url);
-            mepModifiee(l);
+            poserChemin(Rc.obj, p, url);
+            Rc.modif();
             dessinerFormulaire();
             const z = document.querySelector('[data-msg="' + CSS.escape(t.dataset.mpFichier) + '"]');
             if (z) { z.textContent = 'Envoyé (' + info + ').'; z.className = 'msg ok'; }
