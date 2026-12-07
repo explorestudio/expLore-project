@@ -123,7 +123,7 @@
     <div id="ecranTableau" style="display:none">
         <div class="entete">
             <h1>Exp<em>Lore</em> · Tableau de bord</h1>
-            <div class="compte"><a href="contenu.html" style="color:inherit">Contenu du jeu →</a> · <span id="compteEmail"></span> <button class="bouton discret" id="boutonDeconnexion">Se déconnecter</button></div>
+            <div class="compte"><a href="editeur.html" style="color:inherit">Éditeur</a> · <a href="contenu.html" style="color:inherit">Publier</a> · <span id="compteEmail"></span> <button class="bouton discret" id="boutonDeconnexion">Se déconnecter</button></div>
         </div>
         <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : toutes les données de cette page sont <b>fictives</b>, inventées pour juger la mise en page.</div>
         <div class="filtres">
@@ -294,8 +294,9 @@
             $('etapeCode').style.display = 'none'; $('etapeEmail').style.display = '';
             return montrerConnexion('Ce compte (' + (user.email || '?') + ') n\'a pas accès au tableau de bord. Il doit être ajouté à la table « admins ».', true);
         }
-        // Venu de la page Contenu sans être connecté : on y retourne.
-        if (new URLSearchParams(location.search).get('retour') === 'contenu') return location.replace('contenu.html');
+        // Venu de la page Contenu ou de l'éditeur sans être connecté : on y retourne.
+        const retour = new URLSearchParams(location.search).get('retour');
+        if (retour === 'contenu' || retour === 'editeur') return location.replace(retour + '.html');
         $('ecranConnexion').style.display = 'none';
         $('ecranTableau').style.display = '';
         $('compteEmail').textContent = user.email || '';

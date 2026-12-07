@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ExpLore · Éditeur de cartes</title>
+<!--
+    Éditeur du contenu d'ExpLore (étape 3b, 07/12/2026) : les cartes.
+    Écrit dans le BROUILLON (table « brouillon » de Supabase), commun à tous
+    les admins ; la page Contenu (contenu.html) le publie vers les applis.
+    Les formulaires viennent des modèles (modeles.js).
+    Images : déposées dans l'espace « images » de Supabase, en WebP.
+    Connexion : celle du tableau de bord. Règles : jeu/supabase/06-editeur.sql.
+    ?maquette : le contenu du dépôt, rien n'est enregistré (pour essayer).
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.4.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.4.1/dist/maplibre-gl.js"></script>
+<script src="commun.js"></script>
+<script src="modeles.js"></script>
+<style>
+    :root {
+        color-scheme: dark;
+        --page: #120c22; --surface-1: #1c1430; --surface-2: #261c40; --surface-3: #33275a;
+        --text-primary: #efe9dc; --text-secondary: #a89fc0;
+        --accent: #c08a1e; --good: #5fb98b; --warning: #e0a63a; --critical: #eb6263;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .racine { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+    h1 { font: 600 22px Georgia, serif; margin: 0; }
+    h1 em { color: var(--accent); font-style: normal; }
+    h2 { font-size: 15px; margin: 0 0 8px; }
+    h3 { font-size: 13px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; }
+    a { color: var(--text-secondary); }
+    .sous { color: var(--text-secondary); font-size: 12.5px; }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+    .entete .compte { margin-left: auto; color: var(--text-secondary); font-size: 12.5px; }
+    .bandeau { background: #3a2a10; color: #f2d79a; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; }
+    .etat-brouillon { background: var(--surface-1); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: var(--text-secondary); }
+    .etat-brouillon b { color: var(--text-primary); }
+    .carte { background: var(--surface-1); border-radius: 12px; padding: 16px; }
+    .disposition { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 860px) { .disposition { grid-template-columns: 1fr; } }
+
+    /* Liste des cartes */
+    .liste { position: sticky; top: 10px; max-height: calc(100vh - 20px); display: flex; flex-direction: column; }
+    .liste input, .liste select { width: 100%; margin-bottom: 8px; }
+    .elements { overflow-y: auto; flex: 1; margin: 4px -6px 0; }
+    .element { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; cursor: pointer; }
+    .element:hover { background: var(--surface-2); }
+    .element.actif { background: var(--surface-3); }
+    .element .ic { width: 24px; text-align: center; font-size: 16px; }
+    .element .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .element .pt { font-size: 11px; color: var(--text-secondary); }
+    .groupe-titre { font-size: 11.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 10px 6px 2px; }
+
+    /* Formulaire */
+    .champ { margin-bottom: 12px; }
+    .champ > label, .champ > .lib { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .champ .aide { font-size: 12px; color: var(--text-secondary); margin-top: 3px; opacity: .85; }
+    .champ.ko input, .champ.ko textarea, .champ.ko select { border-color: var(--critical); }
+    .champ .err { color: var(--critical); font-size: 12px; margin-top: 3px; }
+    input[type=text], input[type=number], textarea, select {
+        width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--surface-3);
+        background: var(--page); color: var(--text-primary); font: inherit; }
+    input[readonly] { opacity: .6; }
+    textarea { min-height: 70px; resize: vertical; }
+    input.emoji { width: 80px; font-size: 20px; text-align: center; }
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .duo .langue { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+    .rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
+    .coches { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .coches label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+    .visuel { display: flex; gap: 14px; align-items: flex-start; }
+    .visuel .apercu { width: 120px; aspect-ratio: 9/16; border-radius: 8px; background: var(--surface-2) center/cover no-repeat;
+                      display: flex; align-items: center; justify-content: center; font-size: 34px; flex: none; }
+    .carto { height: 320px; border-radius: 10px; overflow: hidden; margin: 6px 0; }
+    .alerte { color: var(--warning); font-size: 12.5px; margin-top: 4px; }
+    .barre { position: sticky; bottom: 0; background: var(--surface-1); border-top: 1px solid var(--surface-2);
+             padding: 12px 0 4px; margin-top: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .bouton { background: var(--accent); color: #1a0f05; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+    .bouton:disabled { opacity: .4; cursor: default; }
+    .bouton.second { background: var(--surface-2); color: var(--text-primary); font-weight: 500; }
+    .bouton.confirmer { background: var(--warning); }
+    .msg { color: var(--text-secondary); font-size: 13px; }
+    .msg.ok { color: var(--good); } .msg.ko { color: var(--critical); } .msg.alerte { color: var(--warning); }
+    ul.erreurs { margin: 6px 0 0; padding-left: 18px; color: var(--critical); font-size: 13px; }
+    ul.alertes { margin: 6px 0 0; padding-left: 18px; color: var(--warning); font-size: 13px; }
+    .vide { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="racine">
+    <div class="entete">
+        <h1>Exp<em>Lore</em> · Éditeur de cartes</h1>
+        <div class="compte"><a href="./">Tableau de bord</a> · <a href="contenu.html">Publier →</a> · <span id="compteEmail"></span></div>
+    </div>
+    <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : le contenu du dépôt, <b>rien n'est enregistré</b> ni envoyé.</div>
+    <div id="nonConnecte" class="carte" style="display:none">
+        <p id="msgAcces">Connecte-toi d'abord au tableau de bord.</p>
+        <a class="bouton" id="lienConnexion" href="./?retour=editeur" style="text-decoration:none;display:inline-block">Se connecter</a>
+    </div>
+    <div id="sansBrouillon" class="carte" style="display:none">
+        <h2>Pas encore de brouillon</h2>
+        <p class="sous">Le brouillon est la copie du contenu que l'éditeur modifie, avant publication. On le crée une fois.</p>
+        <div id="choixCreation"></div>
+        <p class="msg" id="msgCreation"></p>
+    </div>
+
+    <div id="page" style="display:none">
+        <div class="etat-brouillon" id="etatBrouillon"></div>
+        <div class="disposition">
+            <div class="carte liste">
+                <input type="text" id="recherche" placeholder="Chercher une carte…">
+                <select id="filtreGroupe"><option value="">Tous les paquets</option></select>
+                <button class="bouton second" id="boutonNouvelle">+ Nouvelle carte</button>
+                <div class="elements" id="elements"></div>
+            </div>
+            <div class="carte" id="formulaire"><div class="vide">Choisis une carte à gauche, ou crée-en une.</div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    const A = window.Admin, M = window.MODELES.carte, $ = A.$, esc = A.echapper;
+    const MAQUETTE = new URLSearchParams(location.search).has('maquette');
+    const STYLE_CARTE = 'https://tiles.openfreemap.org/styles/bright';   // celui du jeu
+    const RAYON_DEFAUT = 60;                                              // COLLECTION_RADIUS du jeu
+    const LYON = { latMin: 45.65, latMax: 45.85, lngMin: 4.70, lngMax: 5.05 };
+    let session = null;          // { client, user }
+    let brouillon = null;        // { donnees, revision, modifie_le }
+    let C = null;                // = brouillon.donnees
+    let enLigne = null;          // dernière version publiée { version, donnees }
+    let courant = null;          // carte en cours d'édition (voir ouvrir)
+    let carto = null;            // carte MapLibre du lieu
+
+    // ══════════ Lecture du contenu ══════════
+    function toutesLesCartes(D) {
+        const l = [];
+        for (const [g, col] of Object.entries((D || C).COLLECTIONS || {})) for (const c of (col.cards || [])) l.push({ carte: c, groupe: g });
+        return l;
+    }
+    const poiPropre = (D, id) => (D.POIS || []).find(p => p.localCardId === id) || null;
+    // Ce qui appartient à une carte dans le contenu : sert à voir si un autre
+    // admin l'a changée entre-temps.
+    function extraire(D, id) {
+        const e = toutesLesCartes(D).find(x => x.carte.id === id);
+        if (!e) return null;
+        const t = D.I18N_EN || {};
+        return { carte: e.carte, groupe: e.groupe, poi: poiPropre(D, id),
+                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] } };
+    }
+    function urlImage(u) {
+        if (!u) return '';
+        return u.startsWith('./main/img/') ? '../medias/img/' + u.slice('./main/img/'.length) : u;
+    }
+
+    // ══════════ Liste ══════════
+    function dessinerListe() {
+        const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
+        let html = '', groupePrec = null;
+        for (const { carte: c, groupe } of toutesLesCartes()) {
+            if (g && groupe !== g) continue;
+            if (q && !((c.name || '') + ' ' + c.id).toLowerCase().includes(q)) continue;
+            if (groupe !== groupePrec) { html += '<div class="groupe-titre">' + esc((C.COLLECTIONS[groupe] || {}).name || groupe) + '</div>'; groupePrec = groupe; }
+            const poi = poiPropre(C, c.id);
+            const notes = [c.cardKind === 'thematic' ? 'thématique' : '', !c.art ? 'sans image' : '', poi && poi.disabled ? 'lieu désactivé' : ''].filter(Boolean).join(' · ');
+            html += '<div class="element' + (courant && courant.idAvant === c.id ? ' actif' : '') + '" data-id="' + esc(c.id) + '"><span class="ic">' + esc(c.clueIcon || '❖') +
+                '</span><span class="nm">' + esc(c.name || c.id) + (notes ? '<div class="pt">' + esc(notes) + '</div>' : '') + '</span></div>';
+        }
+        $('elements').innerHTML = html || '<p class="sous" style="padding:6px">Aucune carte.</p>';
+    }
+    $('recherche').oninput = dessinerListe;
+    $('filtreGroupe').onchange = dessinerListe;
+    $('elements').addEventListener('click', (e) => {
+        const el = e.target.closest('[data-id]'); if (!el) return;
+        if (!quitterSiPossible()) return;
+        ouvrir(el.dataset.id);
+    });
+    $('boutonNouvelle').onclick = () => { if (quitterSiPossible()) ouvrir(null); };
+
+    // Modifications non enregistrées : un premier clic prévient, le second abandonne.
+    let avertiQuitter = false;
+    function quitterSiPossible() {
+        if (!courant || !courant.modifie || avertiQuitter) { avertiQuitter = false; return true; }
+        avertiQuitter = true;
+        message('Modifications non enregistrées. Enregistre-les, ou clique à nouveau pour les abandonner.', 'alerte');
+        return false;
+    }
+
+    // ══════════ Édition ══════════
+    function ouvrir(id) {
+        avertiQuitter = false;
+        if (id) {
+            const e = extraire(C, id);
+            courant = { nouveau: false, idAvant: id, instantane: A.copie(e), carte: A.copie(e.carte), groupe: e.groupe,
+                        poi: A.copie(e.poi), trad: { name: e.trad.name || '', incipit: e.trad.incipit || '' }, idTouche: true };
+            if (!courant.poi && courant.carte.poiId) courant.poiPartage = (C.POIS || []).find(p => p.id === courant.carte.poiId) || null;
+        } else {
+            const groupe = $('filtreGroupe').value || Object.keys(C.COLLECTIONS)[0];
+            courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, trad: { name: '', incipit: '' }, idTouche: false };
+        }
+        courant.modifie = false;
+        courant.erreurs = {};
+        if (courant.carte.cardKind === 'local' && !courant.poi && !courant.poiPartage) courant.poi = nouveauLieu();
+        dessinerFormulaire();
+        dessinerListe();
+    }
+    function nouveauLieu() {
+        return { id: '', name: courant.carte.name || '', lat: 45.7578, lng: 4.832, localCardId: courant.carte.id || '', thematicPool: [] };
+    }
+
+    const lire = (cle) => cle === '_groupe' ? courant.groupe : courant.carte[cle];
+    function ecrire(cle, v) {
+        if (cle === '_groupe') courant.groupe = v; else courant.carte[cle] = v;
+        courant.modifie = true;
+    }
+    const options = (ch) => typeof ch.options === 'function' ? ch.options(C) : (ch.options || []);
+    // Un champ figé après la création : l'identifiant (sauvegardes des joueurs) et
+    // la sorte (une carte ancrée a un lieu ; pour la retirer de la mappe, on désactive le lieu).
+    const fige = (ch) => !courant.nouveau && (ch.cle === 'id' || ch.cle === 'cardKind');
+
+    function htmlChamp(ch) {
+        const v = lire(ch.cle), err = courant.erreurs[ch.cle];
+        const nomAttr = ' data-cle="' + ch.cle + '"' + (fige(ch) ? ' disabled' : '');
+        let corps = '';
+        switch (ch.sorte) {
+            case 'texte': case 'identifiant': case 'emoji':
+                corps = '<input type="text"' + nomAttr + (ch.sorte === 'emoji' ? ' class="emoji" maxlength="12"' : '') +
+                    (ch.sorte === 'identifiant' && fige(ch) ? ' readonly' : '') + ' value="' + esc(v || '') + '">';
+                break;
+            case 'texteLong':
+                corps = '<textarea' + nomAttr + '>' + esc(v || '') + '</textarea>';
+                break;
+            case 'choix':
+                corps = '<select' + nomAttr + '>' + options(ch).map(([o, l]) => '<option value="' + esc(o) + '"' + ((v || '') === o ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+                break;
+            case 'multi': {
+                const vs = Array.isArray(v) ? v : [];
+                const opts = options(ch);
+                vs.filter(x => !opts.some(o => o[0] === x)).forEach(x => opts.push([x, x]));   // valeurs inconnues : gardées
+                corps = '<div class="coches">' + opts.map(([o, l]) => '<label><input type="checkbox" data-multi="' + ch.cle + '" value="' + esc(o) + '"' + (vs.includes(o) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('') + '</div>';
+                break;
+            }
+            case 'case':
+                corps = '<div class="coches"><label><input type="checkbox"' + nomAttr + (v ? ' checked' : '') + '> oui</label></div>';
+                break;
+            case 'image': {
+                const u = urlImage(v);
+                corps = '<div class="visuel"><div class="apercu" id="apercuImage" style="' + (u ? 'background-image:url(\'' + esc(u) + '\')' : '') + '">' + (u ? '' : esc(courant.carte.clueIcon || '❖')) + '</div><div>' +
+                    '<input type="file" accept="image/*" data-image="' + ch.cle + '"><div class="msg" id="msgImage" style="margin-top:6px"></div>' +
+                    (v ? '<button class="bouton second" data-retirer-image="' + ch.cle + '" style="margin-top:6px">Retirer l\'image</button>' : '') + '</div></div>';
+                break;
+            }
+            case 'lieu':
+                corps = htmlLieu();
+                break;
+        }
+        let trad = '';
+        if (ch.traduire) {
+            corps = '<div class="duo"><div><div class="langue">Français</div>' + corps + '</div><div><div class="langue">Anglais (facultatif)</div>' +
+                (ch.sorte === 'texteLong' ? '<textarea data-trad="' + ch.cle + '">' + esc(courant.trad[ch.cle] || '') + '</textarea>'
+                                          : '<input type="text" data-trad="' + ch.cle + '" value="' + esc(courant.trad[ch.cle] || '') + '">') + '</div></div>';
+        }
+        return '<div class="champ' + (err ? ' ko' : '') + '"><span class="lib">' + esc(ch.libelle) + (ch.requis ? ' *' : '') + '</span>' + corps + trad +
+            (err ? '<div class="err">' + esc(err) + '</div>' : '') + (ch.aide ? '<div class="aide">' + esc(ch.aide) + '</div>' : '') + '</div>';
+    }
+
+    function htmlLieu() {
+        if (courant.poiPartage && !courant.poi) {
+            const p = courant.poiPartage, prop = toutesLesCartes().find(x => x.carte.id === p.localCardId);
+            return '<p class="sous">Cette carte est rattachée au lieu « ' + esc(p.name) + ' », qui appartient à la carte « ' + esc(prop ? prop.carte.name : p.localCardId) +
+                ' ». Son emplacement se règle depuis cette carte-là.</p>';
+        }
+        const p = courant.poi;
+        return '<div class="rangee"><div class="champ"><span class="lib">Nom du lieu</span><input type="text" data-lieu="name" value="' + esc(p.name || '') + '"></div>' +
+            '<div class="champ"><span class="lib">Rayon de collecte (m)</span><input type="number" min="20" max="200" data-lieu="radius" placeholder="' + RAYON_DEFAUT + '" value="' + esc(p.radius || '') + '"></div></div>' +
+            '<div class="carto" id="carto"></div>' +
+            '<div class="rangee"><div class="champ"><span class="lib">Latitude</span><input type="number" step="0.00001" data-lieu="lat" value="' + p.lat + '"></div>' +
+            '<div class="champ"><span class="lib">Longitude</span><input type="number" step="0.00001" data-lieu="lng" value="' + p.lng + '"></div></div>' +
+            '<div class="alerte" id="alerteEau" style="display:none">⚠ Le repère tombe dans l\'eau (Rhône, Saône…). Ponts tolérés.</div>' +
+            '<div class="coches" style="margin-top:6px"><label><input type="checkbox" data-lieu="gated"' + (p.gated ? ' checked' : '') + '> Caché jusqu\'au rendez-vous de Bellecour (parcours « Lyon, ville du livre »)</label>' +
+            '<label><input type="checkbox" data-lieu="disabled"' + (p.disabled ? ' checked' : '') + '> Désactivé (invisible dans le jeu)</label></div>';
+    }
+
+    function dessinerFormulaire() {
+        if (carto) { carto.remove(); carto = null; }
+        const c = courant.carte;
+        let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
+        for (const s of M.sections) {
+            if (s.si && !s.si(c)) continue;
+            html += '<h3>' + esc(s.titre) + '</h3>';
+            const champs = s.champs.filter(ch => !ch.si || ch.si(c));
+            const courts = champs.filter(ch => ['choix', 'emoji', 'identifiant'].includes(ch.sorte));
+            for (const ch of champs) {
+                if (courts.includes(ch)) continue;
+                html += htmlChamp(ch);
+            }
+            if (courts.length) html += '<div class="rangee">' + courts.map(htmlChamp).join('') + '</div>';
+        }
+        html += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div>' +
+            '<div id="bilan"></div>';
+        $('formulaire').innerHTML = html;
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrir(courant.idAvant); if (!courant.idAvant) $('formulaire').innerHTML = '<div class="vide">Choisis une carte à gauche, ou crée-en une.</div>'; };
+        if ($('carto')) creerCarto();
+    }
+
+    // Saisie : texte → modèle sans redessiner ; choix et cases → redessiner (champs conditionnels).
+    // Une correction efface l'erreur affichée du champ.
+    function effacerErreur(t) {
+        const cle = t.dataset.cle || t.dataset.trad || t.dataset.multi || (t.dataset.lieu ? '_lieu' : null);
+        if (!cle || !courant.erreurs[cle]) return;
+        delete courant.erreurs[cle];
+        const champ = t.closest('.champ.ko') || (cle === '_lieu' && document.querySelector('[data-lieu]').closest('.champ.ko'));
+        if (champ) { champ.classList.remove('ko'); const er = champ.querySelector(':scope > .err'); if (er) er.remove(); }
+        if (confirmerAlertes) { confirmerAlertes = false; $('boutonEnregistrer').textContent = 'Enregistrer dans le brouillon'; $('boutonEnregistrer').classList.remove('confirmer'); $('bilan').innerHTML = ''; }
+    }
+    $('formulaire').addEventListener('input', (e) => {
+        const t = e.target;
+        effacerErreur(t);
+        if (t.dataset.cle && (t.tagName === 'TEXTAREA' || t.type === 'text')) {
+            ecrire(t.dataset.cle, t.value);
+            if (t.dataset.cle === 'name' && courant.nouveau && !courant.idTouche) {
+                courant.carte.id = identifiantPour(t.value);
+                const champId = document.querySelector('[data-cle="id"]'); if (champId) champId.value = courant.carte.id;
+            }
+            if (t.dataset.cle === 'id') courant.idTouche = true;
+            // Lieu neuf : il prend le nom de la carte tant qu'on ne l'a pas renommé.
+            if (t.dataset.cle === 'name' && courant.poi && !courant.poi.id && !courant.lieuNomme) {
+                courant.poi.name = t.value;
+                const n = document.querySelector('[data-lieu="name"]'); if (n) n.value = t.value;
+            }
+        }
+        if (t.dataset.trad) { courant.trad[t.dataset.trad] = t.value; courant.modifie = true; }
+        if (t.dataset.lieu && ['name', 'radius', 'lat', 'lng'].includes(t.dataset.lieu)) {
+            const k = t.dataset.lieu;
+            if (k === 'name') { courant.poi.name = t.value; courant.lieuNomme = true; }
+            else if (k === 'radius') { const n = Math.round(Number(t.value)); if (t.value === '' || !n) delete courant.poi.radius; else courant.poi.radius = n; majCercle(); }
+            else { const n = Number(t.value); if (Number.isFinite(n)) { courant.poi[k] = n; placerRepere(true); } }
+            courant.modifie = true;
+        }
+    });
+    $('formulaire').addEventListener('change', (e) => {
+        const t = e.target;
+        effacerErreur(t);
+        if (t.dataset.cle && t.tagName === 'SELECT') { ecrire(t.dataset.cle, t.value); if (t.dataset.cle === 'cardKind') changerSorte(); dessinerFormulaire(); }
+        else if (t.dataset.cle && t.type === 'checkbox') { ecrire(t.dataset.cle, t.checked); }
+        else if (t.dataset.multi) {
+            const k = t.dataset.multi;
+            ecrire(k, [...document.querySelectorAll('[data-multi="' + k + '"]:checked')].map(x => x.value));
+        }
+        else if (t.dataset.lieu === 'gated') { if (t.checked) courant.poi.gated = 'ville_du_livre'; else delete courant.poi.gated; courant.modifie = true; }
+        else if (t.dataset.lieu === 'disabled') { if (t.checked) courant.poi.disabled = true; else delete courant.poi.disabled; courant.modifie = true; }
+        else if (t.dataset.image) envoyerImage(t.dataset.image, t.files[0]);
+    });
+    $('formulaire').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-retirer-image]'); if (!b) return;
+        ecrire(b.dataset.retirerImage, ''); dessinerFormulaire();
+    });
+    function changerSorte() {
+        if (courant.carte.cardKind === 'local' && !courant.poi) courant.poi = nouveauLieu();
+        if (courant.carte.cardKind !== 'local') courant.poi = null;
+    }
+    function identifiantPour(nom) {
+        const base = 'card_' + nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+        const pris = new Set(toutesLesCartes().map(x => x.carte.id));
+        let id = base, n = 2;
+        while (pris.has(id)) id = base + '_' + n++;
+        return id;
+    }
+
+    // ── Carte du lieu ──
+    let repere = null;
+    function creerCarto() {
+        const p = courant.poi;
+        carto = new maplibregl.Map({ container: 'carto', style: STYLE_CARTE, center: [p.lng, p.lat], zoom: 16.3, attributionControl: { compact: true } });
+        carto.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        repere = new maplibregl.Marker({ draggable: true, color: '#c08a1e' }).setLngLat([p.lng, p.lat]).addTo(carto);
+        repere.on('dragend', () => {
+            const ll = repere.getLngLat();
+            courant.poi.lat = Math.round(ll.lat * 1e5) / 1e5; courant.poi.lng = Math.round(ll.lng * 1e5) / 1e5;
+            courant.modifie = true;
+            document.querySelector('[data-lieu="lat"]').value = courant.poi.lat;
+            document.querySelector('[data-lieu="lng"]').value = courant.poi.lng;
+            majCercle(); verifierEau();
+        });
+        carto.on('load', () => {
+            carto.addSource('rayon', { type: 'geojson', data: cercle() });
+            carto.addLayer({ id: 'rayon', type: 'fill', source: 'rayon', paint: { 'fill-color': '#c08a1e', 'fill-opacity': 0.15 } });
+            carto.addLayer({ id: 'rayon-bord', type: 'line', source: 'rayon', paint: { 'line-color': '#c08a1e', 'line-width': 2, 'line-dasharray': [2, 2] } });
+            carto.once('idle', verifierEau);
+        });
+    }
+    function cercle() {
+        const p = courant.poi, r = p.radius || RAYON_DEFAUT, pts = [];
+        for (let i = 0; i <= 48; i++) {
+            const a = i / 48 * 2 * Math.PI;
+            pts.push([p.lng + (r * Math.sin(a)) / (111320 * Math.cos(p.lat * Math.PI / 180)), p.lat + (r * Math.cos(a)) / 110540]);
+        }
+        return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } };
+    }
+    function majCercle() { if (carto && carto.getSource('rayon')) carto.getSource('rayon').setData(cercle()); }
+    function placerRepere(centrer) {
+        if (!carto || !repere) return;
+        repere.setLngLat([courant.poi.lng, courant.poi.lat]);
+        if (centrer) carto.setCenter([courant.poi.lng, courant.poi.lat]);
+        majCercle();
+        carto.once('idle', verifierEau);
+    }
+    // Règle « pas de point dans l'eau » (ponts tolérés), lue sur la carte affichée.
+    function verifierEau() {
+        if (!carto || !courant || !courant.poi) return;
+        const px = carto.project([courant.poi.lng, courant.poi.lat]);
+        const f = carto.queryRenderedFeatures(px);
+        const eau = f.some(x => x.sourceLayer === 'water');
+        const pont = f.some(x => x.sourceLayer === 'transportation' && x.properties && x.properties.brunnel === 'bridge');
+        courant.eau = eau && !pont;
+        const a = $('alerteEau'); if (a) a.style.display = courant.eau ? '' : 'none';
+    }
+
+    // ── Image : redimensionnée, convertie en WebP, déposée dans Supabase ──
+    async function envoyerImage(cle, fichier) {
+        if (!fichier) return;
+        const ch = M.sections.flatMap(s => s.champs).find(x => x.cle === cle);
+        const msg = (t, k) => { $('msgImage').textContent = t; $('msgImage').className = 'msg' + (k ? ' ' + k : ''); };
+        try {
+            msg('Préparation…');
+            const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image illisible')); i.src = URL.createObjectURL(fichier); });
+            const k = Math.min(1, ch.largeur / img.naturalWidth, ch.hauteur / img.naturalHeight);
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            const blob = await new Promise(ok => cv.toBlob(ok, 'image/webp', 0.86));
+            if (!blob) throw new Error('conversion WebP impossible');
+            const ratio = img.naturalWidth / img.naturalHeight, attendu = ch.largeur / ch.hauteur;
+            const ecart = Math.abs(ratio - attendu) / attendu > 0.04;
+            let url;
+            if (MAQUETTE) url = URL.createObjectURL(blob);
+            else {
+                msg('Envoi (' + Math.round(blob.size / 1024) + ' Ko)…');
+                const chemin = ch.dossier + '/' + (courant.carte.id || 'sans_id') + '/' + Date.now() + '.webp';
+                const r = await session.client.storage.from('images').upload(chemin, blob, { contentType: 'image/webp', cacheControl: '31536000' });
+                if (r.error) throw r.error;
+                url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
+            }
+            ecrire(cle, url);
+            dessinerFormulaire();
+            msg('Image prête (' + cv.width + ' × ' + cv.height + ', ' + Math.round(blob.size / 1024) + ' Ko).' + (ecart ? ' ⚠ Pas au format portrait 9:16 : le jeu la recadrera.' : ''), ecart ? 'alerte' : 'ok');
+        } catch (e) { msg('Échec : ' + (e.message || e), 'ko'); }
+    }
+
+    // ══════════ Vérifications ══════════
+    function valider() {
+        const err = {}, alertes = [];
+        const c = courant.carte;
+        const autres = toutesLesCartes().filter(x => x.carte.id !== courant.idAvant).map(x => x.carte);
+        for (const s of M.sections) {
+            if (s.si && !s.si(c)) continue;
+            for (const ch of s.champs) {
+                if (ch.si && !ch.si(c)) continue;
+                const v = lire(ch.cle);
+                const vide = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length);
+                if (ch.requis && vide) { err[ch.cle] = 'À remplir.'; continue; }
+                if (ch.unique && !vide && autres.some(o => String(o[ch.cle] || '').trim().toLowerCase() === String(v).trim().toLowerCase()))
+                    err[ch.cle] = 'Déjà pris par une autre carte.';
+            }
+        }
+        if (c.id && !/^[a-z0-9_]+$/.test(c.id)) err.id = 'Minuscules, chiffres et _ seulement.';
+        if (c.supertype2 && c.supertype2 === c.supertype) err.supertype2 = 'Différent du premier univers.';
+        if (c.cardKind === 'local' && courant.poi) {
+            const p = courant.poi;
+            if (!(p.lat > LYON.latMin && p.lat < LYON.latMax && p.lng > LYON.lngMin && p.lng < LYON.lngMax)) err._lieu = 'Le lieu doit être à Lyon.';
+            else if (!String(p.name || '').trim()) err._lieu = 'Le lieu a besoin d\'un nom.';
+            if (p.radius && (p.radius < 20 || p.radius > 200)) err._lieu = 'Rayon entre 20 et 200 m.';
+            if (courant.eau) alertes.push('Le repère du lieu tombe dans l\'eau.');
+        }
+        if (!c.art) alertes.push('Pas d\'image : le jeu affichera l\'icône.');
+        if (!courant.trad.name && !courant.trad.incipit) alertes.push('Pas de traduction anglaise : les joueurs anglophones liront le français.');
+        return { err, alertes };
+    }
+
+    // ══════════ Enregistrement ══════════
+    // Applique la carte éditée au contenu D (modifié sur place).
+    function appliquer(D, ed, instantane) {
+        const avant = instantane ? instantane.carte : null;
+        const id = ed.carte.id;
+        // 1. La carte : on part de l'ancienne (champs inconnus et ordre gardés).
+        const sortie = avant ? A.copie(avant) : {};
+        const visibles = new Set(M.sections.filter(s => !s.si || s.si(ed.carte)).flatMap(s => s.champs.filter(ch => !ch.si || ch.si(ed.carte)).map(ch => ch.cle)));
+        const geres = new Set(M.sections.flatMap(s => s.champs.map(ch => ch.cle)).filter(k => !k.startsWith('_')));
+        for (const k of geres) {
+            const v = ed.carte[k];
+            const vide = v == null || v === '' || v === false || (Array.isArray(v) && !v.length && k !== 'collections');
+            if (!visibles.has(k) || vide) delete sortie[k]; else sortie[k] = typeof v === 'string' ? v.trim() : v;
+        }
+        if (ed.carte.cardKind === 'local' && ed.poi) sortie.poiId = ed.poi.id;
+        else if (ed.carte.cardKind !== 'local') delete sortie.poiId;
+        let rangee = sortie;
+        if (!avant) { rangee = {}; for (const k of M.ordre) if (k in sortie) rangee[k] = sortie[k]; for (const k of Object.keys(sortie)) if (!(k in rangee)) rangee[k] = sortie[k]; }
+        // 2. Sa place dans les paquets.
+        let place = false;
+        for (const [g, col] of Object.entries(D.COLLECTIONS)) {
+            const i = (col.cards || []).findIndex(x => x.id === (avant ? avant.id : id));
+            if (i < 0) continue;
+            if (g === ed.groupe) { col.cards[i] = rangee; place = true; } else col.cards.splice(i, 1);
+        }
+        if (!place) D.COLLECTIONS[ed.groupe].cards.push(rangee);
+        // 3. Son lieu.
+        if (ed.poi) {
+            const p = A.copie(ed.poi);
+            p.localCardId = id;
+            p.name = String(p.name || '').trim();
+            const i = (D.POIS || []).findIndex(x => x.id === p.id);
+            if (i >= 0) { const o = D.POIS[i]; for (const k of Object.keys(o)) if (!(k in p)) delete o[k]; Object.assign(o, p); }
+            else D.POIS.push(p);
+        }
+        // 4. Traductions (dictionnaire I18N_EN, clé = texte français).
+        D.I18N_EN = D.I18N_EN || {};
+        for (const k of ['name', 'incipit']) {
+            const fr = rangee[k], en = String(ed.trad[k] || '').trim();
+            if (!fr) continue;
+            if (en) D.I18N_EN[fr] = en; else if (avant && avant[k] === fr) delete D.I18N_EN[fr];
+        }
+        // 5. L'emoji de la carte dans l'Explorium suit l'icône d'indice.
+        if (D.V2_CARD_META && D.V2_CARD_META[id] && avant && D.V2_CARD_META[id].emoji === avant.clueIcon) D.V2_CARD_META[id].emoji = rangee.clueIcon;
+    }
+
+    let confirmerAlertes = false;
+    async function enregistrer() {
+        const { err, alertes } = valider();
+        courant.erreurs = err;
+        const nErr = Object.keys(err).length;
+        if (nErr) {
+            const champs = Object.keys(err);
+            dessinerFormulaire();
+            message(nErr + ' champ(s) à corriger.', 'ko');
+            const el = document.querySelector('.champ.ko'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return champs;
+        }
+        if (alertes.length && !confirmerAlertes) {
+            confirmerAlertes = true;
+            $('bilan').innerHTML = '<ul class="alertes">' + alertes.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>';
+            $('boutonEnregistrer').textContent = 'Enregistrer quand même';
+            $('boutonEnregistrer').classList.add('confirmer');
+            return;
+        }
+        confirmerAlertes = false;
+        // Lieu neuf : identifiant tiré de celui de la carte.
+        if (courant.poi && !courant.poi.id) {
+            const pris = new Set((C.POIS || []).map(p => p.id));
+            let base = courant.carte.id.replace(/^card_?/, '') || courant.carte.id, id = base, n = 2;
+            while (pris.has(id)) id = base + '_' + n++;
+            courant.poi.id = id;
+        }
+        const ed = { carte: A.copie(courant.carte), groupe: courant.groupe, poi: A.copie(courant.poi), trad: A.copie(courant.trad) };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) { appliquer(C, ed, courant.instantane); }
+            else await enregistrerEnLigne(ed);
+            courant.modifie = false;
+            const id = ed.carte.id;
+            ouvrir(id);
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) {
+            message(e.message || String(e), 'ko');
+            $('boutonEnregistrer').disabled = false;
+        }
+    }
+    // Écriture prudente : si quelqu'un a enregistré entre-temps, on repart de
+    // sa version ; si c'est CETTE carte qu'il a changée, on s'arrête.
+    async function enregistrerEnLigne(ed) {
+        const cl = session.client;
+        for (let essai = 0; essai < 3; essai++) {
+            let D = C, rev = brouillon.revision;
+            const r = await cl.from('brouillon').select('revision').eq('id', 1).single();
+            if (r.error) throw r.error;
+            if (r.data.revision !== rev) {
+                const f = await cl.from('brouillon').select('donnees,revision,modifie_le').eq('id', 1).single();
+                if (f.error) throw f.error;
+                D = f.data.donnees; rev = f.data.revision;
+                brouillon = f.data; C = D;
+                if (courant.idAvant && !A.egal(extraire(D, courant.idAvant), courant.instantane))
+                    throw new Error('Cette carte a été modifiée entre-temps par un autre enregistrement. Tes changements ne sont pas enregistrés : note-les, puis rouvre la carte.');
+            }
+            const nv = A.copie(D);
+            appliquer(nv, ed, courant.instantane);
+            const u = await cl.from('brouillon').update({ donnees: nv, revision: rev + 1 }).eq('id', 1).eq('revision', rev).select('revision,modifie_le');
+            if (u.error) throw u.error;
+            if (!u.data.length) continue;   // enregistré par quelqu'un d'autre à l'instant : on recommence
+            brouillon = { donnees: nv, revision: u.data[0].revision, modifie_le: u.data[0].modifie_le };
+            C = nv;
+            return;
+        }
+        throw new Error('Le brouillon change trop souvent en ce moment : réessaie dans un instant.');
+    }
+
+    function message(t, k) { const m = $('msgForm'); if (m) { m.textContent = t || ''; m.className = 'msg' + (k ? ' ' + k : ''); } }
+
+    function dessinerEtat() {
+        let ecart = '';
+        if (enLigne) {
+            const n = Object.keys({ ...C, ...enLigne.donnees }).filter(k => !A.egal(C[k], enLigne.donnees[k])).length;
+            ecart = n ? ' · <b>' + n + ' bloc(s) diffèrent de la version ' + enLigne.version + ' en ligne</b> → <a href="contenu.html">publier</a>' : ' · identique à la version ' + enLigne.version + ' en ligne';
+        }
+        $('etatBrouillon').innerHTML = MAQUETTE ? 'Brouillon de maquette (le dépôt).' :
+            'Brouillon : révision <b>' + brouillon.revision + '</b>, enregistré le ' + A.dateLisible(brouillon.modifie_le) + ecart;
+    }
+
+    // ══════════ Démarrage ══════════
+    function lancer() {
+        $('page').style.display = '';
+        $('filtreGroupe').innerHTML = '<option value="">Tous les paquets</option>' +
+            Object.entries(C.COLLECTIONS || {}).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v.name || k) + '</option>').join('');
+        dessinerEtat();
+        dessinerListe();
+    }
+    window.addEventListener('beforeunload', (e) => { if (courant && courant.modifie) { e.preventDefault(); e.returnValue = ''; } });
+
+    async function demarrer() {
+        if (MAQUETTE) {
+            $('bandeauMaquette').style.display = '';
+            $('compteEmail').textContent = 'maquette';
+            C = (await A.chargerDepot()).donnees;
+            brouillon = { donnees: C, revision: 0 };
+            return lancer();
+        }
+        session = await A.connecter('editeur');
+        if (!session) return;
+        const cl = session.client;
+        const format = (await A.chargerJsonc('../contenu/format.jsonc')).format;
+        const v = await cl.from('contenu').select('version,donnees').eq('format', format).order('version', { ascending: false }).limit(1);
+        if (!v.error && v.data.length) enLigne = v.data[0];
+        const b = await cl.from('brouillon').select('donnees,revision,modifie_le').eq('id', 1).maybeSingle();
+        if (b.error) { $('sansBrouillon').style.display = ''; $('msgCreation').textContent = 'Lecture impossible : ' + b.error.message + ' (jeu/supabase/06-editeur.sql exécuté ?)'; $('msgCreation').className = 'msg ko'; return; }
+        if (b.data) { brouillon = b.data; C = brouillon.donnees; return lancer(); }
+        // Pas de brouillon : on le crée depuis la version en ligne (sinon le dépôt).
+        $('sansBrouillon').style.display = '';
+        $('choixCreation').innerHTML = enLigne
+            ? '<button class="bouton" id="creer">Créer le brouillon depuis la version ' + enLigne.version + ' en ligne</button>'
+            : '<button class="bouton" id="creer">Créer le brouillon depuis le dépôt</button>';
+        $('creer').onclick = async () => {
+            $('creer').disabled = true;
+            try {
+                const depot = await A.chargerDepot();
+                if (!enLigne && depot.erreurs.length) throw new Error(depot.erreurs.join(' ; '));
+                const donnees = enLigne ? enLigne.donnees : depot.donnees;
+                // Base de la fusion avec le dépôt : ce dont le brouillon est parti.
+                const r = await cl.from('brouillon').insert({ id: 1, donnees, base_depot: donnees }).select('donnees,revision,modifie_le').single();
+                if (r.error) throw r.error;
+                brouillon = r.data; C = brouillon.donnees;
+                $('sansBrouillon').style.display = 'none';
+                lancer();
+            } catch (e) { $('msgCreation').textContent = 'Échec : ' + (e.message || e); $('msgCreation').className = 'msg ko'; $('creer').disabled = false; }
+        };
+    }
+    // Maquette seulement : lecture du contenu pour les essais automatiques.
+    if (MAQUETTE) window._essai = { get contenu() { return C; } };
+    demarrer();
+})();
+</script>
+</body>
+</html>

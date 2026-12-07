@@ -5,6 +5,82 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 07/12/2026 — Étape 3b : l'éditeur de cartes
+
+**Plan validé par David.** Les cartes d'abord. Les images vont dans
+Supabase. Tous les admins éditent : son associée utilise la même adresse.
+
+- **Quoi** :
+  - **Brouillon** : une ligne dans la table `brouillon`
+    (`jeu/supabase/06-editeur.sql`), qui contient le contenu entier en
+    cours d'édition. Seuls les admins le lisent et l'écrivent. Le numéro
+    de `revision` empêche deux enregistrements simultanés de s'écraser
+    sans le savoir.
+  - **Éditeur** (`jeu/tableau-de-bord/editeur.html`, même connexion que le
+    tableau de bord) :
+    - une liste des cartes par paquet, avec une recherche ;
+    - un formulaire par carte : identité, accroche, anglais à côté du
+      français, image, classement, lieu sur une carte de Lyon avec un
+      repère à glisser et le rayon de collecte ;
+    - les vérifications : champ requis, nom et identifiant uniques,
+      second univers différent du premier, lieu dans Lyon ;
+    - des alertes à confirmer : repère dans l'eau (règle de David, ponts
+      tolérés), pas d'image, pas d'anglais.
+  - L'**identifiant** et la **sorte** (ancrée ou thématique) sont figés
+    après la création. Les parties des joueurs s'appuient sur
+    l'identifiant. Pour retirer une carte de la mappe, on désactive son
+    lieu. On ne supprime pas de carte, pour la même raison.
+  - **Modèles** (`modeles.js`) : le formulaire est fabriqué à partir de la
+    description de la carte (champs, sorte, règles).
+    - Les entrées du carnet, interactives comprises (objet à détacher,
+      énigme, mini-jeu : chantier annoncé par David), seront des modèles
+      de plus.
+    - Une nouvelle sorte de champ s'ajoute une fois à l'éditeur et sert
+      ensuite à tous les modèles.
+  - **Images** :
+    - à l'envoi, l'image est réduite à 1080 × 1920 au plus et convertie en
+      WebP ;
+    - elle est déposée dans l'espace public `images` de Supabase (2 Mo au
+      plus par image, dépôt réservé aux admins) ;
+    - la construction de l'APK la télécharge dans `main/img/en-ligne/`,
+      et l'appli embarquée marche sans réseau.
+  - **Publication** (`contenu.html`) : elle publie le brouillon. Sans
+    brouillon, elle publie le dépôt comme en 3a. Les différences sont
+    détaillées carte par carte.
+  - **Import du dépôt** : quand Claude modifie les fichiers
+    `jeu/contenu/*.jsonc`, la page propose de les importer dans le
+    brouillon, par une **fusion à trois** :
+    - ce qui n'a changé que dans le dépôt est pris ;
+    - ce que l'éditeur a fait est gardé ;
+    - ce qui a changé des deux côtés, différemment, est montré avec les
+      deux versions, et David choisit.
+  - **Construction** (`construire.js`) : l'APK embarque la **dernière
+    version publiée**, et non plus le dépôt. `--depot` embarque le dépôt
+    (pour les essais de Claude). Sans réseau ou sans publication, elle
+    prend le dépôt et note la version 0.
+- **Pourquoi un brouillon unique plutôt qu'un brouillon par carte** :
+  publier, c'est figer tout le contenu d'un coup, cohérent. Un brouillon
+  par carte aurait demandé de recoller les morceaux à chaque publication.
+- **Écarté** :
+  - Écrire depuis l'éditeur dans le dépôt GitHub : il aurait fallu une
+    clé GitHub dans le navigateur.
+  - Remplacer les fichiers du dépôt par le contenu publié : on aurait
+    perdu les commentaires et l'historique git du contenu.
+- **Limites** :
+  - Les univers (Histoire, Arts…) sont définis dans le code : en ajouter
+    un demande une APK.
+  - Le carnet, les dialogues et les quêtes ne s'éditent pas encore.
+  - La version publiée n'a pas les commentaires des fichiers.
+- **Vérifié** (Chrome sans écran, maquette) :
+  - modification de Dolet, avec l'anglais ;
+  - nouvelle carte avec son lieu, image convertie ;
+  - nom en double refusé ;
+  - eau détectée dans la Saône, pas sur la colline ;
+  - fusion du dépôt, avec un conflit présenté ;
+  - jeu construit sur la version 3 publiée, démarré sans erreur.
+  - Pas encore vérifié en vrai : l'envoi d'une image dans Supabase, et
+    l'enregistrement par deux personnes en même temps.
+
 ## 07/12/2026 — Étape 3a : le contenu publié en ligne, sans nouvelle APK
 
 **Suite de la feuille de route validée par David** (« enchaîne sur

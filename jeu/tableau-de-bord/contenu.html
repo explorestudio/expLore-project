@@ -7,15 +7,18 @@
 <title>ExpLore · Contenu du jeu</title>
 <!--
     Publication du contenu du jeu (étape 3a, 07/12/2026).
-    Compare le contenu du dépôt (jeu/contenu/*.jsonc, tel que poussé sur
-    GitHub) à la dernière version publiée dans Supabase (table « contenu »),
-    et le publie : les applis le téléchargent et l'appliquent à leur lancement
-    suivant. Republier une ancienne version = revenir en arrière.
+    Publie le BROUILLON de l'éditeur (table « brouillon », étape 3b) vers la
+    table « contenu » : les applis le téléchargent et l'appliquent à leur
+    lancement suivant. Sans brouillon, publie le dépôt (jeu/contenu/*.jsonc).
+    Importe aussi les changements du dépôt dans le brouillon (fusion à trois :
+    ce qui a été fait dans l'éditeur est gardé). Republier une ancienne
+    version = revenir en arrière.
     Connexion : celle du tableau de bord (même session, page index.html).
     Seuls les comptes de la table « admins » publient (jeu/supabase/04-contenu.sql).
     ?maquette : une fausse version en ligne, sans connexion, pour la mise en page.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="commun.js"></script>
 <style>
     :root {
         color-scheme: dark;
@@ -68,12 +71,12 @@
 <div class="racine">
     <div class="entete">
         <h1>Exp<em>Lore</em> · Contenu du jeu</h1>
-        <div class="compte"><a href="./">← Tableau de bord</a> · <span id="compteEmail"></span></div>
+        <div class="compte"><a href="./">Tableau de bord</a> · <a href="editeur.html">Éditeur de cartes</a> · <span id="compteEmail"></span></div>
     </div>
     <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : la version « en ligne » est <b>fictive</b> et rien n'est publié.</div>
     <div id="nonConnecte" class="carte" style="display:none">
         <p id="msgAcces">Connecte-toi d'abord au tableau de bord.</p>
-        <a class="bouton" href="./?retour=contenu" style="text-decoration:none;display:inline-block">Se connecter</a>
+        <a class="bouton" id="lienConnexion" href="./?retour=contenu" style="text-decoration:none;display:inline-block">Se connecter</a>
     </div>
 
     <div id="page" style="display:none">
@@ -84,9 +87,9 @@
         </div>
 
         <div class="carte">
-            <h2>Contenu du dépôt</h2>
-            <p class="sous">Les fichiers jeu/contenu/*.jsonc tels que poussés sur GitHub<span id="dateDepot"></span>, comparés à la version en ligne.</p>
-            <div id="depot">Chargement…</div>
+            <h2 id="titreSource">À publier</h2>
+            <p class="sous" id="sousSource"></p>
+            <div id="source">Chargement…</div>
             <div id="zonePublier" style="display:none; margin-top:14px">
                 <label class="sous" for="note">Ce qui change, en une phrase (gardé dans l'historique) :</label>
                 <textarea id="note" maxlength="500" placeholder="ex. Nouvelle carte : la Ficelle de la Croix-Rousse"></textarea>
@@ -94,6 +97,13 @@
                 <button class="bouton discret" id="boutonAnnuler" style="display:none">Annuler</button>
                 <p class="msg" id="msgPublier"></p>
             </div>
+        </div>
+
+        <div class="carte" id="carteImport" style="display:none">
+            <h2>Importer le dépôt dans le brouillon</h2>
+            <p class="sous">Les changements faits dans les fichiers du dépôt (par Claude) depuis le dernier import<span id="dateDepot"></span>. Ce qui a été modifié dans l'éditeur est gardé.</p>
+            <div id="import"></div>
+            <p class="msg" id="msgImport"></p>
         </div>
 
         <div class="carte">
@@ -108,109 +118,144 @@
 <script>
 (function () {
     'use strict';
-    const $ = (id) => document.getElementById(id);
+    const A = window.Admin, $ = A.$, echapper = A.echapper, dateLisible = A.dateLisible;
     const MAQUETTE = new URLSearchParams(location.search).has('maquette');
-    // Fichiers publiés : tout le contenu, jamais les réglages (config/) ni le format.
-    const FICHIERS = ['carte', 'cartes', 'recits', 'quetes', 'en'];
     let client = null, format = null, depot = null, dernier = null, historique = [];
-
-    const echapper = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const dateLisible = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    // brouillon : la ligne de la table « brouillon » ({ donnees, base_depot, revision }),
+    // ou null s'il n'existe pas encore : on publie alors le dépôt directement.
+    let brouillon = null;
     const ko = (n) => Math.round(n / 1024).toLocaleString('fr-FR') + ' Ko';
     function message(id, texte, etat) { $(id).textContent = texte || ''; $(id).className = 'msg' + (etat ? ' ' + etat : ''); }
-
-    // JSONC → objet (même lecture que le jeu : commentaires retirés hors des chaînes).
-    function lireJsonc(t) {
-        let s = '', dansChaine = false;
-        for (let i = 0; i < t.length; i++) {
-            const c = t[i];
-            if (dansChaine) { s += c; if (c === '\\') { s += t[++i]; } else if (c === '"') dansChaine = false; continue; }
-            if (c === '"') { dansChaine = true; s += c; continue; }
-            if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; s += '\n'; continue; }
-            if (c === '/' && t[i + 1] === '*') { i += 2; while (i < t.length && !(t[i] === '*' && t[i + 1] === '/')) i++; i++; continue; }
-            s += c;
-        }
-        return JSON.parse(s);
-    }
-
-    // ── Contenu du dépôt : les 5 fichiers réunis, vérifiés ──
-    async function chargerDepot() {
-        const erreurs = [], donnees = {}, origine = {};
-        let date = null;
-        for (const f of FICHIERS) {
-            const url = '../contenu/' + f + '.jsonc';
-            try {
-                const r = await fetch(url, { cache: 'no-cache' });
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                const lm = r.headers.get('last-modified');
-                if (lm && (!date || new Date(lm) > date)) date = new Date(lm);
-                const o = lireJsonc(await r.text());
-                if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('n\'est pas un objet');
-                for (const [cle, val] of Object.entries(o)) {
-                    if (cle === 'CONFIG') { erreurs.push(f + '.jsonc : CONFIG n\'a rien à faire dans le contenu'); continue; }
-                    if (cle in donnees) erreurs.push('« ' + cle + ' » figure dans ' + origine[cle] + '.jsonc et ' + f + '.jsonc');
-                    if (val == null || (typeof val === 'object' && !Object.keys(val).length)) erreurs.push(f + '.jsonc : « ' + cle + ' » est vide');
-                    donnees[cle] = val; origine[cle] = f;
-                }
-            } catch (e) { erreurs.push(f + '.jsonc illisible : ' + (e.message || e)); }
-        }
-        return { donnees, origine, erreurs, date, taille: JSON.stringify(donnees).length };
-    }
+    // Ce que l'on publie : le brouillon s'il existe, sinon le dépôt.
+    const aPublier = () => brouillon ? brouillon.donnees : depot.donnees;
 
     // Ce qui diffère entre deux valeurs d'une même clé : les identifiants
     // (champ id, ou clé d'objet) des éléments ajoutés, retirés ou modifiés.
-    function differences(a, b) {
-        const entrees = (v) => {
-            const m = new Map();
-            if (Array.isArray(v)) v.forEach((x, i) => m.set(x && typeof x === 'object' && x.id != null ? String(x.id) : '#' + (i + 1), x));
-            else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => m.set(k, x));
-            return m;
-        };
-        const ea = entrees(a), eb = entrees(b);
+    // Les paquets de cartes (COLLECTIONS) sont détaillés carte par carte.
+    function entrees(v, cle) {
+        const m = new Map();
+        if (cle === 'COLLECTIONS' && v && typeof v === 'object') {
+            for (const [g, col] of Object.entries(v)) {
+                const { cards, ...reste } = col || {};
+                m.set('paquet ' + g, reste);
+                (cards || []).forEach(c => m.set(c && c.name ? c.name : (c && c.id) || '?', c));
+            }
+        } else if (Array.isArray(v)) v.forEach((x, i) => m.set(x && typeof x === 'object' && x.id != null ? String(x.id) : '#' + (i + 1), x));
+        else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => m.set(k, x));
+        return m;
+    }
+    function differences(a, b, cle) {
+        const ea = entrees(a, cle), eb = entrees(b, cle);
         if (!ea.size && !eb.size) return null;
         const ajout = [], retrait = [], modif = [];
-        eb.forEach((x, k) => { if (!ea.has(k)) ajout.push(k); else if (JSON.stringify(ea.get(k)) !== JSON.stringify(x)) modif.push(k); });
+        eb.forEach((x, k) => { if (!ea.has(k)) ajout.push(k); else if (!A.egal(ea.get(k), x)) modif.push(k); });
         ea.forEach((x, k) => { if (!eb.has(k)) retrait.push(k); });
+        if (!ajout.length && !retrait.length && !modif.length) modif.push('ordre');
         return { ajout, retrait, modif };
     }
     function resumeListe(mot, l) {
         if (!l.length) return '';
-        const vus = l.slice(0, 8).map(echapper).join(', ');
-        return mot + ' ' + l.length + ' : ' + vus + (l.length > 8 ? '…' : '');
+        return mot + ' ' + l.length + ' : ' + l.slice(0, 8).map(echapper).join(', ') + (l.length > 8 ? '…' : '');
     }
-
-    function dessinerDepot() {
-        const d = depot;
-        $('dateDepot').textContent = d.date ? ' (dernier envoi : ' + dateLisible(d.date.toISOString()) + ')' : '';
-        const avant = dernier ? dernier.donnees : {};
-        const cles = [...new Set([...Object.keys(d.donnees), ...Object.keys(avant)])].sort();
-        let nbChangements = 0;
+    // Tableau bloc par bloc : avant → apres. Renvoie { html, n } (n = blocs différents).
+    function tableauDifferences(avant, apres, toutNouveau) {
+        const cles = [...new Set([...Object.keys(apres), ...Object.keys(avant || {})])].sort();
+        let n = 0;
         const lignes = cles.map(cle => {
-            const a = avant[cle], b = d.donnees[cle];
+            const a = (avant || {})[cle], b = apres[cle];
             let etat, classe, detail = '';
-            if (!dernier) { etat = 'à publier'; classe = 'change'; }
+            if (toutNouveau) { etat = 'à publier'; classe = 'change'; }
             else if (a === undefined) { etat = 'nouveau'; classe = 'change'; }
-            else if (b === undefined) { etat = 'retiré'; classe = 'ko'; detail = 'Absent du dépôt : les applis garderaient leur propre version de ce bloc.'; }
-            else if (JSON.stringify(a) === JSON.stringify(b)) { etat = 'identique'; classe = 'ok'; }
+            else if (b === undefined) { etat = 'retiré'; classe = 'ko'; detail = 'Absent : les applis garderaient leur propre version de ce bloc.'; }
+            else if (A.egal(a, b)) { etat = 'identique'; classe = 'ok'; }
             else {
                 etat = 'modifié'; classe = 'change';
-                const df = differences(a, b);
+                const df = differences(a, b, cle);
                 detail = df ? [resumeListe('ajout', df.ajout), resumeListe('retrait', df.retrait), resumeListe('modif.', df.modif)].filter(Boolean).join(' · ') : 'valeur changée';
             }
-            if (classe !== 'ok') nbChangements++;
-            return '<tr><td>' + echapper(cle) + '</td><td class="detail">' + echapper(d.origine[cle] ? d.origine[cle] + '.jsonc' : '') + '</td>' +
-                '<td class="etat ' + classe + '">' + etat + '</td><td class="detail">' + detail + '</td></tr>';
+            if (classe !== 'ok') n++;
+            return { html: '<tr><td>' + echapper(cle) + '</td><td class="etat ' + classe + '">' + etat + '</td><td class="detail">' + detail + '</td></tr>', change: classe !== 'ok' };
         });
-        const retraits = dernier ? cles.filter(c => d.donnees[c] === undefined) : [];
+        const html = '<details' + (n && n < 12 ? ' open' : '') + '><summary>Détail par bloc</summary><table><thead><tr><th>Bloc</th><th>État</th><th>Ce qui change</th></tr></thead><tbody>' +
+            lignes.filter(l => l.change || !n).map(l => l.html).join('') + '</tbody></table>' +
+            (n && n < lignes.length ? '<p class="sous" style="margin-top:6px">Les ' + (lignes.length - n) + ' autres blocs sont identiques.</p>' : '') + '</details>';
+        return { html, n };
+    }
+
+    function dessinerSource() {
+        const d = aPublier();
+        $('titreSource').textContent = brouillon ? 'Brouillon de l\'éditeur' : 'Contenu du dépôt';
+        $('sousSource').innerHTML = brouillon
+            ? 'Révision ' + brouillon.revision + (brouillon.modifie_le ? ', enregistrée le ' + dateLisible(brouillon.modifie_le) : '') + ', comparée à la version en ligne. Elle se modifie dans l\'<a href="editeur.html">éditeur</a>.'
+            : 'Les fichiers jeu/contenu/*.jsonc tels que poussés sur GitHub, comparés à la version en ligne. (Pas encore de brouillon : ouvre l\'<a href="editeur.html">éditeur</a> pour le créer.)';
+        const erreurs = brouillon ? A.erreursContenu(d) : [...depot.erreurs, ...A.erreursContenu(d)];
+        const t = tableauDifferences(dernier && dernier.donnees, d, !dernier);
+        const retraits = dernier ? Object.keys(dernier.donnees).filter(c => d[c] === undefined) : [];
         let html = '';
-        if (d.erreurs.length) html += '<p class="etat ko">Publication impossible :</p><ul class="erreurs">' + d.erreurs.map(e => '<li>' + echapper(e) + '</li>').join('') + '</ul>';
-        if (retraits.length) html += '<p class="etat ko">Attention : ' + retraits.length + ' bloc(s) en ligne absent(s) du dépôt.</p>';
-        html += '<p class="sous" style="margin-top:8px">' + Object.keys(d.donnees).length + ' blocs, ' + ko(d.taille) + ' · ' +
-            (!dernier ? 'rien n\'est encore publié.' : nbChangements ? nbChangements + ' bloc(s) diffèrent de la version ' + dernier.version + '.' : 'identique à la version ' + dernier.version + ' en ligne.') + '</p>';
-        html += '<details' + (nbChangements && nbChangements < 12 ? ' open' : '') + '><summary>Détail par bloc</summary><table><thead><tr><th>Bloc</th><th>Fichier</th><th>État</th><th>Ce qui change</th></tr></thead><tbody>' + lignes.join('') + '</tbody></table></details>';
-        $('depot').innerHTML = html;
-        $('zonePublier').style.display = (!d.erreurs.length && (nbChangements || !dernier)) ? '' : 'none';
+        if (erreurs.length) html += '<p class="etat ko">Publication impossible :</p><ul class="erreurs">' + erreurs.map(e => '<li>' + echapper(e) + '</li>').join('') + '</ul>';
+        if (retraits.length) html += '<p class="etat ko">Attention : ' + retraits.length + ' bloc(s) en ligne absent(s).</p>';
+        html += '<p class="sous" style="margin-top:8px">' + Object.keys(d).length + ' blocs, ' + ko(JSON.stringify(d).length) + ' · ' +
+            (!dernier ? 'rien n\'est encore publié.' : t.n ? t.n + ' bloc(s) diffèrent de la version ' + dernier.version + '.' : 'identique à la version ' + dernier.version + ' en ligne.') + '</p>' + t.html;
+        $('source').innerHTML = html;
+        $('zonePublier').style.display = (!erreurs.length && (t.n || !dernier)) ? '' : 'none';
         annulerConfirmation();
+    }
+
+    // ── Import du dépôt (fusion à trois) ──
+    let choix = {};
+    function dessinerImport() {
+        if (!brouillon) { $('carteImport').style.display = 'none'; return; }
+        $('carteImport').style.display = '';
+        $('dateDepot').textContent = depot.date ? ' (dernier envoi du dépôt : ' + dateLisible(depot.date.toISOString()) + ')' : '';
+        if (depot.erreurs.length) {
+            $('import').innerHTML = '<p class="etat ko">Dépôt illisible :</p><ul class="erreurs">' + depot.erreurs.map(e => '<li>' + echapper(e) + '</li>').join('') + '</ul>';
+            return;
+        }
+        const conflits = [];
+        const fusion = A.fusionner(brouillon.base_depot || {}, depot.donnees, brouillon.donnees, choix, conflits);
+        const t = tableauDifferences(brouillon.donnees, fusion, false);
+        if (!t.n && !conflits.length) {
+            $('import').innerHTML = '<p class="sous">Rien de neuf dans le dépôt depuis le dernier import.</p>';
+            return;
+        }
+        let html = '<p class="sous">' + t.n + ' bloc(s) du brouillon changeraient.</p>' + t.html;
+        if (conflits.length) {
+            html += '<p class="etat ko" style="margin-top:12px">' + conflits.length + ' élément(s) modifié(s) des deux côtés, différemment. Choisis pour chacun :</p><table><tbody>' +
+                conflits.map(c => '<tr><td>' + libelleConflit(c) + '</td><td class="etat"><label><input type="radio" name="c' + echapper(c.chemin) + '" data-chemin="' + echapper(c.chemin) + '" value="brouillon"' + (choix[c.chemin] !== 'depot' ? ' checked' : '') + '> garder l\'éditeur</label> ' +
+                    '<label><input type="radio" name="c' + echapper(c.chemin) + '" data-chemin="' + echapper(c.chemin) + '" value="depot"' + (choix[c.chemin] === 'depot' ? ' checked' : '') + '> prendre le dépôt</label></td></tr>').join('') + '</tbody></table>';
+        }
+        html += '<button class="bouton" id="boutonImporter" style="margin-top:12px">Importer dans le brouillon</button>';
+        $('import').innerHTML = html;
+        $('import').querySelectorAll('[data-chemin]').forEach(r => r.onchange = () => { choix[r.dataset.chemin] = r.value; dessinerImport(); });
+        $('boutonImporter').onclick = () => importer(fusion);
+    }
+    // Un conflit lisible : « Carte Place Bellecour › incipit », et les deux versions.
+    function libelleConflit(c) {
+        const morceaux = c.chemin.split('/').filter(Boolean);
+        let titre = morceaux.join(' › ');
+        if (morceaux[0] === 'COLLECTIONS' && morceaux[2] === 'cards' && morceaux[3]) {
+            const carte = ((brouillon.donnees.COLLECTIONS[morceaux[1]] || {}).cards || []).find(x => x.id === morceaux[3]);
+            titre = 'Carte « ' + (carte ? carte.name : morceaux[3]) + ' »' + (morceaux.length > 4 ? ' › ' + morceaux.slice(4).join(' › ') : '');
+        }
+        const court = (v) => { const t = v === undefined ? '(absent)' : typeof v === 'string' ? v : JSON.stringify(v); return echapper(t.length > 140 ? t.slice(0, 140) + '…' : t); };
+        return '<b>' + echapper(titre) + '</b><div class="detail">Éditeur : ' + court(c.brouillon) + '</div><div class="detail">Dépôt : ' + court(c.depot) + '</div>';
+    }
+    async function importer(fusion) {
+        $('boutonImporter').disabled = true;
+        message('msgImport', 'Import…');
+        try {
+            if (!MAQUETTE) {
+                const u = await client.from('brouillon').update({ donnees: fusion, base_depot: depot.donnees, revision: brouillon.revision + 1 })
+                    .eq('id', 1).eq('revision', brouillon.revision).select('donnees,base_depot,revision,modifie_le');
+                if (u.error) throw u.error;
+                if (!u.data.length) throw new Error('le brouillon vient d\'être modifié dans l\'éditeur : recharge la page et recommence.');
+                brouillon = u.data[0];
+            } else brouillon = { ...brouillon, donnees: fusion, base_depot: depot.donnees, revision: brouillon.revision + 1 };
+            choix = {};
+            message('msgImport', 'Importé. Le brouillon contient maintenant les changements du dépôt ; publie-le pour les envoyer aux joueurs.', 'ok');
+            dessinerSource();
+            dessinerImport();
+        } catch (e) { message('msgImport', 'Échec : ' + (e.message || e), 'ko'); $('boutonImporter').disabled = false; }
     }
 
     function dessinerEnLigne() {
@@ -232,12 +277,20 @@
     async function chargerEnLigne() {
         if (MAQUETTE) {
             // Fausse version en ligne : le dépôt, une carte en moins, un texte changé.
-            const d = JSON.parse(JSON.stringify(depot.donnees));
+            // Faux brouillon : le dépôt, une carte renommée dans l'« éditeur ».
+            const d = A.copie(depot.donnees);
             const col = d.COLLECTIONS && Object.values(d.COLLECTIONS)[0];
             if (col && col.cards && col.cards.length > 1) { col.cards.pop(); col.cards[0].incipit = 'Ancien texte.'; }
             dernier = { version: 3, format, publie_le: new Date(Date.now() - 3 * 86400000).toISOString(), note: 'Textes des cartes relus', donnees: d };
             historique = [dernier, { version: 2, format, publie_le: new Date(Date.now() - 9 * 86400000).toISOString(), note: 'Quête de Saint-Jean' },
                 { version: 1, format, publie_le: new Date(Date.now() - 12 * 86400000).toISOString(), note: 'Première publication' }];
+            const b = A.copie(depot.donnees), base = A.copie(depot.donnees);
+            const c2 = Object.values(b.COLLECTIONS)[1].cards[0]; c2.incipit = 'Texte réécrit dans l\'éditeur.';
+            // Le dépôt a changé ce rang depuis le dernier import (brouillon = ancienne valeur).
+            base.PLAYER_RANKS[0].icon = b.PLAYER_RANKS[0].icon = '🌾';
+            // Conflit : la même carte changée dans l'éditeur et dans le dépôt.
+            Object.values(base.COLLECTIONS)[1].cards[0].incipit = 'Texte plus ancien.';
+            brouillon = { donnees: b, base_depot: base, revision: 12, modifie_le: new Date(Date.now() - 3600000).toISOString() };
             return;
         }
         const h = await client.from('contenu').select('version,format,publie_le,note').order('version', { ascending: false }).limit(50);
@@ -250,21 +303,22 @@
             if (r.error) throw r.error;
             dernier = r.data;
         }
+        const b = await client.from('brouillon').select('donnees,base_depot,revision,modifie_le').eq('id', 1).maybeSingle();
+        brouillon = (!b.error && b.data) ? b.data : null;   // table absente (06 pas encore passé) : on publie le dépôt
     }
 
     async function toutCharger() {
         try {
-            const r = await fetch('../contenu/format.jsonc', { cache: 'no-cache' });
-            format = lireJsonc(await r.text()).format;
-            depot = await chargerDepot();
+            format = (await A.chargerJsonc('../contenu/format.jsonc')).format;
+            depot = await A.chargerDepot();
             await chargerEnLigne();
         } catch (e) {
-            $('depot').innerHTML = '<p class="etat ko">' + echapper('Chargement impossible : ' + (e.message || e)) +
-                (/contenu/.test(e.message || '') ? '<br>La table « contenu » existe-t-elle ? (jeu/supabase/04-contenu.sql)' : '') + '</p>';
+            $('source').innerHTML = '<p class="etat ko">' + echapper('Chargement impossible : ' + (e.message || e)) + '</p>';
             return;
         }
         dessinerEnLigne();
-        dessinerDepot();
+        dessinerSource();
+        dessinerImport();
         dessinerHistorique();
     }
 
@@ -293,11 +347,10 @@
         $('boutonPublier').disabled = true;
         message('msgPublier', 'Publication…');
         try {
-            const r = await inserer(depot.donnees, $('note').value.trim());
+            const r = await inserer(aPublier(), $('note').value.trim());
             $('note').value = '';
             message('msgPublier', 'Version ' + r.version + ' publiée. Les applis la prendront à leur prochain lancement (après l\'avoir téléchargée, connexion requise).', 'ok');
             if (!MAQUETTE) await toutCharger();
-            else annulerConfirmation();
         } catch (e) {
             message('msgPublier', 'Échec : ' + (e.message || e), 'ko');
         } finally {
@@ -321,7 +374,7 @@
                 donnees = r.data.donnees;
             }
             const n = await inserer(donnees, 'Retour à la version ' + v);
-            message('msgHistorique', 'Version ' + v + ' remise en ligne sous le numéro ' + n.version + '.', 'ok');
+            message('msgHistorique', 'Version ' + v + ' remise en ligne sous le numéro ' + n.version + '. Le brouillon, lui, n\'a pas changé.', 'ok');
             if (!MAQUETTE) await toutCharger();
         } catch (err) {
             message('msgHistorique', 'Échec : ' + (err.message || err), 'ko');
@@ -329,7 +382,6 @@
         }
     });
 
-    // ── Accès : même session que le tableau de bord ──
     async function demarrer() {
         if (MAQUETTE) {
             $('bandeauMaquette').style.display = '';
@@ -337,22 +389,9 @@
             $('page').style.display = '';
             return toutCharger();
         }
-        let cfg;
-        try {
-            const r = await fetch('../config/test.jsonc', { cache: 'no-cache' });
-            cfg = lireJsonc(await r.text()).CONFIG.supabase;
-        } catch (e) { $('msgAcces').textContent = 'Réglages introuvables (config/test.jsonc).'; $('nonConnecte').style.display = ''; return; }
-        client = window.supabase.createClient(cfg.url, cfg.cle, { auth: { persistSession: true, storageKey: 'explore_tableau' } });
-        const { data } = await client.auth.getSession();
-        const user = data && data.session && data.session.user;
-        if (!user || user.is_anonymous) { $('nonConnecte').style.display = ''; return; }
-        const a = await client.rpc('est_admin');
-        if (a.error || !a.data) {
-            $('msgAcces').textContent = 'Ce compte (' + (user.email || '?') + ') n\'a pas accès : il doit figurer dans la table « admins ».';
-            $('nonConnecte').style.display = '';
-            return;
-        }
-        $('compteEmail').textContent = user.email || '';
+        const s = await A.connecter('contenu');
+        if (!s) return;
+        client = s.client;
         $('page').style.display = '';
         toutCharger();
     }

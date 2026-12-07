@@ -92,12 +92,15 @@ copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase
 copier('node_modules/maplibre-gl/dist/maplibre-gl.js', 'main/maplibre-gl.js');
 copier('node_modules/maplibre-gl/dist/maplibre-gl.css', 'main/maplibre-gl.css');
 
-// ── 3. Contenu embarqué : format et version (étape 3a, 07/12/2026) ──
-// main/contenu/embarque.json dit au jeu de quel format est son code et à
-// partir de quelle version publiée (table « contenu » de Supabase) un contenu
-// en ligne est plus récent que le sien. Le contenu du dépôt est toujours au
-// moins aussi récent que la dernière publication : on la note comme version
-// embarquée. Sans réseau : version 0 (tout contenu publié sera pris).
+// ── 3. Contenu embarqué (étapes 3a et 3b, 07/12/2026) ──
+// L'appli embarque la DERNIÈRE VERSION PUBLIÉE du contenu (table « contenu »
+// de Supabase, pour le format du code) : ce que l'éditeur a publié, et non
+// le dépôt. Les images de l'éditeur (espace « images » de Supabase) sont
+// téléchargées dans main/img/en-ligne/ et leurs adresses réécrites : le jeu
+// marche sans réseau. main/contenu/embarque.json note le format et la
+// version, pour que le jeu ne retélécharge que du plus récent.
+//   --depot : embarque le contenu du dépôt tel quel (essais de Claude).
+// Sans réseau, ou rien de publié : le dépôt, version 0 (avec un avertissement).
 function lireJsonc(fichier) {
     const t = fs.readFileSync(path.join(JEU, fichier), 'utf8');
     let o = '', chaine = false;
@@ -113,20 +116,56 @@ function lireJsonc(fichier) {
 async function ecrireEmbarque() {
     const format = lireJsonc('contenu/format.jsonc').format;
     if (!Number.isInteger(format) || format < 1) echec('contenu/format.jsonc : format invalide');
-    let version = 0;
+    const ecrire = (version) => fs.writeFileSync(path.join(DIST, 'main', 'contenu', 'embarque.json'), JSON.stringify({ format, version }));
+    if (process.argv.includes('--depot')) { ecrire(0); return 'dépôt (--depot)'; }
+    const cfg = lireJsonc('config/test.jsonc').CONFIG.supabase;
+    const h = { apikey: cfg.cle, Authorization: 'Bearer ' + cfg.cle };
+    let publie;
     try {
-        const cfg = lireJsonc('config/test.jsonc').CONFIG.supabase;
-        const r = await fetch(cfg.url + '/rest/v1/contenu?format=eq.' + format + '&select=version&order=version.desc&limit=1',
-            { headers: { apikey: cfg.cle, Authorization: 'Bearer ' + cfg.cle }, signal: AbortSignal.timeout(10000) });
+        const r = await fetch(cfg.url + '/rest/v1/contenu?format=eq.' + format + '&select=version,donnees&order=version.desc&limit=1',
+            { headers: h, signal: AbortSignal.timeout(30000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = (await r.json())[0];
-        version = d ? Number(d.version) : 0;
+        publie = (await r.json())[0];
+        if (!publie) throw new Error('rien de publié au format ' + format);
     } catch (e) {
-        console.warn('ATTENTION : dernière version publiée du contenu inconnue (' + (e.message || e) + ') ; version embarquée notée 0.');
+        console.warn('ATTENTION : contenu publié indisponible (' + (e.message || e) + ') ; l\'appli embarque le dépôt, version 0.');
+        ecrire(0);
+        return 'dépôt';
     }
-    fs.writeFileSync(path.join(DIST, 'main', 'contenu', 'embarque.json'), JSON.stringify({ format, version }));
-    return version;
+    // Images de l'éditeur → main/img/en-ligne/
+    const prefixe = cfg.url + '/storage/v1/object/public/images/';
+    const images = new Set();
+    JSON.stringify(publie.donnees, (k, v) => { if (typeof v === 'string' && v.startsWith(prefixe)) images.add(v); return v; });
+    const remplacer = {};
+    for (const url of images) {
+        const relatif = url.slice(prefixe.length).split('?')[0];
+        if (!/^[\w\-./]+$/.test(relatif) || relatif.includes('..')) { console.warn('ATTENTION : image ignorée (nom inattendu) ' + url); continue; }
+        try {
+            const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const cible = path.join(DIST, 'main', 'img', 'en-ligne', relatif);
+            fs.mkdirSync(path.dirname(cible), { recursive: true });
+            fs.writeFileSync(cible, Buffer.from(await r.arrayBuffer()));
+            remplacer[url] = './main/img/en-ligne/' + relatif;
+        } catch (e) { console.warn('ATTENTION : image non embarquée, chargée en ligne par le jeu (' + (e.message || e) + ') ' + url); }
+    }
+    const donnees = JSON.parse(JSON.stringify(publie.donnees, (k, v) => (typeof v === 'string' && remplacer[v]) ? remplacer[v] : v));
+    // Réécrit les fichiers de contenu de dist : chaque bloc dans le fichier où le
+    // dépôt le range ; un bloc nouveau va dans cartes.jsonc ; un bloc du dépôt
+    // absent de la publication garde la valeur du dépôt.
+    const FICHIERS = ['carte', 'cartes', 'recits', 'quetes', 'en'];
+    const sorties = {}, places = new Set();
+    for (const f of FICHIERS) {
+        const depot = lireJsonc('contenu/' + f + '.jsonc');
+        sorties[f] = {};
+        for (const k of Object.keys(depot)) { sorties[f][k] = k in donnees ? donnees[k] : depot[k]; places.add(k); }
+    }
+    for (const k of Object.keys(donnees)) if (!places.has(k) && k !== 'CONFIG') sorties.cartes[k] = donnees[k];
+    for (const f of FICHIERS) fs.writeFileSync(path.join(DIST, 'main', 'contenu', f + '.jsonc'),
+        '// ExpLore — contenu publié, version ' + publie.version + ' (écrit par outils/construire.js, ne pas modifier).\n' + JSON.stringify(sorties[f]));
+    ecrire(Number(publie.version));
+    return 'publication ' + publie.version + (images.size ? ', ' + Object.keys(remplacer).length + '/' + images.size + ' image(s) embarquée(s)' : '');
 }
 
 ecrireEmbarque().then(v => console.log('Construit : jeu/dist/ (' + ordre.length + ' fichiers de code, ' + Math.round(code.length / 1024) + ' Ko ; contenu format ' +
-    lireJsonc('contenu/format.jsonc').format + ', à jour de la publication ' + v + ')'));
+    lireJsonc('contenu/format.jsonc').format + ' : ' + v + ')'));
