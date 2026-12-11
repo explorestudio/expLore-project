@@ -1,0 +1,73 @@
+/* ExpLore — styles communs du tableau de bord, de l'éditeur et de la page Publier
+   (11/12/2026). Chargé APRÈS le style propre de chaque page : il fixe ce qui doit
+   être identique partout (navigation, boutons, onglets de section). */
+
+:root {
+    --nav-fond: #1c1430;
+    --nav-survol: #261c40;
+    --or: #c08a1e;
+    --or-clair: #e0b25a;
+    --or-voile: rgba(192, 138, 30, 0.16);
+    --texte: #efe9dc;
+    --texte-doux: #a89fc0;
+    --bord: #33275a;
+}
+
+/* ── En-tête : marque, navigation principale, compte ───────────────────── */
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 18px;
+          padding-bottom: 14px; border-bottom: 1px solid var(--bord); }
+.entete .marque { text-decoration: none; color: var(--texte); }
+.entete .marque h1 { font: 600 22px Georgia, serif; margin: 0; }
+.entete .marque h1 em { color: var(--or); font-style: normal; }
+.entete .compte { margin-left: auto; display: flex; align-items: center; gap: 10px;
+                  color: var(--texte-doux); font-size: 12.5px; }
+
+.nav-principale { display: inline-flex; gap: 4px; background: var(--nav-fond); border: 1px solid var(--bord);
+                  border-radius: 12px; padding: 4px; }
+.nav-principale a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 9px;
+                    color: var(--texte-doux); text-decoration: none; font-size: 14px; font-weight: 500;
+                    border: 1px solid transparent; transition: background .15s, color .15s; }
+.nav-principale a:hover { background: var(--nav-survol); color: var(--texte); }
+.nav-principale a[aria-current="page"] { background: var(--or-voile); color: var(--or-clair);
+                                         border-color: rgba(192, 138, 30, 0.45); font-weight: 600; }
+.nav-principale a .ic { font-size: 15px; line-height: 1; }
+
+/* ── Boutons : une seule famille ───────────────────────────────────────── */
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto;
+          background: var(--or); color: #1a0f05; border: 1px solid transparent; border-radius: 9px;
+          padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+          transition: background .15s, border-color .15s, filter .15s; }
+.bouton:hover:not(:disabled) { filter: brightness(1.1); }
+.bouton:focus-visible, .nav-principale a:focus-visible, .sections button:focus-visible { outline: 2px solid var(--or-clair); outline-offset: 2px; }
+.bouton:disabled { opacity: .4; cursor: default; }
+.bouton.second { background: var(--nav-survol); color: var(--texte); border-color: var(--bord); font-weight: 500; }
+.bouton.second:hover:not(:disabled) { filter: none; border-color: rgba(192, 138, 30, 0.55); }
+.bouton.petit { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; }
+.bouton.discret { background: none; border-color: transparent; color: var(--texte-doux); padding: 4px 8px;
+                  font-weight: 400; text-decoration: none; }
+.bouton.discret:hover { color: var(--texte); filter: none; }
+label.bouton { cursor: pointer; }
+
+/* ── Onglets de section de l'éditeur (Cartes, Quêtes de grappe, Sons) ──── */
+.onglets.sections { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 0; margin: 0 0 16px; }
+.onglets.sections button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+                           background: var(--nav-fond); border: 1px solid var(--bord); border-radius: 10px;
+                           color: var(--texte-doux); font: inherit; font-size: 14.5px; font-weight: 500;
+                           cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.onglets.sections button:hover { background: var(--nav-survol); color: var(--texte); }
+.onglets.sections button.actif { background: var(--or-voile); color: var(--or-clair);
+                                 border-color: rgba(192, 138, 30, 0.45); font-weight: 600; }
+.onglets.sections button .compte-section { font-size: 11.5px; color: var(--texte-doux); font-weight: 400;
+                                           background: rgba(255, 255, 255, 0.06); border-radius: 20px; padding: 1px 8px; }
+
+/* Bloc repliable présenté comme un bouton (ex. « Coller mes choix ») */
+details.repli > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+                          background: var(--nav-survol); border: 1px solid var(--bord); border-radius: 8px;
+                          padding: 5px 11px; font-size: 12.5px; color: var(--texte); }
+details.repli > summary::-webkit-details-marker { display: none; }
+details.repli > summary::before { content: '▸'; color: var(--texte-doux); }
+details.repli[open] > summary::before { content: '▾'; }
+details.repli[open] > summary { margin-bottom: 8px; }
+
+/* Même largeur sur les trois pages : la navigation ne bouge pas d'une page à l'autre. */
+.viz-root, .racine { max-width: 1200px; }

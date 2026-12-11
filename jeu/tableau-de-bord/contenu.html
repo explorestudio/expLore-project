@@ -66,12 +66,14 @@
     .msg.ko { color: var(--critical); }
     ul.erreurs { margin: 6px 0 0; padding-left: 18px; color: var(--critical); font-size: 13px; }
 </style>
+<link rel="stylesheet" href="commun.css">
 </head>
 <body>
 <div class="racine">
     <div class="entete">
-        <h1>Exp<em>Lore</em> · Contenu du jeu</h1>
-        <div class="compte"><a href="./">Tableau de bord</a> · <a href="editeur.html">Éditeur</a> · <span id="compteEmail"></span></div>
+        <a class="marque" href="./"><h1>Exp<em>Lore</em></h1></a>
+        <nav class="nav-principale" aria-label="Pages"><a href="./"><span class="ic">📊</span>Tableau de bord</a><a href="editeur.html"><span class="ic">✏️</span>Éditeur</a><a href="contenu.html" aria-current="page"><span class="ic">🚀</span>Publier</a></nav>
+        <div class="compte"><span id="compteEmail"></span></div>
     </div>
     <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : la version « en ligne » est <b>fictive</b> et rien n'est publié.</div>
     <div id="nonConnecte" class="carte" style="display:none">
@@ -269,7 +271,7 @@
         if (!historique.length) { $('historique').innerHTML = '<p class="sous">Vide.</p>'; return; }
         $('historique').innerHTML = '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Format</th><th>Note</th><th></th></tr></thead><tbody>' +
             historique.map((h, i) => '<tr><td class="num">' + h.version + '</td><td>' + dateLisible(h.publie_le) + '</td><td class="num">' + h.format + '</td><td class="detail">' + echapper(h.note || '') + '</td>' +
-                '<td>' + (i > 0 && h.format === format ? '<button class="bouton petit" data-republier="' + h.version + '">Republier</button>' : (i === 0 ? '<span class="sous">en ligne</span>' : '')) + '</td></tr>').join('') +
+                '<td>' + (i > 0 && h.format === format ? '<button class="bouton second petit" data-republier="' + h.version + '">Republier</button>' : (i === 0 ? '<span class="sous">en ligne</span>' : '')) + '</td></tr>').join('') +
             '</tbody></table>';
     }
 

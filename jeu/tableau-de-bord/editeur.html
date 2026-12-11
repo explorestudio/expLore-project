@@ -71,6 +71,18 @@
     input.court { width: 70px; display: inline-block; margin: 0 6px; }
 
     /* Onglets Fiche / Carnet */
+    /* Onglet Sons (11/12) : un bloc par moment, la bibliothèque à part. */
+    .sons-biblio { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+    .sons-biblio .titre { font-weight: 600; }
+    .sons-biblio details { flex-basis: 100%; }
+    .moments { display: grid; gap: 10px; }
+    .moment-son { background: var(--surface-2); border: 1px solid var(--surface-3); border-radius: 10px; padding: 12px 14px; }
+    .moment-son.muet { opacity: .85; }
+    .moment-titre { display: flex; align-items: baseline; gap: 8px; font-weight: 600; font-size: 14.5px; margin-bottom: 8px; }
+    .moment-titre code { font-weight: 400; font-size: 11px; color: var(--text-secondary); }
+    .moment-titre .etat { margin-left: auto; font-size: 11.5px; font-weight: 500; border-radius: 20px; padding: 2px 9px; }
+    .moment-titre .etat.on { background: rgba(95, 185, 139, .18); color: var(--good); }
+    .moment-titre .etat.off { background: rgba(255, 255, 255, .06); color: var(--text-secondary); }
     /* Sections de l'éditeur (11/12) : chacune a sa liste ; les sons prennent toute la largeur. */
     .sections { margin: 0 0 14px; }
     .sections button { font-size: 15px; }
@@ -174,12 +186,14 @@
     ul.alertes { margin: 6px 0 0; padding-left: 18px; color: var(--warning); font-size: 13px; }
     .vide { color: var(--text-secondary); padding: 40px 0; text-align: center; }
 </style>
+<link rel="stylesheet" href="commun.css">
 </head>
 <body>
 <div class="racine">
     <div class="entete">
-        <h1>Exp<em>Lore</em> · Éditeur</h1>
-        <div class="compte"><a href="./">Tableau de bord</a> · <a href="contenu.html">Publier →</a> · <span id="compteEmail"></span></div>
+        <a class="marque" href="./"><h1>Exp<em>Lore</em></h1></a>
+        <nav class="nav-principale" aria-label="Pages"><a href="./"><span class="ic">📊</span>Tableau de bord</a><a href="editeur.html" aria-current="page"><span class="ic">✏️</span>Éditeur</a><a href="contenu.html"><span class="ic">🚀</span>Publier</a></nav>
+        <div class="compte"><span id="compteEmail"></span></div>
     </div>
     <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : le contenu du dépôt, <b>rien n'est enregistré</b> ni envoyé.</div>
     <div id="nonConnecte" class="carte" style="display:none">
@@ -196,9 +210,9 @@
     <div id="page" style="display:none">
         <div class="etat-brouillon" id="etatBrouillon"></div>
         <div class="onglets sections" id="sections">
-            <button data-section="cartes">🃏 Cartes</button>
-            <button data-section="grappes">◆ Quêtes de grappe</button>
-            <button data-section="sons">🔊 Sons du jeu</button>
+            <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
+            <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
+            <button data-section="sons">🔊 Sons du jeu <span class="compte-section" id="compteSons"></span></button>
         </div>
         <div class="disposition">
             <div class="carte liste">
@@ -321,6 +335,10 @@
 
     // ══════════ Liste ══════════
     function dessinerListe() {
+        // Compteurs des onglets de section
+        $('compteCartes').textContent = toutesLesCartes().length;
+        $('compteGrappes').textContent = Object.keys(C.GRAPPE_QUESTS || {}).length;
+        $('compteSons').textContent = Object.keys(C.BRUITAGES || {}).length + ' / ' + window.MODELES.bruitagesMoments.length;
         const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
         let html = '', groupePrec = null;
         if (section === 'cartes') for (const { carte: c, groupe } of toutesLesCartes()) {
@@ -507,29 +525,30 @@
         let h = '<h2>🔊 Sons du jeu</h2><p class="aide">Chaque moment ci-dessous est déclenché par le code du jeu ; ici, tu choisis son son et son volume. ' +
             'Un moment sans son reste muet. Les joueurs règlent le volume général dans Paramètres › Son. Un moment nouveau demande du code (et une APK).</p>';
         // Bibliothèque
-        h += '<div class="champ"><span class="lib">Bibliothèque</span>';
-        if (!biblio) h += '<p class="sous">Chargement…</p>';
+        h += '<div class="sons-biblio"><span class="titre">📚 Bibliothèque</span>';
+        if (!biblio) h += '<span class="sous">Chargement…</span>';
         else if (biblio.absente) h += '<p class="sous">Pas encore importée' + (MAQUETTE ? ' (maquette : dossier ecoute-sons absent).' : '. Choisis le dossier <code>D:\\ExpLore-project\\jeu\\ecoute-sons</code> : ses sons vont dans l\'espace privé de Supabase (une seule fois).') + '</p>';
-        else h += '<p class="sous">' + biblio.sons.length + ' sons' + (biblio.source ? ' · ' + esc(biblio.source) : '') + '.</p>';
+        else h += '<span class="sous">' + biblio.sons.length + ' sons' + (biblio.source ? ' · ' + esc(biblio.source) : '') + '</span>';
         if (!MAQUETTE) h += '<label class="bouton second petit" style="display:inline-block;cursor:pointer">' + (biblio && !biblio.absente ? 'Réimporter' : 'Importer') +
             ' la bibliothèque<input type="file" id="snImportBiblio" webkitdirectory directory multiple style="display:none"></label>';
-        h += '</div>';
-        // Coller les choix de la page d'écoute
-        h += '<details class="champ"><summary class="lib" style="cursor:pointer">Coller mes choix de la page d\'écoute</summary>' +
+        // Coller les choix de la page d'écoute (dans le bandeau de la bibliothèque)
+        h += '<details class="champ repli"><summary>Coller mes choix de la page d\'écoute</summary>' +
             '<textarea id="snColler" rows="5" placeholder="Bruitages retenus&#10;Carte cristallisée : mixkit/2583&#10;…"></textarea>' +
-            '<button class="bouton second petit" id="snAppliquerColler">Appliquer</button></details>';
+            '<button class="bouton second petit" id="snAppliquerColler">Appliquer</button></details></div>';
+        h += '<div class="moments">';
         // Moments
         for (const m of MOMENTS_SONS) {
             const s = O[m.id];
             const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
-            h += '<div class="champ" style="border-top:1px solid var(--border, #ffffff1a);padding-top:10px"><span class="lib">' + esc(m.titre) + ' <code style="opacity:.6">' + esc(m.id) + '</code></span>';
+            h += '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(m.titre) + ' <code>' + esc(m.id) + '</code>' +
+                (s && s.url ? '<span class="etat on">son attribué</span>' : '<span class="etat off">muet</span>') + '</div>';
             if (s && s.url) {
                 h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px;flex-wrap:wrap">' +
                     '<button class="bouton second petit" data-sn-ecouter="' + m.id + '">▶</button>' +
                     '<span>' + esc(s.nom || s.source || 'son') + (s.source === 'perso' ? ' <span class="sous">(importé)</span>' : '') + '</span>' +
                     '<label class="sous" style="display:flex;align-items:center;gap:6px">Volume <input type="range" min="0" max="100" step="5" value="' + vol + '" data-sn-vol="' + m.id + '"> <span data-sn-volval="' + m.id + '">' + vol + ' %</span></label>' +
                     '</div>';
-            } else h += '<p class="sous">Muet.</p>';
+            }
             h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
                 '<button class="bouton second petit" data-sn-choisir="' + m.id + '">' + (courant.choisir === m.id ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>' +
                 '<label class="bouton second petit" style="cursor:pointer">Importer mon son<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + m.id + '" style="display:none"></label>' +
@@ -537,6 +556,7 @@
             if (courant.choisir === m.id) h += htmlChoixBiblio(m.id);
             h += '</div>';
         }
+        h += '</div>';
         h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
             '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
         $('formulaire').innerHTML = h;
