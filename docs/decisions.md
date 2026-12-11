@@ -5,6 +5,32 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Éditeur : « Phrase de la fiche » ; accroche retirée ; la partie toujours sauvegardée
+
+**Décidé par David.**
+
+- **Accroche (`incipit`) retirée de l'éditeur** : le jeu ne l'affiche plus
+  depuis que la phase « incipit » de la collecte a été retirée. Les textes
+  existants restent dans les données, intacts (l'éditeur ne les réécrit
+  pas) ; une carte neuve n'en a plus.
+- **« Phrase de la fiche » ajoutée** (champ `_phrase` de l'éditeur →
+  `CARD_FLAVOR_TEXTS[id]`, avec sa traduction) : c'est la phrase affichée
+  en bas de la fiche d'une carte. Elle manquait à l'éditeur, et l'aide de
+  l'accroche la décrivait à tort. Vide : phrase par défaut du jeu.
+- **Répliques génériques (`CARD_DIALOGUES._default`)** : pas dans
+  l'éditeur (David). Chaque carte peut avoir les siennes (onglet Carnet).
+- **La sauvegarde de la partie part pour tous les joueurs**, avec ou sans
+  code, invité compris. Seul le journal des événements (mesures) reste
+  réservé aux codes qui collectent.
+  - **Pourquoi** : la sauvegarde est un service au joueur, pas une mesure.
+    Avec TEST124, « Retrouver » rendait une vieille copie ; et sans code
+    (futurs joueurs du Play Store), aucune partie n'aurait été sauvegardée.
+  - **À revoir** : le rôle des codes dans l'appli (TEST124 servait à ne
+    pas remplir le Sheet, que l'appli ne remplit pas) ; à repenser avec
+    l'étape Play Store.
+
+---
+
 ## 11/12/2026 — test2.html figé ; interrupteurs d'essai dans le menu test
 
 **Accord de David.**

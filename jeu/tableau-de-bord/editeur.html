@@ -234,7 +234,7 @@
         const tradCarnet = {};
         for (const l of carnet || []) for (const fr of [l.text, l.entry && l.entry.date, l.entry && l.entry.text]) if (fr && t[fr]) tradCarnet[fr] = t[fr];
         return { carte: e.carte, groupe: e.groupe, poi: poiPropre(D, id),
-                 trad: { name: t[e.carte.name], incipit: t[e.carte.incipit] }, carnet, mep, tradCarnet, quete: (D.LOCAL_QUESTS || {})[id] || null };
+                 phrase: (D.CARD_FLAVOR_TEXTS || {})[id] || '', trad: { name: t[e.carte.name], _phrase: t[(D.CARD_FLAVOR_TEXTS || {})[id]] }, carnet, mep, tradCarnet, quete: (D.LOCAL_QUESTS || {})[id] || null };
     }
 
     // ══════════ Carnet de la carte ══════════
@@ -419,13 +419,13 @@
         if (id) {
             const e = extraire(C, id);
             courant = { nouveau: false, idAvant: id, instantane: A.copie(e), carte: A.copie(e.carte), groupe: e.groupe,
-                        poi: A.copie(e.poi), trad: { name: e.trad.name || '', incipit: e.trad.incipit || '' }, idTouche: true };
+                        poi: A.copie(e.poi), phrase: e.phrase, trad: { name: e.trad.name || '', _phrase: e.trad._phrase || '' }, idTouche: true };
             if (!courant.poi && courant.carte.poiId) courant.poiPartage = (C.POIS || []).find(p => p.id === courant.carte.poiId) || null;
             courant.carnet = lireCarnet(e);
             courant.quete = A.copie(e.quete);
         } else {
             const groupe = $('filtreGroupe').value || Object.keys(C.COLLECTIONS)[0];
-            courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, trad: { name: '', incipit: '' }, idTouche: false,
+            courant = { nouveau: true, idAvant: null, instantane: null, carte: M.nouveau(), groupe, poi: null, phrase: '', trad: { name: '', _phrase: '' }, idTouche: false,
                         carnet: { lignes: [], orphelines: [] } };
         }
         courant.onglet = (id && garderOnglet.id === id) ? garderOnglet.onglet : 'fiche';
@@ -442,9 +442,9 @@
         return { id: '', name: courant.carte.name || '', lat: 45.7578, lng: 4.832, localCardId: courant.carte.id || '', thematicPool: [] };
     }
 
-    const lire = (cle) => cle === '_groupe' ? courant.groupe : courant.carte[cle];
+    const lire = (cle) => cle === '_groupe' ? courant.groupe : cle === '_phrase' ? courant.phrase : courant.carte[cle];
     function ecrire(cle, v) {
-        if (cle === '_groupe') courant.groupe = v; else courant.carte[cle] = v;
+        if (cle === '_groupe') courant.groupe = v; else if (cle === '_phrase') courant.phrase = v; else courant.carte[cle] = v;
         courant.modifie = true;
     }
     // Images par niveau : `art` porte le niveau 0 (le jeu y retombe toujours) ;
@@ -1312,7 +1312,7 @@
             if (courant.eau) alertes.push('Le repère du lieu tombe dans l\'eau.');
         }
         if (!c.art) alertes.push('Pas d\'image : le jeu affichera l\'icône.');
-        if (!courant.trad.name && !courant.trad.incipit) alertes.push('Pas de traduction anglaise : les joueurs anglophones liront le français.');
+        if (!courant.trad.name && !courant.trad._phrase) alertes.push('Pas de traduction anglaise : les joueurs anglophones liront le français.');
         // Quête locale
         if (courant.quete && courant.queteModifiee) {
             const q = courant.quete, pb = [];
@@ -1385,10 +1385,19 @@
         }
         // 4. Traductions (dictionnaire I18N_EN, clé = texte français).
         D.I18N_EN = D.I18N_EN || {};
-        for (const k of ['name', 'incipit']) {
+        for (const k of ['name']) {
             const fr = rangee[k], en = String(ed.trad[k] || '').trim();
             if (!fr) continue;
             if (en) D.I18N_EN[fr] = en; else if (avant && avant[k] === fr) delete D.I18N_EN[fr];
+        }
+        // 4 bis. Phrase de la fiche (CARD_FLAVOR_TEXTS[id]) et sa traduction.
+        {
+            const fr = String(ed.phrase || '').trim(), en = String(ed.trad._phrase || '').trim();
+            const frAvant = instantane ? instantane.phrase : '';
+            D.CARD_FLAVOR_TEXTS = D.CARD_FLAVOR_TEXTS || {};
+            if (fr) D.CARD_FLAVOR_TEXTS[id] = fr; else delete D.CARD_FLAVOR_TEXTS[id];
+            if (fr && en) D.I18N_EN[fr] = en;
+            else if (fr && frAvant === fr) delete D.I18N_EN[fr];
         }
         // 5. L'emoji de la carte dans l'Explorium suit l'icône d'indice.
         if (D.V2_CARD_META && D.V2_CARD_META[id] && avant && D.V2_CARD_META[id].emoji === avant.clueIcon) D.V2_CARD_META[id].emoji = rangee.clueIcon;

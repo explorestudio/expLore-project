@@ -59,7 +59,11 @@
             }
 
             async function envoyer() {
-                if (!client || !userId || envoiEnCours || enPause || !collecteEnLigneAutorisee()) return;
+                // La sauvegarde de la partie part pour TOUS les joueurs, avec ou sans
+                // code, invité compris (décision de David, 11/12) : c'est un service
+                // rendu au joueur, pas une mesure. Seul le journal des événements
+                // reste réservé aux codes qui collectent (collecteEnLigneAutorisee).
+                if (!client || !userId || envoiEnCours || enPause) return;
                 let texte = null;
                 try { texte = localStorage.getItem(CLE_PARTIE); } catch (e) {}
                 if (!texte || texte === dernierEnvoi) return;

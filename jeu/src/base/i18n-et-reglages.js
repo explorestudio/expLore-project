@@ -519,8 +519,9 @@
             if (_evtFile.length > JOURNAL_MAX) _evtFile.splice(0, _evtFile.length - JOURNAL_MAX);
             _evtPersister();
         }
-        // Rien ne part avant la saisie d'un code (on ne sait pas encore si le
-        // joueur est invité), ni jamais pour l'invité : partie comprise.
+        // Journal des événements (mesures) : rien ne part avant la saisie d'un
+        // code (on ne sait pas encore si le joueur est invité), ni jamais pour
+        // l'invité. La sauvegarde de la partie, elle, part toujours (11/12).
         function collecteEnLigneAutorisee() {
             const a = _acces || _accesLire();
             return !!(a && a.code && !a.invite);

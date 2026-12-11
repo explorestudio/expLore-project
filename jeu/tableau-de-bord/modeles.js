@@ -36,8 +36,8 @@ window.MODELES = (function () {
         nom: 'carte',
         titre: 'Carte',
         // Ordre des clés d'une carte neuve (celui des cartes existantes).
-        ordre: ['id', 'cardKind', 'collections', 'seasons', 'memorielEligible', 'name', 'type', 'poiId', 'rarity', 'supertype', 'supertype2', 'art', 'artByLevel', 'clueIcon', 'incipit'],
-        nouveau: () => ({ id: '', cardKind: 'local', collections: [], name: '', type: 'Personnage', rarity: 'common', supertype: 'histoire', clueIcon: '', incipit: '' }),
+        ordre: ['id', 'cardKind', 'collections', 'seasons', 'memorielEligible', 'name', 'type', 'poiId', 'rarity', 'supertype', 'supertype2', 'art', 'artByLevel', 'clueIcon'],
+        nouveau: () => ({ id: '', cardKind: 'local', collections: [], name: '', type: 'Personnage', rarity: 'common', supertype: 'histoire', clueIcon: '' }),
         sections: [
             { titre: 'Identité', champs: [
                 { cle: 'name', libelle: 'Nom', sorte: 'texte', requis: true, unique: true, traduire: true,
@@ -54,8 +54,11 @@ window.MODELES = (function () {
                   aide: 'Un emoji : il annonce la carte sur la mappe avant qu\'on la trouve.' }
             ] },
             { titre: 'Texte', champs: [
-                { cle: 'incipit', libelle: 'Accroche', sorte: 'texteLong', requis: true, traduire: true,
-                  aide: 'La phrase de la carte, entre guillemets dans le jeu.' }
+                // L'accroche (« incipit ») n'est plus affichée par le jeu : retirée
+                // de l'éditeur le 11/12 (décision de David). Les textes existants
+                // restent dans les données, intacts.
+                { cle: '_phrase', libelle: 'Phrase de la fiche', sorte: 'texteLong', traduire: true,
+                  aide: 'Affichée en bas de la fiche de la carte (CARD_FLAVOR_TEXTS). Vide : le jeu montre la phrase par défaut.' }
             ] },
             { titre: 'Visuel', champs: [
                 // Une image par niveau de carte (0, 1, 2). Écrit `art` (niveau 0)
