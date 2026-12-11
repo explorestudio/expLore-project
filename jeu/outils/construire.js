@@ -44,6 +44,26 @@ fs.mkdirSync(path.join(DIST, 'main'), { recursive: true });
 const code = ordre.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('');
 fs.writeFileSync(path.join(DIST, 'main', 'jeu.js'), code);
 
+// Numéro de l'APK (11/12/2026) : l'appli le compare à la dernière version
+// publiée sur GitHub pour proposer la mise à jour (src/base/mise-a-jour-appli.js).
+{
+    const g = path.join(JEU, 'android', 'app', 'build.gradle');
+    const code = fs.existsSync(g) ? Number((fs.readFileSync(g, 'utf8').match(/versionCode (\d+)/) || [])[1]) || 0 : 0;
+    fs.writeFileSync(path.join(DIST, 'main', 'version-apk.json'), JSON.stringify({ code }));
+}
+
+// ── Garde-fou : les moments des bruitages concordent jeu / éditeur (11/12/2026) ──
+{
+    const extraire = (texte, nom) => {
+        const i = texte.indexOf('const ' + nom + ' = [');
+        if (i < 0) echec(nom + ' introuvable');
+        return [...texte.slice(i, texte.indexOf('];', i)).matchAll(/id: '([a-z_]+)'/g)].map(m => m[1]).join(',');
+    };
+    const jeu = extraire(fs.readFileSync(path.join(SRC, 'base', 'bruitages.js'), 'utf8'), 'BRUITAGES_MOMENTS');
+    const editeur = extraire(fs.readFileSync(path.join(JEU, 'tableau-de-bord', 'modeles.js'), 'utf8'), 'bruitagesMoments');
+    if (jeu !== editeur) echec('moments des bruitages différents entre src/base/bruitages.js (' + jeu + ') et tableau-de-bord/modeles.js (' + editeur + ')');
+}
+
 // ── Garde-fou : chaque section du tutoriel a un titre au tableau de bord ──
 // Les numéros journalisés (tuto_step) et les découvertes libres doivent
 // figurer dans tableau-de-bord/tutoriel-sections.jsonc, au bloc de la version

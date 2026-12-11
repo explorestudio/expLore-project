@@ -167,6 +167,7 @@
         function addDust(amount) {
             saveProgress();
             memorialDust += amount;
+            if (amount > 0) Bruitages.jouer('poussiere_gain');
             document.getElementById('dustCounter').textContent = memorialDust;
             const el = document.getElementById('studioDustCounter');
             if (el) el.textContent = memorialDust;

@@ -5,6 +5,40 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Bruitages dans le jeu et onglet « Sons » de l'éditeur ; mise à jour proposée par l'APK
+
+**Accord de David** (lots 1 et 2 ; lot 3 = nouveaux moments, à choisir).
+
+- **Jeu** (`src/base/bruitages.js`) : 15 moments (BRUITAGES_MOMENTS) déclenchés
+  par le code ; le son et son volume viennent du contenu (`BRUITAGES[moment]
+  = { url, volume, source, nom }`). Web Audio (sons décodés une fois). Un
+  moment sans son reste muet. « Verser la poussière » espacé de 140 ms ;
+  « Bouton » seulement si l'action n'a pas son propre son ; panneaux branchés
+  par-dessus leurs fonctions open*/close* (sans toucher à leur code).
+  Paramètres › Son : interrupteur « Bruitages » + volume. L'écho, archivé,
+  n'a pas de moment.
+- **Éditeur** : entrée « Sons du jeu » en tête de liste. Bibliothèque
+  (444 sons Mixkit, catalogue.json) importée une fois depuis
+  `jeu/ecoute-sons` vers l'espace PRIVÉ « bibliotheque »
+  (`supabase/08-bibliotheque-sons.sql`, à exécuter). Un son attribué est
+  copié dans l'espace public « images » (`bruitages/`) ; « Importer mon
+  son » y dépose un fichier (mp3, m4a, ogg, wav ; 8 Mo). « Coller mes
+  choix » reprend le texte de la page d'écoute.
+  - **Licence** : aucune bibliothèque publique ni fichier son dans le dépôt
+    GitHub ; seuls les sons attribués (donc dans le jeu) sont publics. La
+    construction de l'APK les embarque comme les images.
+  - **Garde-fou** : `construire.js` échoue si les moments du jeu et de
+    l'éditeur (`modeles.js`) divergent.
+- **Mise à jour de l'APK de test** (`src/base/mise-a-jour-appli.js`) :
+  l'appli compare son numéro (`main/version-apk.json`, écrit à la
+  construction) à la dernière release GitHub ; si plus récente, la
+  bannière propose « Mettre à jour » (téléchargement dans le navigateur,
+  puis installation Android par-dessus). **Écarté** : installer depuis
+  l'appli elle-même (permission d'installer des paquets, greffon natif) —
+  inutile pour des APK de test ; le Play Store aura son propre système.
+
+---
+
 ## 11/12/2026 — Bruitages : page d'écoute locale (Kenney, puis Mixkit)
 
 - **Mise à jour (même jour)** : Kenney ne convenait pas à David. La page

@@ -106,6 +106,7 @@
                         if (!grappeBDUnlocked[gid]) grappeBDUnlocked[gid] = [];
                         (e.rewardCases || []).forEach(c => { if (!grappeBDUnlocked[gid].includes(c)) grappeBDUnlocked[gid].push(c); });
                         journalEvenement('quest_completed', { grappe: gid, etape: e.id, auto: true });
+                        Bruitages.jouer('recompense');
                         obtenu = true; total++;
                     });
                 });
@@ -162,6 +163,7 @@
             if (etape && grappeQuestState[grappeId]?.[etapeId] !== 'completed'
                 && !_etapeEtageOuvert(grappeId, etape)) return;   // lot 4.2 : étage fermé
             journalEvenement('quest_completed', { grappe: grappeId, etape: etapeId });
+            Bruitages.jouer('recompense');
             if (!etape) return;
             if (!grappeQuestState[grappeId]) grappeQuestState[grappeId] = {};
             grappeQuestState[grappeId][etapeId] = 'completed';

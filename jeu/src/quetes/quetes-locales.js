@@ -130,6 +130,7 @@
             const card = currentQuestCard;
             if (!card) return;
             journalEvenement('quest_completed', { quete_locale: card.id });
+            Bruitages.jouer('recompense');
             document.getElementById('questScreen').classList.remove('show');
             currentQuestCard = null;
             collectCardDirect(card);
@@ -366,6 +367,7 @@
             const type = _getCarnetResourceType(pt.id);
             // Ajout 1 ressource au sac
             bagInv[type.key] = (bagInv[type.key] || 0) + 1;
+            Bruitages.jouer('ressource');
             // Marquer comme collecté
             if (!collectedCarnetResources.includes(pt.id)) collectedCarnetResources.push(pt.id);
             markPoiCollected(pt.id, 'carnet');
@@ -398,6 +400,7 @@
             // un tirage bas laisserait le joueur incapable de finir son chapitre.
             const amount = _dust.amount || (Math.floor(Math.random() * (MAX_DUST_DROP - MIN_DUST_DROP + 1)) + MIN_DUST_DROP);
             memorialDust += amount;
+            Bruitages.jouer('poussiere');
             document.getElementById('dustCounter').textContent = memorialDust;
             updateDustVisibility();
             checkNearbyPOI();
@@ -485,6 +488,7 @@
             collectedOrbs.push(currentNearbyOrb.id);
             markPoiCollected(currentNearbyOrb.id, 'orbs');
             bagInv.orbes += 1;
+            Bruitages.jouer('orbe');
             updateOrbVisibility();
             checkNearbyPOI();
             saveProgress();
@@ -522,6 +526,7 @@
             if (collectedScrolls.includes(scroll.id)) { currentNearbyScroll = null; return; }
             compterLecture('ouvertures', 'parchemin:' + scroll.id);
             collectedScrolls.push(scroll.id);
+            Bruitages.jouer('parchemin');
             markPoiCollected(scroll.id, 'scrolls');
             markVisitedPoint('scroll', scroll.id); // v3 : point-souvenir (n'affecte pas le % zone)
             if (typeof _obOnCollectScroll === 'function') _obOnCollectScroll();

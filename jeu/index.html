@@ -2422,6 +2422,21 @@
                                aria-label="Volume de la musique">
                         <span class="settings-volume-val" id="settingsVolumeVal">35 %</span>
                     </div>
+                    <!-- Bruitages (11/12/2026, src/base/bruitages.js) -->
+                    <div class="settings-switch-row">
+                        <span class="settings-sub">Bruitages</span>
+                        <button type="button" class="settings-switch" id="bruitagesToggle"
+                                onclick="Bruitages.basculer()" aria-label="Activer / couper les bruitages"></button>
+                    </div>
+                    <div class="settings-volume" id="bruitagesVolumeRow">
+                        <span class="settings-sub">Volume</span>
+                        <input type="range" class="walk-speed-slider" id="bruitagesVolumeSlider"
+                               min="0" max="100" step="5" value="70"
+                               onchange="Bruitages.reglerVolume(this.value)"
+                               oninput="document.getElementById('bruitagesVolumeVal').textContent = this.value + ' %'"
+                               aria-label="Volume des bruitages">
+                        <span class="settings-volume-val" id="bruitagesVolumeVal">70 %</span>
+                    </div>
                 </div>
 
                 <!-- Ma partie : protéger / retrouver par e-mail (Supabase, lot S3, 06/12/2026).
@@ -2793,7 +2808,9 @@
         // Bannière « nouvelle version » : discrète, en haut, avec un bouton de
         // rechargement. Détection = nouveau sw-main.js, généré à chaque changement
         // de la coque (main.html, jeu.js, style.css, contenu) : rien à incrémenter.
-        function afficherBanniereMaj() {
+        // opts (11/12/2026, appli de test) : { texte, bouton, action } — nouvelle APK.
+        function afficherBanniereMaj(opts) {
+            opts = opts || {};
             if (document.getElementById('banniereMaj')) return;
             const b = document.createElement('div');
             b.id = 'banniereMaj';
@@ -2803,14 +2820,14 @@
                 + 'border-radius:14px;padding:8px 10px 8px 14px;font:600 12.5px/1.3 "Helvetica Neue",sans-serif;'
                 + 'box-shadow:0 4px 16px rgba(0,0,0,0.35);';
             const txt = document.createElement('span');
-            txt.textContent = (typeof T === 'function') ? T('Une nouvelle version est disponible.') : 'Une nouvelle version est disponible.';
+            txt.textContent = opts.texte || ((typeof T === 'function') ? T('Une nouvelle version est disponible.') : 'Une nouvelle version est disponible.');
             const btn = document.createElement('button');
-            btn.textContent = (typeof T === 'function') ? T('Recharger') : 'Recharger';
+            btn.textContent = opts.bouton || ((typeof T === 'function') ? T('Recharger') : 'Recharger');
             btn.style.cssText = 'border:none;border-radius:10px;padding:6px 12px;cursor:pointer;'
                 + 'background:#c9a45c;color:#1a1206;font:700 12px "Helvetica Neue",sans-serif;';
             btn.onclick = () => {
                 try { if (typeof saveProgress === 'function') saveProgress(); } catch (_) {}
-                location.reload();
+                if (opts.action) { b.remove(); opts.action(); } else location.reload();
             };
             const x = document.createElement('button');
             x.textContent = '×';

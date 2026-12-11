@@ -285,5 +285,26 @@ window.MODELES = (function () {
         ]
     };
 
-    return { carte, UNIVERS, pages, queteLocale, queteGrappe };
+    // Moments du jeu qui ont un son (onglet Sons). COPIE de BRUITAGES_MOMENTS
+    // dans src/base/bruitages.js : la construction du jeu échoue si elles
+    // divergent. Un moment nouveau demande du code (et une APK).
+    const bruitagesMoments = [
+        { id: 'cristallisation',  titre: 'Carte cristallisée' },
+        { id: 'niveau',           titre: 'Montée de niveau d\'une carte' },
+        { id: 'poussiere',        titre: 'Ramasser : poussière' },
+        { id: 'orbe',             titre: 'Ramasser : orbe' },
+        { id: 'parchemin',        titre: 'Ramasser : parchemin' },
+        { id: 'butin',            titre: 'Ramasser : butin' },
+        { id: 'ressource',        titre: 'Ramasser : encre, pellicule, cassette' },
+        { id: 'poussiere_gain',   titre: 'Poussière gagnée' },
+        { id: 'poussiere_verser', titre: 'Verser la poussière' },
+        { id: 'recompense',       titre: 'Récompense (quête terminée)' },
+        { id: 'ouvrir',           titre: 'Ouvrir un panneau' },
+        { id: 'fermer',           titre: 'Fermer un panneau' },
+        { id: 'bouton',           titre: 'Bouton' },
+        { id: 'carnet',           titre: 'Carnet : page ouverte' },
+        { id: 'erreur',           titre: 'Impossible / erreur' },
+    ];
+
+    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments };
 })();

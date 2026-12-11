@@ -368,7 +368,7 @@
             const compteur = document.getElementById('dustCounter');
             const pastille = document.querySelector('.hud-dust');
             const avant = memorialDust;
-            if (n > 0) memorialDust += n;
+            if (n > 0) { memorialDust += n; Bruitages.jouer('poussiere_gain'); }
             if (compteur) compteur.textContent = avant;
 
             let ox = window.innerWidth / 2, oy = window.innerHeight * 0.62;
@@ -542,6 +542,7 @@
 
             function cristalliser() {
                 fini = true; tenue = false; flash = 1;
+                Bruitages.jouer('cristallisation');
                 ecran.classList.remove('tenue');
                 majEtat();
                 if (typeof journalLog === 'function') journalLog('nebula_crystallized', {

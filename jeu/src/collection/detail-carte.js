@@ -1261,6 +1261,7 @@
             const energy = getCardEnergyState(selectedCard.id);
             if (energy.value <= 0) {
                 showToast('😴 Cette carte a besoin de repos');
+                Bruitages.jouer('erreur', { espacement: 600 });
                 return;
             }
 
@@ -1273,11 +1274,13 @@
                 // fiche carte ; la consigne d'aller ramasser attend la mappe.
                 if (typeof _obGuide === 'object' && _obGuide.active
                     && _obEstCarteGuide(selectedCard.id)) _obDustEmptyHint();
+                Bruitages.jouer('erreur', { espacement: 600 });
                 return;
             }
 
             memorialDust -= increment;
             journalEvenement('dust_given', { carte: selectedCard.id, quantite: increment, niveau: cl.level });
+            Bruitages.jouer('poussiere_verser', { espacement: 140 });
             // Consommer 1 cran d'énergie
             consumeCardEnergy(selectedCard.id);
             document.getElementById('dustCounter').textContent = memorialDust;
@@ -1460,6 +1463,7 @@
             // Level up
             cl.level += 1;
             cl.experience = 0;
+            Bruitages.jouer('niveau');
             _otTlOnLevelUp(selectedCard, levelBefore); // nouvel état de carte à révéler ?
 
             // Reset dialogue pour le nouveau niveau

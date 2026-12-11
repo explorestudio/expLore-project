@@ -1190,6 +1190,7 @@
             collectedLoots.push(loot.id);
             markPoiCollected(loot.id, 'loots');
             markVisitedPoint('mystery', loot.id); // v3 : point-souvenir (n'affecte pas le % zone)
+            Bruitages.jouer('butin');
             currentNearbyLoot = null;
             document.getElementById('nearbyLoot').classList.add('hidden');
 

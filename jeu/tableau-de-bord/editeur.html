@@ -313,6 +313,12 @@
     function dessinerListe() {
         const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
         let html = '', groupePrec = null;
+        // Les sons du jeu, en tête de liste.
+        if (!g && (!q || 'sons du jeu bruitages'.includes(q))) {
+            const n = Object.keys(C.BRUITAGES || {}).length;
+            html += '<div class="element' + (courant && courant.sorte === 'sons' ? ' actif' : '') + '" data-sons="1"><span class="ic">🔊</span>' +
+                '<span class="nm">Sons du jeu<div class="pt">' + n + ' / ' + window.MODELES.bruitagesMoments.length + ' moment(s) sonorisé(s)</div></span></div>';
+        }
         for (const { carte: c, groupe } of toutesLesCartes()) {
             if (g && groupe !== g) continue;
             if (q && !((c.name || '') + ' ' + c.id).toLowerCase().includes(q)) continue;
@@ -337,6 +343,7 @@
     $('recherche').oninput = dessinerListe;
     $('filtreGroupe').onchange = dessinerListe;
     $('elements').addEventListener('click', (e) => {
+        if (e.target.closest('[data-sons]')) { if (quitterSiPossible()) ouvrirSons(); return; }
         const gr = e.target.closest('[data-grappe]');
         if (gr) { if (quitterSiPossible()) ouvrirGrappe(gr.dataset.grappe); return; }
         const el = e.target.closest('[data-id]'); if (!el) return;
@@ -352,6 +359,255 @@
         avertiQuitter = true;
         message('Modifications non enregistrées. Enregistre-les, ou clique à nouveau pour les abandonner.', 'alerte');
         return false;
+    }
+
+    // ══════════ Sons du jeu (BRUITAGES, 11/12/2026) ══════════
+    // Le code du jeu fixe les moments (src/base/bruitages.js) ; ici, le son de
+    // chacun et son volume : BRUITAGES[moment] = { url, volume, source, nom }.
+    // La bibliothèque (sons Mixkit, catalogue.json) est dans l'espace PRIVÉ
+    // « bibliotheque » (licence : pas de redistribution des sons seuls) ; un son
+    // attribué est copié dans l'espace public « images » (dossier bruitages/),
+    // le seul que le jeu lit. « Importer mon son » y dépose un fichier de David.
+    const MOMENTS_SONS = window.MODELES.bruitagesMoments;
+    // Titres de la page d'écoute (« Copier mes choix ») → moments.
+    const TITRES_ECOUTE = {
+        'carte cristallisée': 'cristallisation', 'montée de niveau d\'une carte': 'niveau', 'ramasser : poussière': 'poussiere',
+        'ramasser : orbe': 'orbe', 'ramasser : parchemin': 'parchemin', 'ramasser : butin': 'butin',
+        'ramasser : encre, pellicule, cassette': 'ressource', 'poussière gagnée': 'poussiere_gain', 'verser la poussière': 'poussiere_verser',
+        'récompense': 'recompense', 'ouvrir un panneau': 'ouvrir', 'fermer un panneau': 'fermer', 'bouton': 'bouton',
+        'carnet : page tournée': 'carnet', 'impossible / erreur': 'erreur'
+    };
+    MOMENTS_SONS.forEach(m => { TITRES_ECOUTE[m.titre.toLowerCase()] = m.id; });
+    let biblio = null;                    // { sons: [{ id, titre, famille, duree, fichier }] } ; { absente: true } si non importée
+    const lecteur = new Audio();
+    const BIBLIO_LOCALE = '../ecoute-sons/';   // maquette : le dossier local (hors dépôt)
+
+    function ouvrirSons() {
+        avertiQuitter = false;
+        fermerApercu();
+        courant = { sorte: 'sons', instantane: A.copie(C.BRUITAGES || {}), obj: A.copie(C.BRUITAGES || {}), modifie: false, erreurs: {},
+                    choisir: null, filtre: '', famille: '' };
+        dessinerFormulaire();
+        dessinerListe();
+        if (!biblio) chargerBiblio();
+    }
+    async function chargerBiblio() {
+        try {
+            let texte;
+            if (MAQUETTE) { const r = await fetch(BIBLIO_LOCALE + 'catalogue.json'); if (!r.ok) throw new Error('HTTP ' + r.status); texte = await r.text(); }
+            else {
+                const r = await session.client.storage.from('bibliotheque').download('catalogue.json');
+                if (r.error) throw r.error;
+                texte = await r.data.text();
+            }
+            biblio = JSON.parse(texte);
+        } catch (e) { biblio = { absente: true, sons: [], erreur: e.message || String(e) }; }
+        if (courant && courant.sorte === 'sons') dessinerFormulaire();
+    }
+    async function urlBiblio(son) {
+        if (MAQUETTE) return BIBLIO_LOCALE + 'sons/' + son.fichier;
+        const r = await session.client.storage.from('bibliotheque').createSignedUrl(son.fichier, 600);
+        if (r.error) throw r.error;
+        return r.data.signedUrl;
+    }
+    function ecouter(url, volume) {
+        lecteur.pause();
+        lecteur.src = url;
+        lecteur.volume = Math.max(0, Math.min(1, volume == null ? 1 : volume));
+        lecteur.play().catch(e => message('Lecture impossible : ' + (e.message || e), 'ko'));
+    }
+    const extension = (nom, type) => ((/\.(mp3|m4a|aac|ogg|wav)$/i.exec(nom || '') || [])[1] || (/wav/.test(type) ? 'wav' : /ogg/.test(type) ? 'ogg' : 'mp3')).toLowerCase();
+    const typeAudio = (ext) => ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' }[ext] || 'audio/mpeg');
+
+    // Copie un son de la bibliothèque dans l'espace public et l'attribue.
+    async function attribuerBiblio(mid, son) {
+        let url;
+        if (MAQUETTE) url = BIBLIO_LOCALE + 'sons/' + son.fichier;
+        else {
+            const dl = await session.client.storage.from('bibliotheque').download(son.fichier);
+            if (dl.error) throw dl.error;
+            const ext = extension(son.fichier);
+            const chemin = 'bruitages/' + son.id.replace(/[^a-z0-9]+/gi, '-') + '.' + ext;
+            const up = await session.client.storage.from('images').upload(chemin, dl.data, { contentType: typeAudio(ext), cacheControl: '31536000', upsert: true });
+            if (up.error) throw up.error;
+            url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
+        }
+        const avant = courant.obj[mid] || {};
+        courant.obj[mid] = { url, volume: avant.volume == null ? 1 : avant.volume, source: son.id, nom: son.titre };
+        courant.modifie = true;
+    }
+    async function importerMonSon(mid, fichier) {
+        if (fichier.size > 8 * 1024 * 1024) throw new Error('fichier trop lourd (8 Mo au plus)');
+        const ext = extension(fichier.name, fichier.type);
+        let url;
+        if (MAQUETTE) url = URL.createObjectURL(fichier);
+        else {
+            const chemin = 'bruitages/perso/' + Date.now() + '.' + ext;
+            const up = await session.client.storage.from('images').upload(chemin, fichier, { contentType: typeAudio(ext), cacheControl: '31536000' });
+            if (up.error) throw up.error;
+            url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
+        }
+        const avant = courant.obj[mid] || {};
+        courant.obj[mid] = { url, volume: avant.volume == null ? 1 : avant.volume, source: 'perso', nom: fichier.name };
+        courant.modifie = true;
+    }
+    // Import de la bibliothèque : le dossier ecoute-sons (catalogue.json + sons/).
+    async function importerBiblio(fichiers) {
+        const liste = [...fichiers];
+        const cat = liste.find(f => /(^|\/)catalogue\.json$/.test(f.webkitRelativePath || f.name));
+        if (!cat) throw new Error('catalogue.json introuvable : choisis le dossier ecoute-sons');
+        const catalogue = JSON.parse(await cat.text());
+        const parChemin = new Map(liste.map(f => [(f.webkitRelativePath || f.name).replace(/^.*?\/sons\//, ''), f]));
+        let fait = 0, ko = 0, i = 0;
+        const total = catalogue.sons.length;
+        async function suivant() {
+            while (i < total) {
+                const s = catalogue.sons[i++];
+                const f = parChemin.get(s.fichier);
+                if (!f) { ko++; continue; }
+                const r = await session.client.storage.from('bibliotheque').upload(s.fichier, f, { contentType: typeAudio(extension(s.fichier)), upsert: true });
+                if (r.error) ko++; else fait++;
+                message('Import de la bibliothèque : ' + (fait + ko) + ' / ' + total + '…');
+            }
+        }
+        await Promise.all([1, 2, 3, 4].map(suivant));
+        const r = await session.client.storage.from('bibliotheque').upload('catalogue.json', new Blob([JSON.stringify(catalogue)], { type: 'application/json' }), { contentType: 'application/json', upsert: true });
+        if (r.error) throw r.error;
+        biblio = catalogue;
+        return { fait, ko, total };
+    }
+
+    function dessinerSons() {
+        const O = courant.obj;
+        let h = '<h2>🔊 Sons du jeu</h2><p class="aide">Chaque moment ci-dessous est déclenché par le code du jeu ; ici, tu choisis son son et son volume. ' +
+            'Un moment sans son reste muet. Les joueurs règlent le volume général dans Paramètres › Son. Un moment nouveau demande du code (et une APK).</p>';
+        // Bibliothèque
+        h += '<div class="champ"><span class="lib">Bibliothèque</span>';
+        if (!biblio) h += '<p class="sous">Chargement…</p>';
+        else if (biblio.absente) h += '<p class="sous">Pas encore importée' + (MAQUETTE ? ' (maquette : dossier ecoute-sons absent).' : '. Choisis le dossier <code>D:\\ExpLore-project\\jeu\\ecoute-sons</code> : ses sons vont dans l\'espace privé de Supabase (une seule fois).') + '</p>';
+        else h += '<p class="sous">' + biblio.sons.length + ' sons' + (biblio.source ? ' · ' + esc(biblio.source) : '') + '.</p>';
+        if (!MAQUETTE) h += '<label class="bouton second petit" style="display:inline-block;cursor:pointer">' + (biblio && !biblio.absente ? 'Réimporter' : 'Importer') +
+            ' la bibliothèque<input type="file" id="snImportBiblio" webkitdirectory directory multiple style="display:none"></label>';
+        h += '</div>';
+        // Coller les choix de la page d'écoute
+        h += '<details class="champ"><summary class="lib" style="cursor:pointer">Coller mes choix de la page d\'écoute</summary>' +
+            '<textarea id="snColler" rows="5" placeholder="Bruitages retenus&#10;Carte cristallisée : mixkit/2583&#10;…"></textarea>' +
+            '<button class="bouton second petit" id="snAppliquerColler">Appliquer</button></details>';
+        // Moments
+        for (const m of MOMENTS_SONS) {
+            const s = O[m.id];
+            const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
+            h += '<div class="champ" style="border-top:1px solid var(--border, #ffffff1a);padding-top:10px"><span class="lib">' + esc(m.titre) + ' <code style="opacity:.6">' + esc(m.id) + '</code></span>';
+            if (s && s.url) {
+                h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px;flex-wrap:wrap">' +
+                    '<button class="bouton second petit" data-sn-ecouter="' + m.id + '">▶</button>' +
+                    '<span>' + esc(s.nom || s.source || 'son') + (s.source === 'perso' ? ' <span class="sous">(importé)</span>' : '') + '</span>' +
+                    '<label class="sous" style="display:flex;align-items:center;gap:6px">Volume <input type="range" min="0" max="100" step="5" value="' + vol + '" data-sn-vol="' + m.id + '"> <span data-sn-volval="' + m.id + '">' + vol + ' %</span></label>' +
+                    '</div>';
+            } else h += '<p class="sous">Muet.</p>';
+            h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+                '<button class="bouton second petit" data-sn-choisir="' + m.id + '">' + (courant.choisir === m.id ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>' +
+                '<label class="bouton second petit" style="cursor:pointer">Importer mon son<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + m.id + '" style="display:none"></label>' +
+                (s ? '<button class="bouton second petit" data-sn-retirer="' + m.id + '">Retirer</button>' : '') + '</div>';
+            if (courant.choisir === m.id) h += htmlChoixBiblio(m.id);
+            h += '</div>';
+        }
+        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        $('formulaire').innerHTML = h;
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirSons(); };
+        brancherSons();
+    }
+    function htmlChoixBiblio(mid) {
+        if (!biblio || biblio.absente) return '<p class="sous">Importe d\'abord la bibliothèque.</p>';
+        const familles = [...new Set(biblio.sons.map(s => s.famille))];
+        const q = courant.filtre.toLowerCase();
+        const sons = biblio.sons.filter(s => (!courant.famille || s.famille === courant.famille) && (!q || (s.titre + ' ' + s.id).toLowerCase().includes(q)));
+        const actuel = (courant.obj[mid] || {}).source;
+        let h = '<div style="background:#ffffff08;border-radius:10px;padding:10px;margin-top:8px">' +
+            '<div class="rangee" style="display:flex;grid-template-columns:none;gap:8px"><input type="text" id="snFiltre" placeholder="Chercher un son…" value="' + esc(courant.filtre) + '">' +
+            '<select id="snFamille"><option value="">Toutes les familles</option>' + familles.map(f => '<option' + (f === courant.famille ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></div>' +
+            '<div style="max-height:320px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px">';
+        for (const s of sons.slice(0, 300)) {
+            h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px' + (s.id === actuel ? ';outline:1px solid var(--or, #c9a45c);border-radius:6px' : '') + '">' +
+                '<button class="bouton second petit" data-sn-biblio-ecouter="' + esc(s.id) + '">▶</button>' +
+                '<span style="flex:1">' + esc(s.titre) + ' <span class="sous">· ' + esc(s.famille) + ' · ' + s.duree + ' s</span></span>' +
+                '<button class="bouton petit" data-sn-prendre="' + esc(s.id) + '">Prendre</button></div>';
+        }
+        if (!sons.length) h += '<p class="sous">Aucun son.</p>';
+        return h + '</div></div>';
+    }
+    function brancherSons() {
+        const F = $('formulaire');
+        const parId = (id) => (biblio && biblio.sons || []).find(s => s.id === id);
+        const occupe = async (fn, msgOk) => {
+            try { message('…'); await fn(); dessinerSons(); if (msgOk) message(msgOk, 'ok'); }
+            catch (e) { message('Échec : ' + (e.message || e), 'ko'); }
+        };
+        F.onclick = (e) => {
+            const t = e.target.closest('button'); if (!t) return;
+            const d = t.dataset;
+            if (d.snEcouter) { const s = courant.obj[d.snEcouter]; if (s) ecouter(s.url, s.volume); }
+            else if (d.snChoisir) { courant.choisir = courant.choisir === d.snChoisir ? null : d.snChoisir; dessinerSons(); }
+            else if (d.snRetirer) { delete courant.obj[d.snRetirer]; courant.modifie = true; dessinerSons(); }
+            else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (courant.obj[courant.choisir] || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
+            else if (d.snPrendre) { const s = parId(d.snPrendre), mid = courant.choisir; if (s && mid) occupe(async () => { await attribuerBiblio(mid, s); courant.choisir = null; }, 'Son attribué (à enregistrer dans le brouillon).'); }
+            else if (t.id === 'snAppliquerColler') occupe(async () => {
+                if (!biblio || biblio.absente) throw new Error('importe d\'abord la bibliothèque');
+                const lignes = $('snColler').value.split(/\r?\n/);
+                let n = 0; const inconnus = [];
+                for (const l of lignes) {
+                    const k = l.lastIndexOf(' : '); if (k < 0) continue;
+                    const titre = l.slice(0, k).trim().toLowerCase(), id = l.slice(k + 3).trim();
+                    const mid = TITRES_ECOUTE[titre];
+                    if (!mid || !/^mixkit\//.test(id)) continue;
+                    const s = parId(id);
+                    if (!s) { inconnus.push(id); continue; }
+                    await attribuerBiblio(mid, s); n++;
+                    message('Attribution : ' + n + '…');
+                }
+                message(n + ' son(s) attribué(s)' + (inconnus.length ? ' ; absents de la bibliothèque : ' + inconnus.join(', ') : '') + '. À enregistrer dans le brouillon.', n ? 'ok' : 'ko');
+            });
+        };
+        F.oninput = (e) => {
+            const t = e.target;
+            if (t.dataset.snVol) {
+                const s = courant.obj[t.dataset.snVol]; if (!s) return;
+                s.volume = Math.round(Number(t.value)) / 100; courant.modifie = true;
+                const v = F.querySelector('[data-sn-volval="' + t.dataset.snVol + '"]'); if (v) v.textContent = t.value + ' %';
+            } else if (t.id === 'snFiltre') {
+                courant.filtre = t.value;
+                const pos = t.selectionStart; dessinerSons();
+                const n = $('snFiltre'); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+            }
+        };
+        F.onchange = (e) => {
+            const t = e.target;
+            if (t.dataset.snVol) { const s = courant.obj[t.dataset.snVol]; if (s) ecouter(s.url, s.volume); }
+            else if (t.id === 'snFamille') { courant.famille = t.value; dessinerSons(); }
+            else if (t.dataset.snFichier && t.files[0]) { const mid = t.dataset.snFichier, f = t.files[0]; occupe(() => importerMonSon(mid, f), 'Son importé (à enregistrer dans le brouillon).'); }
+            else if (t.id === 'snImportBiblio' && t.files.length) occupe(async () => {
+                const r = await importerBiblio(t.files);
+                message('Bibliothèque importée : ' + r.fait + ' / ' + r.total + ' sons' + (r.ko ? ' (' + r.ko + ' en échec : réimporte pour les reprendre)' : '') + '.', r.ko ? 'ko' : 'ok');
+            });
+        };
+    }
+    async function enregistrerSons() {
+        const obj = A.copie(courant.obj);
+        const app = (D) => { D.BRUITAGES = obj; };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) app(C);
+            else await enregistrerEnLigne(null, { extraire: (D) => D.BRUITAGES, appliquer: app, verifier: true });
+            courant.modifie = false;
+            courant.instantane = A.copie(obj);
+            dessinerSons();
+            dessinerListe();
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
     }
 
     // ══════════ Quête de grappe (GRAPPE_QUESTS[id]) ══════════
@@ -537,6 +793,7 @@
         if (carto) { carto.remove(); carto = null; }
         RACINES = [];
         if (courant.sorte === 'grappe') return dessinerGrappe();
+        if (courant.sorte === 'sons') return dessinerSons();
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
@@ -1414,6 +1671,7 @@
     let confirmerAlertes = false;
     async function enregistrer() {
         if (courant.sorte === 'grappe') return enregistrerGrappe();
+        if (courant.sorte === 'sons') return enregistrerSons();
         const { err, alertes } = valider();
         courant.erreurs = err;
         const nErr = Object.keys(err).length;
