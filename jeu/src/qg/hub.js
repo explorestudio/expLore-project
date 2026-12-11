@@ -3,18 +3,8 @@
         // L'état (clé, porte, accueil) est déclaré près de _villeDuLivreUnlocked
         // et sauvegardé ; HUB_NPCS est déclaré avant VN_SPEAKERS.
         // ══════════════════════════════════════════════════════════════
-        // Répliques du QG : dans le contenu depuis le 11/12 (CONTENU.DIALOGUES_QG,
-        // éditeur › QG), lues au moment de les jouer (src/base/dialogues.js).
-        const HUB_LINES = new Proxy({}, { get: (o, cle) => lignesDialogue((CONTENU.DIALOGUES_QG || {})[cle]) });
+        // Répliques du QG : CONTENU.DIALOGUES, par déclencheur (src/base/dialogues.js).
 
-        // Index cyclique par jeu de répliques : mémoire de session, non sauvegardé.
-        const _hubLineIdx = {};
-        function _hubSayNext(cle) {
-            const lignes = HUB_LINES[cle];
-            const i = _hubLineIdx[cle] || 0;
-            _hubLineIdx[cle] = (i + 1) % lignes.length;
-            vnShow([lignes[i]]);
-        }
         function _hubVnOpen() {
             const ov = document.getElementById('vnOverlay');
             return !!(ov && ov.classList.contains('show'));
@@ -25,19 +15,11 @@
 
         function hubTalkTo(id) {
             if (_hubVnOpen() || _hubOpening) return;
-            if (id === 'jeune_fille') {
-                // Clara au QG (section 15, Annexe B) : ses deux répliques, à tour de rôle.
-                const lignes = HUB_JF_LIGNES.qg();
-                const i = _hubLineIdx.jeune_fille || 0;
-                _hubLineIdx.jeune_fille = (i + 1) % lignes.length;
-                vnShow([lignes[i]]);
-                return;
-            }
             if (id === 'scientifique' && _tutoScene19()) return;
-            if (id !== 'aurele') { _hubSayNext(id); return; }
-            if (_hubExploriumOpened)   _hubSayNext('aureleApres');
-            else if (_hubExploriumKey) vnShow(HUB_LINES.aureleCle);
-            else                       _hubSayNext('aureleSansCle');
+            // Le dialogue vient de l'éditeur (Personnages) : premier dialogue « routine »
+            // au QG de ce personnage dont les conditions sont remplies.
+            const lignes = dialogueRoutine('qg', id);
+            if (lignes.length) vnShow(lignes);
         }
 
         // À chaque ouverture du QG : plaques, état de la porte, pastille, accueil.
@@ -53,7 +35,8 @@
             // « Aller au QG », le joueur est dans la salle, l'accueil attend.
             if (!_hubWelcomeSeen && _obDone && _studioNextZone == null && !_hubVnOpen()) {
                 _hubWelcomeSeen = true;   // posé tout de suite : pas de double accueil
-                setTimeout(() => vnShow(HUB_LINES.accueil, () => saveProgress()), 500);
+                const accueil = dialoguesEvenement('qg_accueil');
+                if (accueil.length) setTimeout(() => vnShow(accueil, () => saveProgress()), 500); else saveProgress();
             }
         }
 
@@ -119,10 +102,7 @@
         // scène d'arrivée devant la porte sont retirées. Clara est au QG à partir
         // de la section 15 (_hubJfPresente) ; ses répliques sont celles de
         // l'Annexe B du document de dialogues v0.83.
-        const HUB_JF_LIGNES = {
-            qg: () => HUB_LINES.claraQG,
-            get nebuleuse() { return HUB_LINES.claraNebuleuse; },
-        };
+
         // Présente au QG dès que le joueur y arrive avec elle (section 15).
         function _hubJfPresente() {
             if (typeof _tutoEtat !== 'object' || !_tutoEtat) return false;
@@ -142,7 +122,7 @@
         // Explorium débloqué : un fauteuil libre l'ouvre. Sinon Ricardo explique.
         function hubFauteuilTap(el) {
             if (_hubVnOpen() || _hubOpening) return;
-            if (!_exploriumAccessible()) { vnShow(HUB_LINES.fauteuilVerrou); return; }
+            if (!_exploriumAccessible()) { vnShow(dialoguesEvenement('qg_fauteuil_verrouille')); return; }
             if (el && el.dataset.libre !== '1') { hubDormeurTap(); return; }
             _hubVersExplorium();
         }
@@ -156,12 +136,12 @@
         }
         function hubDormeurTap() {
             if (_hubVnOpen() || _hubOpening) return;
-            vnShow(HUB_LINES.dormeur);
+            const lDormeur = dialoguesEvenement('qg_dormeur'); if (lDormeur.length) vnShow(lDormeur);
         }
         function hubSphereTap() {
             if (_hubVnOpen() || _hubOpening) return;
-            const claraEnAParle = typeof _tutoEtat === 'object' && _tutoEtat && !!_tutoEtat.s19;   // après la scène de Ricardo (section 19)
-            vnShow(claraEnAParle ? HUB_LINES.sphere.concat(HUB_LINES.sphereApresClara) : HUB_LINES.sphere);
+            // Après la scène de Ricardo, une suite s'ajoute (condition du dialogue).
+            const lSphere = dialoguesEvenement('qg_sphere'); if (lSphere.length) vnShow(lSphere);
         }
 
         function hubDoorTap() {
@@ -190,9 +170,8 @@
                     _hubRefreshNavHint();
                     // 4. réplique devant la nébuleuse (la jeune fille si elle est là,
                     //    sinon Aurèle), puis l'Explorium
-                    const _jfLa = !!document.getElementById('hubNpc-jeune_fille')
-                        && document.getElementById('hubNpc-jeune_fille').style.display !== 'none';
-                    vnShow(_jfLa ? HUB_JF_LIGNES.nebuleuse : HUB_LINES.aureleOuverture, () => {
+                    // Avec ou sans Clara : condition « Clara est au QG » des dialogues.
+                    vnShow(dialoguesEvenement('explorium_ouverture'), () => {
                         _hubOpening = false;
                         _hubVersExplorium();
                         // (Ancienne scène 2 — explications de la jeune fille après

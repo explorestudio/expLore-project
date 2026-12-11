@@ -29,7 +29,7 @@
             }
             saveProgress();
             // Dialogue de départ (éditeur, 11/12) : la première fois seulement.
-            const debut = premiereFois ? lignesDialogue(quest.dialogueDebut) : [];
+            const debut = premiereFois ? dialoguesEvenement('quete_debut', { quete: card.id }) : [];
             if (debut.length) { vnShow(debut, () => openQuestScreen(card)); return; }
             openQuestScreen(card);
         }
@@ -138,7 +138,7 @@
             document.getElementById('questScreen').classList.remove('show');
             currentQuestCard = null;
             // Dialogue de réussite (éditeur, 11/12), puis la cristallisation.
-            const fin = lignesDialogue((LOCAL_QUESTS[card.id] || {}).dialogueFin);
+            const fin = dialoguesEvenement('quete_fin', { quete: card.id });
             const suite = () => {
                 collectCardDirect(card);
                 // Libéré APRÈS l'ouverture du rituel : la console ne réapparaît pas entre les deux.

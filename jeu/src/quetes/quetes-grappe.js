@@ -151,7 +151,7 @@
             updateQuestMarkers();
             try { updateQuestCompass(); } catch (e) {}
             // Dialogue à l'acceptation de l'étape (éditeur, 11/12).
-            const debut = lignesDialogue((cible.find(e => e.id === etapeId) || {}).dialogueDebut);
+            const debut = dialoguesEvenement('etape_debut', { grappe: grappeId, etape: etapeId });
             if (debut.length) setTimeout(() => vnShow(debut), 300);
             if (opts.surPlace) return;
             showToast('🗺️ Quête acceptée — direction le terrain');
@@ -172,7 +172,7 @@
             const dejaFaite = grappeQuestState[grappeId][etapeId] === 'completed';
             grappeQuestState[grappeId][etapeId] = 'completed';
             // Dialogue de réussite de l'étape (éditeur, 11/12), une seule fois.
-            const fin = dejaFaite ? [] : lignesDialogue(etape.dialogueFin);
+            const fin = dejaFaite ? [] : dialoguesEvenement('etape_fin', { grappe: grappeId, etape: etapeId });
             if (fin.length) setTimeout(() => vnShow(fin), 400);
 
             // Validation du rendez-vous Bellecour → ouverture du parcours "Lyon, ville

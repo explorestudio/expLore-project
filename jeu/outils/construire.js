@@ -68,6 +68,9 @@ fs.writeFileSync(path.join(DIST, 'main', 'jeu.js'), code);
     const mJeu = extraire(fs.readFileSync(path.join(SRC, 'base', 'musique.js'), 'utf8'), 'MUSIQUES_MOMENTS');
     const mEd = extraire(fs.readFileSync(path.join(JEU, 'tableau-de-bord', 'modeles.js'), 'utf8'), 'musiquesMoments');
     if (mJeu !== mEd) echec('moments des musiques différents entre src/base/musique.js (' + mJeu + ') et tableau-de-bord/modeles.js (' + mEd + ')');
+    const dl = fs.readFileSync(path.join(SRC, 'base', 'dialogues.js'), 'utf8'), md = fs.readFileSync(path.join(JEU, 'tableau-de-bord', 'modeles.js'), 'utf8');
+    for (const [j, e] of [['CONDITIONS_DIALOGUE', 'conditionsDialogue'], ['EVENEMENTS_DIALOGUE', 'evenementsDialogue']])
+        if (extraire(dl, j) !== extraire(md, e)) echec(j + ' (src/base/dialogues.js) et ' + e + ' (tableau-de-bord/modeles.js) diffèrent');
 }
 
 // ── Garde-fou : chaque section du tutoriel a un titre au tableau de bord ──

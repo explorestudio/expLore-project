@@ -229,8 +229,6 @@ window.MODELES = (function () {
         champs: [
             { cle: 'title', libelle: 'Titre de la quête', sorte: 'texte', traduire: true },
             { cle: 'intro', libelle: 'Introduction', sorte: 'texteLong', traduire: true },
-            REPLIQUES('dialogueDebut', 'Dialogue au départ', 'Joué quand le joueur lance la quête, avant l\'écran des reliques. Vide : pas de dialogue.'),
-            REPLIQUES('dialogueFin', 'Dialogue à la réussite', 'Joué quand toutes les reliques sont trouvées, avant la cristallisation de la carte.'),
             { cle: 'steps', libelle: 'Reliques à trouver', sorte: 'liste', unite: 'Relique', titreElement: (e) => e.label,
               nouveau: () => ({ id: ident('rel'), label: '', clue: '', relicIcon: '', question: '', choix: ['', '', ''], bonne: 0 }),
               champs: [
@@ -257,8 +255,6 @@ window.MODELES = (function () {
                     { cle: 'id', libelle: 'Identifiant', sorte: 'fige' },
                     { cle: 'titre', libelle: 'Titre', sorte: 'texte', traduire: true },
                     { cle: 'indice', libelle: 'Indice donné au joueur', sorte: 'texteLong', traduire: true },
-                    REPLIQUES('dialogueDebut', 'Dialogue quand l\'étape est acceptée', 'Vide : pas de dialogue.'),
-                    REPLIQUES('dialogueFin', 'Dialogue à la réussite de l\'étape', 'Joué une fois l\'étape validée.'),
                     { cle: 'objectifGeo', libelle: 'Où aller', sorte: 'point', aide: 'Sans lieu, le jeu affiche « Lieu à découvrir » (étapes en chantier).' },
                     { cle: 'prerequis', libelle: 'Cartes à posséder avant', sorte: 'liste', unite: 'Carte',
                       nouveau: () => ({ cardId: '', minLevel: 0 }), champs: [
@@ -330,37 +326,93 @@ window.MODELES = (function () {
         { id: 'intro',      titre: 'Intro (cinématique)' },
     ];
 
-    // PNJ du QG : leur place dans le QG est dans le code (un PNJ nouveau demande du code).
-    const PNJ_IDS = [['odile', 'Archiviste (Mélanie)'], ['samir', 'Naturaliste (Samir)'], ['aurele', 'Opérateur (Aurèle)'],
-        ['scientifique', 'Professeur Ricardo'], ['jeune_fille', 'La jeune fille (Clara)']];
-    const FICHE_PNJ = (id, libelle) => ({ cle: id, libelle, sorte: 'objet', champs: [
-        { cle: 'nom', libelle: 'Nom affiché', sorte: 'texte', traduire: true, aide: 'Renommer ne renomme pas ses répliques du tutoriel (encore dans le code).' },
+    // Personnages d'origine : leur place au QG est dans le code (le QG grandira plus tard).
+    const PNJ_ORIGINE = ['odile', 'samir', 'aurele', 'scientifique', 'jeune_fille'];
+
+    // Conditions et événements des dialogues. COPIES de CONDITIONS_DIALOGUE et
+    // EVENEMENTS_DIALOGUE (src/base/dialogues.js) : la construction échoue si elles
+    // divergent. « valeur » : sorte du paramètre à choisir.
+    const conditionsDialogue = [
+        { id: 'tutoriel_termine', titre: 'Tutoriel terminé' },
+        { id: 'cle_explorium',    titre: 'Clé de l\'Explorium obtenue' },
+        { id: 'explorium_ouvert', titre: 'Explorium ouvert' },
+        { id: 'clara_au_qg',      titre: 'Clara est au QG' },
+        { id: 'scene_ricardo',    titre: 'Scène de Ricardo vue (Clara a parlé du guéridon)' },
+        { id: 'grade_min',        titre: 'Grade du joueur, au moins', valeur: 'grade' },
+        { id: 'carte',            titre: 'Carte collectée', valeur: 'carte' },
+        { id: 'quete_terminee',   titre: 'Quête locale terminée', valeur: 'quete' },
+        { id: 'etape_terminee',   titre: 'Étape de quête de grappe terminée', valeur: 'etape' },
+    ];
+    const evenementsDialogue = [
+        { id: 'qg_accueil',             titre: 'QG : premier passage (tutoriel terminé)' },
+        { id: 'qg_fauteuil_verrouille', titre: 'QG : fauteuil de l\'Explorium encore verrouillé' },
+        { id: 'qg_dormeur',             titre: 'QG : on touche un dormeur' },
+        { id: 'qg_sphere',              titre: 'QG : on touche l\'objet du guéridon' },
+        { id: 'explorium_ouverture',    titre: 'Ouverture de l\'Explorium (devant la nébuleuse)' },
+        { id: 'quete_debut',            titre: 'Quête locale : départ', valeur: 'quete' },
+        { id: 'quete_fin',              titre: 'Quête locale : réussite', valeur: 'quete' },
+        { id: 'etape_debut',            titre: 'Étape de grappe : acceptée', valeur: 'etape' },
+        { id: 'etape_fin',              titre: 'Étape de grappe : réussie', valeur: 'etape' },
+    ];
+    const optionsParam = (sorte, C) => {
+        if (sorte === 'grade') return (C.PLAYER_RANKS || []).map(r => [r.level, r.icon + ' ' + r.name + ' (grade ' + r.level + ')']);
+        if (sorte === 'carte') return toutesCartes(C).map(c => [c.id, c.name || c.id]);
+        if (sorte === 'quete') return Object.entries(C.LOCAL_QUESTS || {}).map(([id, q]) => [id, (q.title || id) + ' — ' + ((toutesCartes(C).find(c => c.id === id) || {}).name || id)]);
+        if (sorte === 'etape') return Object.entries(C.GRAPPE_QUESTS || {}).flatMap(([g, gr]) => (((gr.quete || {}).etapes) || []).map(e => [g + ':' + e.id, (gr.title || g) + ' · ' + (e.titre || e.id)]));
+        return [];
+    };
+    const sorteDe = (liste, id) => (liste.find(x => x.id === id) || {}).valeur;
+    const CONDITIONS = (aide) => ({ cle: 'conditions', libelle: 'Conditions', sorte: 'liste', unite: 'Condition', aide,
+        titreElement: (e) => ((conditionsDialogue.find(c => c.id === e.type) || {}).titre || e.type) + (e.inverse ? ' — pas encore' : ''),
+        nouveau: () => ({ type: 'tutoriel_termine' }), champs: [
+            { cle: 'type', libelle: 'Condition', sorte: 'choix', options: conditionsDialogue.map(c => [c.id, c.titre]) },
+            { cle: 'valeur', libelle: 'Laquelle', sorte: 'choix', si: (r, el) => !!sorteDe(conditionsDialogue, el.type),
+              entier: false, options: (C, r, el) => [['', '(choisir)'], ...optionsParam(sorteDe(conditionsDialogue, el.type), C)] },
+            { cle: 'inverse', libelle: 'Inverser : vraie tant que ce n\'est PAS encore le cas', sorte: 'case' }] });
+
+    // Fiche d'un personnage.
+    const pnjFiche = { champs: [
+        { cle: 'nom', libelle: 'Nom affiché', sorte: 'texte', traduire: true },
         { cle: 'role', libelle: 'Rôle (plaque)', sorte: 'texte', traduire: true },
         { cle: 'couleur', libelle: 'Couleur (plaque, fond et bordure du dialogue)', sorte: 'couleur' },
         { cle: 'couleurDialogue', libelle: 'Couleur du nom dans le dialogue', sorte: 'couleur' },
-        { cle: 'portrait', libelle: 'Portrait', sorte: 'image', largeur: 1200, hauteur: 1600,
-          aide: id === 'jeune_fille' ? 'Vide : ses expressions du tutoriel (dans le code) sont utilisées.' : 'Portrait en pied, fond transparent (WebP).' }] });
-    // Moments du QG : quand chaque jeu de répliques est joué (décidé par le code).
-    const MOMENTS_QG = [
-        ['accueil', 'Accueil', 'Au premier passage au QG, d\'un seul tenant.'],
-        ['odile', 'En parlant à Mélanie', 'Une réplique à chaque fois, dans l\'ordre, en boucle.'],
-        ['samir', 'En parlant à Samir', 'Une réplique à chaque fois, en boucle.'],
-        ['scientifique', 'En parlant au Professeur Ricardo', 'Une réplique à chaque fois, en boucle.'],
-        ['aureleSansCle', 'Aurèle, avant la clé', 'Une réplique à chaque fois, en boucle.'],
-        ['aureleCle', 'Aurèle, quand le joueur a la clé', 'D\'un seul tenant.'],
-        ['aureleOuverture', 'Aurèle, à l\'ouverture de l\'Explorium', 'Quand la porte s\'ouvre (si Clara n\'est pas là).'],
-        ['aureleApres', 'Aurèle, après l\'ouverture', 'Une réplique à chaque fois, en boucle.'],
-        ['fauteuilVerrou', 'Fauteuils, encore verrouillés', 'En touchant un fauteuil de l\'Explorium avant d\'y avoir accès.'],
-        ['dormeur', 'En touchant un dormeur', 'D\'un seul tenant.'],
-        ['sphere', 'En touchant l\'objet du guéridon', 'D\'un seul tenant.'],
-        ['sphereApresClara', '… après que Clara en a parlé', 'Ajoutées à la suite des précédentes.'],
-        ['claraQG', 'Clara au QG', 'Quand le joueur lui parle au QG.'],
-        ['claraNebuleuse', 'La jeune fille devant la nébuleuse', 'À l\'ouverture de l\'Explorium, si elle est là.'],
-    ];
-    const qg = { champs: [
-        { cle: 'PNJ', libelle: 'Personnages', sorte: 'objet', champs: PNJ_IDS.map(([id, l]) => FICHE_PNJ(id, l)) },
-        { cle: 'DIALOGUES_QG', libelle: 'Dialogues du QG', sorte: 'objet', champs: MOMENTS_QG.map(([cle, l, aide]) => REPLIQUES(cle, l, aide)) },
+        { cle: 'portrait', libelle: 'Portrait', sorte: 'image', largeur: 1200, hauteur: 1600, aide: 'En pied, fond transparent. Pour Clara, vide = ses expressions du tutoriel.' },
+        { cle: 'presence', libelle: 'Présence dans le jeu', sorte: 'objet', champs: [
+            { cle: 'ville', libelle: 'À un point précis de la ville', sorte: 'objet', champs: [
+                { cle: 'actif', libelle: 'Oui, il se tient à un endroit', sorte: 'case' },
+                { cle: 'point', libelle: 'Où', sorte: 'point', si: (r, el) => !!el.actif, aide: 'Le rayon est la distance d\'où le joueur peut lui parler (40 m conseillés).' },
+                CONDITIONS('Il n\'est là que si toutes ces conditions sont remplies.')].map(ch => ch.cle === 'conditions' ? Object.assign({}, ch, { si: (r, el) => !!el.actif }) : ch) },
+            { cle: 'apparition', libelle: 'Il apparaît près du joueur', sorte: 'objet', champs: [
+                { cle: 'actif', libelle: 'Oui, il surgit près du joueur quand ses conditions deviennent vraies', sorte: 'case' },
+                { cle: 'distance', libelle: 'À quelle distance du joueur', sorte: 'choix', entier: true, si: (r, el) => !!el.actif,
+                  options: [[20, '20 m'], [30, '30 m'], [40, '40 m'], [60, '60 m'], [80, '80 m'], [120, '120 m']] },
+                { cle: 'uneFois', libelle: 'Une seule fois (plus jamais après lui avoir parlé)', sorte: 'case', si: (r, el) => !!el.actif },
+                CONDITIONS('Il apparaît (une fois par session) dès que toutes ces conditions sont remplies ; il repart au bout de 15 min.')].map(ch => ch.cle === 'conditions' ? Object.assign({}, ch, { si: (r, el) => !!el.actif }) : ch) },
+        ] },
+    ] };
+    const pnjNouveau = () => ({ nom: 'Nouveau personnage', role: '', couleur: '#c9a45c', couleurDialogue: '#e0b25a', portrait: '',
+        presence: { qg: false, ville: { actif: false, point: null, conditions: [{ type: 'tutoriel_termine' }] },
+                    apparition: { actif: false, conditions: [{ type: 'tutoriel_termine' }], distance: 40, uneFois: true } } });
+
+    // Un dialogue.
+    const dialogue = { champs: [
+        { cle: 'titre', libelle: 'Titre (pour toi, jamais affiché au joueur)', sorte: 'texte' },
+        { cle: 'declencheur', libelle: 'Quand est-il joué ?', sorte: 'objet', champs: [
+            { cle: 'type', libelle: 'Déclencheur', sorte: 'choix', options: [['routine', 'Routine : quand le joueur parle à un personnage'], ['evenement', 'Événement : un moment du jeu']] },
+            { cle: 'lieu', libelle: 'Où', sorte: 'choix', si: (r, el) => el.type === 'routine', options: [['qg', 'Au QG'], ['ville', 'En ville']] },
+            { cle: 'pnj', libelle: 'À qui le joueur parle', sorte: 'choix', si: (r, el) => el.type === 'routine', options: optionsPnj },
+            { cle: 'evenement', libelle: 'Quel moment', sorte: 'choix', si: (r, el) => el.type === 'evenement', options: evenementsDialogue.map(e => [e.id, e.titre]) },
+            { cle: 'quete', libelle: 'Quelle quête', sorte: 'choix', si: (r, el) => el.type === 'evenement' && sorteDe(evenementsDialogue, el.evenement) === 'quete',
+              options: (C) => [['', '(choisir)'], ...optionsParam('quete', C)] },
+            { cle: 'etape', libelle: 'Quelle étape', sorte: 'choix', si: (r, el) => el.type === 'evenement' && sorteDe(evenementsDialogue, el.evenement) === 'etape',
+              options: (C) => [['', '(choisir)'], ...optionsParam('etape', C)] },
+        ] },
+        CONDITIONS('Le dialogue n\'est joué que si toutes ces conditions sont remplies. Pour une routine, c\'est le premier dialogue valable (dans l\'ordre de la liste) qui est joué.'),
+        { cle: 'mode', libelle: 'Façon de jouer', sorte: 'choix', si: (r) => (r.declencheur || {}).type === 'routine',
+          options: [['suite', 'Toutes les répliques d\'un coup'], ['une_par_une', 'Une réplique à chaque fois, en boucle']] },
+        REPLIQUES('repliques', 'Répliques', 'Chaque réplique peut être dite par un personnage différent (échanges).'),
     ] };
 
-    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments, musiquesMoments, qg, REPLIQUES };
+    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments, musiquesMoments, REPLIQUES,
+             conditionsDialogue, evenementsDialogue, pnjFiche, pnjNouveau, dialogue, PNJ_ORIGINE };
 })();

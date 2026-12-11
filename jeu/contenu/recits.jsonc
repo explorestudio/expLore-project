@@ -1095,161 +1095,402 @@
                 "role": "archiviste",
                 "couleur": "#8B5CF6",
                 "couleurDialogue": "#a78bfa",
-                "portrait": "./main/img/visual%20novel/Odile/Odile.webp"
+                "portrait": "./main/img/visual%20novel/Odile/Odile.webp",
+                "presence": {
+                        "qg": true,
+                        "ville": {
+                                "actif": false,
+                                "point": null,
+                                "conditions": []
+                        },
+                        "apparition": {
+                                "actif": false,
+                                "conditions": [],
+                                "distance": 40,
+                                "uneFois": true
+                        }
+                }
         },
         "samir": {
                 "nom": "Samir",
                 "role": "naturaliste",
                 "couleur": "#10B981",
                 "couleurDialogue": "#34d399",
-                "portrait": "./main/img/visual%20novel/Samir/Samir.webp"
+                "portrait": "./main/img/visual%20novel/Samir/Samir.webp",
+                "presence": {
+                        "qg": true,
+                        "ville": {
+                                "actif": false,
+                                "point": null,
+                                "conditions": []
+                        },
+                        "apparition": {
+                                "actif": false,
+                                "conditions": [],
+                                "distance": 40,
+                                "uneFois": true
+                        }
+                }
         },
         "aurele": {
                 "nom": "Aurèle",
                 "role": "opérateur",
                 "couleur": "#3B82F6",
                 "couleurDialogue": "#60a5fa",
-                "portrait": "./main/img/visual%20novel/Aurel/Aurel.webp"
+                "portrait": "./main/img/visual%20novel/Aurel/Aurel.webp",
+                "presence": {
+                        "qg": true,
+                        "ville": {
+                                "actif": false,
+                                "point": null,
+                                "conditions": []
+                        },
+                        "apparition": {
+                                "actif": false,
+                                "conditions": [],
+                                "distance": 40,
+                                "uneFois": true
+                        }
+                }
         },
         "scientifique": {
                 "nom": "Professeur Ricardo",
                 "role": "",
                 "couleur": "#38BDF8",
                 "couleurDialogue": "#7dd3fc",
-                "portrait": "./main/img/visual%20novel/Ricardo/Ricardo.webp"
+                "portrait": "./main/img/visual%20novel/Ricardo/Ricardo.webp",
+                "presence": {
+                        "qg": true,
+                        "ville": {
+                                "actif": false,
+                                "point": null,
+                                "conditions": []
+                        },
+                        "apparition": {
+                                "actif": false,
+                                "conditions": [],
+                                "distance": 40,
+                                "uneFois": true
+                        }
+                }
         },
         "jeune_fille": {
                 "nom": "La jeune fille",
                 "role": "",
                 "couleur": "#f0b8c8",
                 "couleurDialogue": "#f0b8c8",
-                "portrait": ""
+                "portrait": "",
+                "presence": {
+                        "qg": true,
+                        "ville": {
+                                "actif": false,
+                                "point": null,
+                                "conditions": []
+                        },
+                        "apparition": {
+                                "actif": false,
+                                "conditions": [],
+                                "distance": 40,
+                                "uneFois": true
+                        }
+                }
         }
     },
-    "DIALOGUES_QG": {
-        "accueil": [
-                {
-                        "pnj": "odile",
-                        "texte": "Ah, te voilà. La nouvelle recrue."
+    // Dialogues (11/12/2026) : une liste, chaque dialogue avec son déclencheur
+    // (routine : on parle au personnage dans un lieu ; événement : moment narratif,
+    // quête), ses conditions et ses répliques. Voir src/base/dialogues.js.
+    "DIALOGUES": [
+        {
+                "id": "qg_accueil",
+                "titre": "Accueil au QG",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "qg_accueil"
                 },
-                {
-                        "pnj": "odile",
-                        "texte": "Ne me demande pas où se trouve le [[qg|QG]]. Le Professeur Ricardo t'expliquera, si tu as une heure devant toi."
+                "conditions": [],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "odile",
+                                "texte": "Ah, te voilà. La nouvelle recrue."
+                        },
+                        {
+                                "pnj": "odile",
+                                "texte": "Ne me demande pas où se trouve le [[qg|QG]]. Le Professeur Ricardo t'expliquera, si tu as une heure devant toi."
+                        },
+                        {
+                                "pnj": "odile",
+                                "texte": "À gauche, tes quartiers. Ici, le hall. Au fond, la salle de l'[[explorium|Explorium]]. On ne l'ouvre pas à tout le monde."
+                        }
+                ]
+        },
+        {
+                "id": "melanie_qg",
+                "titre": "Mélanie au QG",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "odile"
                 },
-                {
-                        "pnj": "odile",
-                        "texte": "À gauche, tes quartiers. Ici, le hall. Au fond, la salle de l'[[explorium|Explorium]]. On ne l'ouvre pas à tout le monde."
-                }
-        ],
-        "odile": [
-                {
-                        "pnj": "odile",
-                        "texte": "Ce que sont les [[nebuleuse|nébuleuses]] ? Va en parler au Professeur Ricardo, c’est le spécialiste en la matière"
+                "conditions": [],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "odile",
+                                "texte": "Ce que sont les [[nebuleuse|nébuleuses]] ? Va en parler au Professeur Ricardo, c’est le spécialiste en la matière"
+                        },
+                        {
+                                "pnj": "odile",
+                                "texte": "Chaque carte que tu rapportes, je la classe. Personnage, lieu ou objet, puis un domaine. C'est comme ça qu'on s'y retrouve."
+                        },
+                        {
+                                "pnj": "odile",
+                                "texte": "Samir te dira qu'on range trop. Samir n'a jamais retrouvé un dossier de sa vie."
+                        }
+                ]
+        },
+        {
+                "id": "samir_qg",
+                "titre": "Samir au QG",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "samir"
                 },
-                {
-                        "pnj": "odile",
-                        "texte": "Chaque carte que tu rapportes, je la classe. Personnage, lieu ou objet, puis un domaine. C'est comme ça qu'on s'y retrouve."
+                "conditions": [],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "samir",
+                                "texte": "J'aime traîner sur les berges parfois. J'espère que je t'y croiserai."
+                        },
+                        {
+                                "pnj": "samir",
+                                "texte": "Les parcs, les jardins, les quais. La ville a une mémoire verte, et on la collecte trop peu."
+                        },
+                        {
+                                "pnj": "samir",
+                                "texte": "Mélanie veut tout mettre en tiroirs. Moi je dis qu'un arbre ne tient pas dans un tiroir."
+                        }
+                ]
+        },
+        {
+                "id": "ricardo_qg",
+                "titre": "Le Professeur Ricardo au QG",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "scientifique"
                 },
-                {
-                        "pnj": "odile",
-                        "texte": "Samir te dira qu'on range trop. Samir n'a jamais retrouvé un dossier de sa vie."
-                }
-        ],
-        "samir": [
-                {
-                        "pnj": "samir",
-                        "texte": "J'aime traîner sur les berges parfois. J'espère que je t'y croiserai."
+                "conditions": [],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "scientifique",
+                                "texte": "Longtemps, on s'est contentés d'étudier les [[nebuleuse|nébuleuses]] de loin. Puis on a appris à les cristalliser. Ici, tout le monde s'y entraîne, des mois durant."
+                        }
+                ]
+        },
+        {
+                "id": "aurele_apres",
+                "titre": "Aurèle, après l'ouverture de l'Explorium",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "aurele"
                 },
-                {
-                        "pnj": "samir",
-                        "texte": "Les parcs, les jardins, les quais. La ville a une mémoire verte, et on la collecte trop peu."
+                "conditions": [
+                        {
+                                "type": "explorium_ouvert"
+                        }
+                ],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "aurele",
+                                "texte": "Il tourne bien, aujourd'hui."
+                        },
+                        {
+                                "pnj": "aurele",
+                                "texte": "Il y a des jours où on l'entend presque. Comme un murmure. Ne fais pas attention."
+                        }
+                ]
+        },
+        {
+                "id": "aurele_cle",
+                "titre": "Aurèle, quand le joueur a la clé",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "aurele"
                 },
-                {
-                        "pnj": "samir",
-                        "texte": "Mélanie veut tout mettre en tiroirs. Moi je dis qu'un arbre ne tient pas dans un tiroir."
-                }
-        ],
-        "aureleSansCle": [
-                {
-                        "pnj": "aurele",
-                        "texte": "Ces fauteuils, c'est moi qui les entretiens. On y part plus loin que n'importe quelle porte, sans bouger d'un pouce."
+                "conditions": [
+                        {
+                                "type": "cle_explorium"
+                        }
+                ],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "aurele",
+                                "texte": "Tu as la clé. Pose la main sur le sceau, il te reconnaîtra."
+                        }
+                ]
+        },
+        {
+                "id": "aurele_sans_cle",
+                "titre": "Aurèle, avant la clé",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "aurele"
                 },
-                {
-                        "pnj": "aurele",
-                        "texte": "Comment il marche ? Il tourne. C'est tout ce qu'on a besoin de savoir, ici."
-                }
-        ],
-        "aureleCle": [
-                {
-                        "pnj": "aurele",
-                        "texte": "Tu as la clé. Pose la main sur le sceau, il te reconnaîtra."
-                }
-        ],
-        "aureleOuverture": [
-                {
-                        "pnj": "aurele",
-                        "texte": "Voilà. Il est à toi, maintenant. Enfin, à nous tous."
-                }
-        ],
-        "aureleApres": [
-                {
-                        "pnj": "aurele",
-                        "texte": "Il tourne bien, aujourd'hui."
+                "conditions": [],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "aurele",
+                                "texte": "Ces fauteuils, c'est moi qui les entretiens. On y part plus loin que n'importe quelle porte, sans bouger d'un pouce."
+                        },
+                        {
+                                "pnj": "aurele",
+                                "texte": "Comment il marche ? Il tourne. C'est tout ce qu'on a besoin de savoir, ici."
+                        }
+                ]
+        },
+        {
+                "id": "clara_qg",
+                "titre": "Clara au QG",
+                "declencheur": {
+                        "type": "routine",
+                        "lieu": "qg",
+                        "pnj": "jeune_fille"
                 },
-                {
-                        "pnj": "aurele",
-                        "texte": "Il y a des jours où on l'entend presque. Comme un murmure. Ne fais pas attention."
-                }
-        ],
-        "fauteuilVerrou": [
-                {
-                        "pnj": "scientifique",
-                        "texte": "Ces fauteuils ne sont pas pour les visiteurs. Il faut d'abord savoir se concentrer… Tu es encore Novice. Ça viendra."
-                }
-        ],
-        "dormeur": [
-                {
-                        "pnj": "scientifique",
-                        "texte": "Chut… Ne les réveille pas. Ils sont dans l'[[explorium|Explorium]], ils reviendront d'eux-mêmes."
-                }
-        ],
-        "sphere": [
-                {
-                        "pnj": "scientifique",
-                        "texte": "Ne touche pas à ça ! … Enfin. Il aide à se concentrer, à lâcher prise. Les novices en ont tous besoin, au début."
-                }
-        ],
-        "sphereApresClara": [
-                {
-                        "pnj": "scientifique",
-                        "texte": "Toujours pas besoin de ça ? Les autres vont finir par être jaloux."
-                }
-        ],
-        "scientifique": [
-                {
-                        "pnj": "scientifique",
-                        "texte": "Longtemps, on s'est contentés d'étudier les [[nebuleuse|nébuleuses]] de loin. Puis on a appris à les cristalliser. Ici, tout le monde s'y entraîne, des mois durant."
-                }
-        ],
-        "claraQG": [
-                {
-                        "pnj": "jeune_fille",
-                        "texte": "Ça y est, tu as fait le tour ? N’hésite pas à retourner parler à tout le monde quand tu le souhaites !"
+                "conditions": [],
+                "mode": "une_par_une",
+                "repliques": [
+                        {
+                                "pnj": "jeune_fille",
+                                "texte": "Ça y est, tu as fait le tour ? N’hésite pas à retourner parler à tout le monde quand tu le souhaites !"
+                        },
+                        {
+                                "pnj": "jeune_fille",
+                                "texte": "J’en reviens pas, tu étais si rapide quand tu cristallisais les [[nebuleuse|nébuleuses]] ! Ça m’a pris un temps fou d’y arriver sur un artefact lors de ma préparation."
+                        }
+                ]
+        },
+        {
+                "id": "ouverture_clara",
+                "titre": "Ouverture de l'Explorium, avec Clara",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "explorium_ouverture"
                 },
-                {
-                        "pnj": "jeune_fille",
-                        "texte": "J’en reviens pas, tu étais si rapide quand tu cristallisais les [[nebuleuse|nébuleuses]] ! Ça m’a pris un temps fou d’y arriver sur un artefact lors de ma préparation."
-                }
-        ],
-        "claraNebuleuse": [
-                {
-                        "pnj": "jeune_fille",
-                        "texte": "Ferme les yeux. Concentre-toi, et pense à tes cartes."
+                "conditions": [
+                        {
+                                "type": "clara_au_qg"
+                        }
+                ],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "jeune_fille",
+                                "texte": "Ferme les yeux. Concentre-toi, et pense à tes cartes."
+                        },
+                        {
+                                "pnj": "jeune_fille",
+                                "texte": "Certaines permettent d'en apprendre encore plus dans l'Explorium."
+                        }
+                ]
+        },
+        {
+                "id": "ouverture_aurele",
+                "titre": "Ouverture de l'Explorium, sans Clara",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "explorium_ouverture"
                 },
-                {
-                        "pnj": "jeune_fille",
-                        "texte": "Certaines permettent d'en apprendre encore plus dans l'Explorium."
-                }
-        ]
-    }
+                "conditions": [
+                        {
+                                "type": "clara_au_qg",
+                                "inverse": true
+                        }
+                ],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "aurele",
+                                "texte": "Voilà. Il est à toi, maintenant. Enfin, à nous tous."
+                        }
+                ]
+        },
+        {
+                "id": "fauteuil_verrouille",
+                "titre": "Fauteuils encore verrouillés",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "qg_fauteuil_verrouille"
+                },
+                "conditions": [],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "scientifique",
+                                "texte": "Ces fauteuils ne sont pas pour les visiteurs. Il faut d'abord savoir se concentrer… Tu es encore Novice. Ça viendra."
+                        }
+                ]
+        },
+        {
+                "id": "dormeur",
+                "titre": "Un dormeur",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "qg_dormeur"
+                },
+                "conditions": [],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "scientifique",
+                                "texte": "Chut… Ne les réveille pas. Ils sont dans l'[[explorium|Explorium]], ils reviendront d'eux-mêmes."
+                        }
+                ]
+        },
+        {
+                "id": "sphere",
+                "titre": "L'objet du guéridon",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "qg_sphere"
+                },
+                "conditions": [],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "scientifique",
+                                "texte": "Ne touche pas à ça ! … Enfin. Il aide à se concentrer, à lâcher prise. Les novices en ont tous besoin, au début."
+                        }
+                ]
+        },
+        {
+                "id": "sphere_apres_clara",
+                "titre": "L'objet du guéridon, après la scène de Ricardo",
+                "declencheur": {
+                        "type": "evenement",
+                        "evenement": "qg_sphere"
+                },
+                "conditions": [
+                        {
+                                "type": "scene_ricardo"
+                        }
+                ],
+                "mode": "suite",
+                "repliques": [
+                        {
+                                "pnj": "scientifique",
+                                "texte": "Toujours pas besoin de ça ? Les autres vont finir par être jaloux."
+                        }
+                ]
+        }
+    ]
 }

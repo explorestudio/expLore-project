@@ -5,6 +5,43 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Personnages et dialogues à déclencheurs ; format du contenu 2
+
+**Demandé par David** (interface « autour du personnage » ; présence en ville,
+au QG ou près du joueur ; conditions d'avancée extensibles).
+
+- **Une liste `DIALOGUES`** remplace `DIALOGUES_QG` et les champs de quête :
+  chaque dialogue a un déclencheur — *routine* (lieu `qg` / `ville` + le
+  personnage à qui l'on parle ; premier dialogue valable dans l'ordre, mode
+  « suite » ou « une par une ») ou *événement* (accueil QG, fauteuil, dormeur,
+  guéridon, ouverture de l'Explorium, départ/réussite de quête locale ou
+  d'étape de grappe ; tous les dialogues valables s'enchaînent) —, des
+  conditions (tutoriel terminé, clé, Explorium ouvert, Clara au QG, scène de
+  Ricardo, grade minimum, carte, quête, étape ; chacune inversable) et des
+  répliques { pnj, texte }. Conversion de l'existant : 14 dialogues, même
+  comportement (vérifié : Aurèle avant/avec la clé/après, guéridon, etc.).
+- **Listes `CONDITIONS_DIALOGUE` / `EVENEMENTS_DIALOGUE`** dans
+  `src/base/dialogues.js`, copiées dans `modeles.js` (garde-fou de
+  construction). Une condition ou un événement nouveau = du code + une APK ;
+  les conditions paramétrées (carte, quête, étape, grade) suivent seules.
+- **Présence** (`PNJ[id].presence`) : `ville` (point fixe + rayon + conditions)
+  et `apparition` (près du joueur, distance, une fois par session, « une
+  seule fois », départ après 15 min) — `src/mappe/pnj-ville.js` ; toucher le
+  personnage d'assez près joue sa routine « ville ». Place au QG : les cinq
+  d'origine seulement (le QG grandira plus tard).
+- **Éditeur** : section « 👥 Personnages » (liste + « Nouveau personnage » ;
+  onglets Fiche / Dialogues / Où le croiser ; édition d'un dialogue avec
+  champs selon le déclencheur ; ↑ ↓ = priorité). Monde › QG ne garde que le
+  lieu (agencement à venir). Les formulaires de personnages et de dialogues se
+  redessinent quand un choix change (champs conditionnels).
+- **Format du contenu 1 → 2** : les APK existantes ignorent les publications
+  au format 2 et gardent leur contenu (rien ne casse chez les testeurs). Ordre
+  : David importe le dépôt dans le brouillon et publie (format 2), PUIS
+  nouvelle APK — sinon elle embarquerait le dépôt seul, sans ses réglages de
+  l'éditeur (sons, musique…).
+
+---
+
 ## 11/12/2026 — QG, lots Q1 à Q3 : PNJ et dialogues dans le contenu et l'éditeur
 
 - **Placement (David)** : le QG est un lieu du Monde. Section « Monde » de

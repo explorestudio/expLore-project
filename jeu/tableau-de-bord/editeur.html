@@ -71,6 +71,15 @@
     input.court { width: 70px; display: inline-block; margin: 0 6px; }
 
     /* Onglets Fiche / Carnet */
+    /* Personnages (11/12) */
+    .pnj-pastille { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; border: 2px solid; background: #1a0f2e center 12% / cover no-repeat; color: var(--text-primary); font: 700 13px Georgia, serif; }
+    .element .pnj-pastille { margin-right: 4px; }
+    .pnj-entete { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .pnj-plaque { margin-left: auto; border: 1px solid; border-radius: 8px; padding: 4px 12px; font-weight: 700; font-size: 13px; }
+    .liste-dialogues { display: grid; gap: 8px; }
+    .ligne-dialogue { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--surface-3); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+    .ligne-dialogue:hover { border-color: rgba(192,138,30,.55); }
+    .ligne-dialogue .ld-texte { flex: 1; min-width: 0; }
     /* Onglet Monde (11/12) : aperçu caméra et carte des zones et points */
     .apercu-tel { width: 230px; }
     .tel { position: relative; width: 230px; height: 440px; border-radius: 26px; border: 6px solid #0b0716; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); background: #0b0716; }
@@ -236,6 +245,7 @@
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
             <button data-section="sons">🔊 Sons et musiques <span class="compte-section" id="compteSons"></span></button>
+            <button data-section="personnages">👥 Personnages</button>
             <button data-section="monde">🌍 Monde</button>
         </nav>
         <div class="etat-brouillon" id="etatBrouillon"></div>
@@ -366,6 +376,7 @@
         $('compteSons').textContent = (Object.keys(C.BRUITAGES || {}).length + Object.keys(C.MUSIQUES || {}).length) + ' / ' + (window.MODELES.bruitagesMoments.length + window.MODELES.musiquesMoments.length);
         const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
         let html = '', groupePrec = null;
+        if (section === 'personnages') html += listePersonnages(q);
         if (section === 'cartes') for (const { carte: c, groupe } of toutesLesCartes()) {
             if (g && groupe !== g) continue;
             if (q && !((c.name || '') + ' ' + c.id).toLowerCase().includes(q)) continue;
@@ -389,30 +400,33 @@
     $('recherche').oninput = dessinerListe;
     $('filtreGroupe').onchange = dessinerListe;
     $('elements').addEventListener('click', (e) => {
+        const pj = e.target.closest('[data-pnj]');
+        if (pj) { if (quitterSiPossible()) ouvrirPnj(pj.dataset.pnj); return; }
         const gr = e.target.closest('[data-grappe]');
         if (gr) { if (quitterSiPossible()) ouvrirGrappe(gr.dataset.grappe); return; }
         const el = e.target.closest('[data-id]'); if (!el) return;
         if (!quitterSiPossible()) return;
         ouvrir(el.dataset.id);
     });
-    $('boutonNouvelle').onclick = () => { if (quitterSiPossible()) ouvrir(null); };
+    $('boutonNouvelle').onclick = () => { if (!quitterSiPossible()) return; if (section === 'personnages') nouveauPersonnage(); else ouvrir(null); };
 
     // ══════════ Sections ══════════
-    const SECTIONS = ['cartes', 'grappes', 'sons', 'qg', 'monde'];
+    const SECTIONS = ['cartes', 'grappes', 'sons', 'personnages', 'qg', 'monde'];
     let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
     function appliquerSection() {
         const actif = section === 'qg' ? 'monde' : section;   // le QG est un lieu du Monde
         document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === actif) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
         $('page').classList.toggle('pleine', section === 'sons' || section === 'monde' || section === 'qg');
         $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
-        $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
-        $('recherche').placeholder = section === 'grappes' ? 'Chercher une quête…' : 'Chercher une carte…';
+        $('boutonNouvelle').style.display = (section === 'cartes' || section === 'personnages') ? '' : 'none';
+        $('boutonNouvelle').textContent = section === 'personnages' ? '+ Nouveau personnage' : '+ Nouvelle carte';
+        $('recherche').placeholder = section === 'grappes' ? 'Chercher une quête…' : section === 'personnages' ? 'Chercher un personnage…' : 'Chercher une carte…';
         if (section === 'sons') { ouvrirSons(); return; }
         if (section === 'monde') { ouvrirMonde(); return; }
         if (section === 'qg') { ouvrirQG(); return; }
         fermerApercu();
         courant = null;
-        $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
+        $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : section === 'personnages' ? (C.PNJ ? 'Choisis un personnage à gauche, ou crée-en un.' : 'Le brouillon n\'a pas encore les personnages : page <a href="contenu.html">Publier</a> › « Importer dans le brouillon ».') : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
         dessinerListe();
     }
     // Sous-onglets du Monde : un lieu par onglet (Ville, QG ; d'autres lieux viendront).
@@ -1315,62 +1329,229 @@
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
     }
 
-    // ══════════ QG : PNJ et dialogues (PNJ, DIALOGUES_QG — 11/12/2026, lot Q2) ══════════
-    // Les dialogues sont rangés avec ce qui les déclenche : ceux du QG ici, ceux
-    // d'une quête dans la quête. Le catalogue des PNJ est commun ; leur fiche
-    // dit aussi dans quelles quêtes ils parlent.
-    function ouvrirQG() {
+    // ══════════ Personnages et dialogues (PNJ, DIALOGUES — 11/12/2026) ══════════
+    // Organisé autour du personnage : sa fiche (et sa présence), ses dialogues,
+    // où le croiser. Un dialogue a un déclencheur (routine : on lui parle dans un
+    // lieu ; événement : moment du jeu, quête), des conditions et des répliques
+    // (chacune dite par n'importe quel personnage). Voir src/base/dialogues.js.
+    const MP = () => window.MODELES;
+    const titreEvenement = (id) => (MP().evenementsDialogue.find(e => e.id === id) || {}).titre || id;
+    const titreCondition = (c) => ((MP().conditionsDialogue.find(x => x.id === c.type) || {}).titre || c.type) + (c.inverse ? ' (pas encore)' : '');
+    function resumeDeclencheur(d) {
+        const x = d.declencheur || {};
+        if (x.type === 'routine') return (x.lieu === 'ville' ? 'En ville' : 'Au QG') + ' · quand on parle à ' + ((C.PNJ || {})[x.pnj] || {}).nom;
+        let t = titreEvenement(x.evenement);
+        if (x.quete) t += ' · ' + (((C.LOCAL_QUESTS || {})[x.quete] || {}).title || x.quete);
+        if (x.etape) { const [g, e] = x.etape.split(':'); const gr = (C.GRAPPE_QUESTS || {})[g] || {}; t += ' · ' + (gr.title || g) + ' / ' + ((((gr.quete || {}).etapes || []).find(y => y.id === e) || {}).titre || e); }
+        return t;
+    }
+    // Dialogues d'un personnage : ceux qu'on déclenche en lui parlant, et ceux où il dit une réplique.
+    const dialoguesDe = (id) => (C.DIALOGUES || []).map((d, i) => ({ d, i })).filter(({ d }) =>
+        (d.declencheur || {}).pnj === id || (d.repliques || []).some(r => r.pnj === id));
+    function htmlPortrait(p, taille) {
+        const u = urlImage(p.portrait || (p === (C.PNJ || {}).jeune_fille ? './main/img/visual%20novel/Clara/image.webp' : ''));
+        return '<span class="pnj-pastille" style="width:' + taille + 'px;height:' + taille + 'px;border-color:' + esc(p.couleur || '#888') + (u ? ';background-image:url(\'' + esc(u) + '\')' : '') + '">' + (u ? '' : esc((p.nom || '?').charAt(0))) + '</span>';
+    }
+
+    function listePersonnages(q) {
+        let html = '';
+        for (const [id, p] of Object.entries(C.PNJ || {})) {
+            if (q && !((p.nom || '') + ' ' + (p.role || '') + ' ' + id).toLowerCase().includes(q)) continue;
+            const n = dialoguesDe(id).length;
+            html += '<div class="element' + (courant && (courant.sorte === 'pnj' || courant.sorte === 'dialogue') && courant.pnj === id ? ' actif' : '') + '" data-pnj="' + esc(id) + '">' +
+                htmlPortrait(p, 28) + '<span class="nm">' + esc(p.nom || id) + '<div class="pt">' + esc([p.role, n + ' dialogue(s)'].filter(Boolean).join(' · ')) + '</div></span></div>';
+        }
+        return html;
+    }
+
+    function ouvrirPnj(id, onglet) {
         avertiQuitter = false;
         fermerApercu();
-        const obj = { PNJ: A.copie(C.PNJ || {}), DIALOGUES_QG: A.copie(C.DIALOGUES_QG || {}) };
-        courant = { sorte: 'qg', instantane: A.copie(obj), obj, en: {}, modifie: false, erreurs: {} };
+        const nouveau = !(C.PNJ || {})[id];
+        const obj = nouveau ? MP().pnjNouveau() : A.copie(C.PNJ[id]);
+        courant = { sorte: 'pnj', pnj: id, nouveau, onglet: onglet || 'fiche', instantane: A.copie(C.PNJ || {}), obj, en: {}, modifie: nouveau, erreurs: {} };
         dessinerFormulaire();
         dessinerListe();
     }
-    // Où chaque PNJ parle dans les quêtes (lecture seule).
-    function pnjDansLesQuetes() {
-        const o = {};
-        const noter = (liste, ou) => (liste || []).forEach(r => { if (r && r.pnj) (o[r.pnj] = o[r.pnj] || new Set()).add(ou); });
-        for (const [id, q] of Object.entries(C.LOCAL_QUESTS || {})) { noter(q.dialogueDebut, 'quête locale ' + id); noter(q.dialogueFin, 'quête locale ' + id); }
-        for (const [gid, g] of Object.entries(C.GRAPPE_QUESTS || {})) for (const e of ((g.quete || {}).etapes || [])) { noter(e.dialogueDebut, (g.title || gid) + ' · ' + (e.titre || e.id)); noter(e.dialogueFin, (g.title || gid) + ' · ' + (e.titre || e.id)); }
-        return o;
+    function nouveauPersonnage() {
+        const pris = new Set(Object.keys(C.PNJ || {})); let n = 1; while (pris.has('pnj_' + n)) n++;
+        ouvrirPnj('pnj_' + n, 'fiche');
+        message('Nouveau personnage : donne-lui un nom, puis enregistre.', 'ok');
     }
-    function dessinerQG() {
-        let h = htmlSousMonde() + '<h2>🏠 QG</h2><p class="aide">Les personnages du QG et ce qu\'ils disent. Chaque jeu de répliques est joué à un moment fixé par le code (indiqué sous son titre). ' +
-            'Les dialogues liés à une quête se règlent dans la quête elle-même (« Qui parle » y choisit l\'un de ces personnages).</p>';
-        if (!C.PNJ || !C.DIALOGUES_QG) {
-            $('formulaire').innerHTML = h + '<p class="etat ko">Le brouillon n\'a pas encore les PNJ ni les dialogues du QG : ils ont été ajoutés au dépôt. Va sur la page <a href="contenu.html">Publier</a> et clique sur « Importer dans le brouillon », puis reviens ici.</p>';
-            return;
+    function dessinerPnj() {
+        const p = courant.obj, id = courant.pnj, n = courant.nouveau ? 0 : dialoguesDe(id).length;
+        let h = '<div class="pnj-entete">' + htmlPortrait(p, 56) + '<div><h2 style="margin:0">' + esc(p.nom || id) + '</h2><div class="sous">' + esc(p.role || '') + ' <code>' + esc(id) + '</code></div></div>' +
+            '<div class="pnj-plaque" style="background:' + esc(rgbaHex(p.couleur, 0.15)) + ';border-color:' + esc(rgbaHex(p.couleur, 0.5)) + ';color:' + esc(p.couleurDialogue || p.couleur) + '">' + esc(p.nom || id) + '</div></div>';
+        h += '<div class="onglets"><button data-pnj-onglet="fiche"' + (courant.onglet === 'fiche' ? ' class="actif"' : '') + '>Fiche</button>' +
+            '<button data-pnj-onglet="dialogues"' + (courant.onglet === 'dialogues' ? ' class="actif"' : '') + (courant.nouveau ? ' disabled title="Enregistre d\'abord le personnage"' : '') + '>Dialogues <span class="compte-onglet">' + n + '</span></button>' +
+            '<button data-pnj-onglet="ou"' + (courant.onglet === 'ou' ? ' class="actif"' : '') + '>Où le croiser</button></div>';
+        if (courant.onglet === 'fiche') {
+            if (courant.erreurs.pnj) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.pnj) + '</div></div>';
+            if (MP().PNJ_ORIGINE.includes(id)) h += '<p class="aide">Personnage d\'origine : sa place au QG est fixée par le code.</p>';
+            const r = racine({ obj: p, champs: MP().pnjFiche.champs, en: courant.en, dossier: 'pnj', sousDossier: id, modif: () => { courant.modifie = true; } });
+            h += '<div class="formulaire-grappe">' + htmlChampsMep(MP().pnjFiche.champs, r, '') + '</div>';
+            h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+                '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button>' +
+                (!MP().PNJ_ORIGINE.includes(id) && !courant.nouveau ? '<button class="bouton discret" id="boutonSupprimerPnj">Supprimer ce personnage</button>' : '') +
+                '<span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        } else if (courant.onglet === 'dialogues') {
+            const liste = dialoguesDe(id);
+            h += '<p class="aide">Ses dialogues : ceux qu\'on déclenche en lui parlant, et ceux où il prend la parole. Pour une routine, l\'ordre compte : le premier dialogue valable est joué (↑ ↓ pour le changer).</p><div class="liste-dialogues">';
+            for (const { d, i } of liste) {
+                const nr = (d.repliques || []).length, nc = (d.conditions || []).length;
+                h += '<div class="ligne-dialogue" data-dialogue="' + i + '"><div class="ld-texte"><b>' + esc(d.titre || d.id) + '</b><div class="sous">' + esc(resumeDeclencheur(d)) +
+                    (nc ? ' · si ' + esc(d.conditions.map(titreCondition).join(', ')) : '') + '</div></div><span class="sous">' + nr + ' rép.</span>' +
+                    '<button class="bouton second petit" data-monter="' + i + '" title="Plus prioritaire">↑</button><button class="bouton second petit" data-descendre="' + i + '" title="Moins prioritaire">↓</button></div>';
+            }
+            if (!liste.length) h += '<p class="sous">Aucun dialogue pour l\'instant.</p>';
+            h += '</div><div class="barre"><button class="bouton" id="boutonNouveauDialogue">+ Nouveau dialogue</button><span class="msg" id="msgForm"></span></div>';
+        } else {
+            const pr = p.presence || {}, ou = [];
+            if (MP().PNJ_ORIGINE.includes(id)) ou.push('🏠 Au QG (place fixe)');
+            if ((pr.ville || {}).actif) ou.push('🏙️ En ville, ' + (pr.ville.point ? (pr.ville.point.nom || 'point placé') + ' (' + pr.ville.point.lat.toFixed(4) + ', ' + pr.ville.point.lng.toFixed(4) + ')' : '<b>point à placer</b>') + ((pr.ville.conditions || []).length ? ', si ' + esc(pr.ville.conditions.map(titreCondition).join(', ')) : ''));
+            if ((pr.apparition || {}).actif) ou.push('✨ Apparaît près du joueur (' + (pr.apparition.distance || 40) + ' m)' + ((pr.apparition.conditions || []).length ? ', si ' + esc(pr.apparition.conditions.map(titreCondition).join(', ')) : '') + (pr.apparition.uneFois ? ', une seule fois' : ''));
+            if (!ou.length) ou.push('Nulle part pour l\'instant : il ne parle que dans les dialogues (réglable dans la Fiche, « Présence dans le jeu »).');
+            const quand = [...new Set(dialoguesDe(id).map(({ d }) => resumeDeclencheur(d)))];
+            h += '<div class="moment-son"><div class="moment-titre">Où le joueur peut le rencontrer</div><ul class="sous" style="margin:0;padding-left:18px">' + ou.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' +
+                '<div class="moment-son"><div class="moment-titre">Quand il parle</div><ul class="sous" style="margin:0;padding-left:18px">' + (quand.length ? quand.map(x => '<li>' + esc(x) + '</li>').join('') : '<li>Jamais pour l\'instant.</li>') + '</ul></div>';
         }
-        const ou = pnjDansLesQuetes();
-        const resume = Object.entries(courant.obj.PNJ).map(([id, p]) => '<li><b>' + esc(p.nom || id) + '</b> : ' + (ou[id] ? [...ou[id]].map(esc).join(', ') : '<span class="sous">aucune quête</span>') + '</li>').join('');
-        h += '<div class="moment-son"><div class="moment-titre">💬 Où parlent-ils dans les quêtes ?</div><ul class="sous" style="margin:0;padding-left:18px">' + resume + '</ul></div>';
-        const n = racine({ obj: courant.obj, champs: window.MODELES.qg.champs, en: courant.en, dossier: 'pnj', sousDossier: 'qg', modif: () => { courant.modifie = true; } });
-        h += '<div class="formulaire-grappe">' + htmlChampsMep(window.MODELES.qg.champs, n, '') + '</div>';
-        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
-            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
         $('formulaire').innerHTML = h;
-        $('boutonEnregistrer').onclick = enregistrer;
-        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirQG(); };
+        document.querySelectorAll('[data-pnj-onglet]').forEach(b => b.onclick = () => { if (b.disabled) return; courant.onglet = b.dataset.pnjOnglet; dessinerPnj(); });
+        if ($('boutonEnregistrer')) $('boutonEnregistrer').onclick = enregistrer;
+        if ($('boutonAbandonner')) $('boutonAbandonner').onclick = () => { courant.modifie = false; if (courant.nouveau) { courant = null; appliquerSection(); } else ouvrirPnj(id, 'fiche'); };
+        if ($('boutonSupprimerPnj')) $('boutonSupprimerPnj').onclick = supprimerPnj;
+        if ($('boutonNouveauDialogue')) $('boutonNouveauDialogue').onclick = () => ouvrirDialogue(null, id);
+        document.querySelectorAll('[data-dialogue]').forEach(el => el.onclick = (e) => { if (e.target.closest('button')) return; ouvrirDialogue(Number(el.dataset.dialogue), id); });
+        document.querySelectorAll('[data-monter], [data-descendre]').forEach(b => b.onclick = () => deplacerDialogue(Number(b.dataset.monter || b.dataset.descendre), b.dataset.monter != null ? -1 : 1));
     }
-    async function enregistrerQG() {
-        const obj = A.copie(courant.obj), en = A.copie(courant.en);
+    function rgbaHex(hex, a) {
+        const h = String(hex || '#888888').replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    }
+    async function enregistrerPnj() {
+        const p = A.copie(courant.obj), id = courant.pnj, en = A.copie(courant.en);
         const pb = [];
-        for (const [id, p] of Object.entries(obj.PNJ)) if (!String(p.nom || '').trim()) pb.push('un personnage (' + id + ') n\'a pas de nom');
-        for (const [m, l] of Object.entries(obj.DIALOGUES_QG)) (l || []).forEach((r, k) => { if (!obj.PNJ[r.pnj]) pb.push(m + ', réplique ' + (k + 1) + ' : personnage inconnu'); });
-        if (pb.length) { message('À corriger : ' + pb.join(' ; ') + '.', 'ko'); return; }
-        const app = (D) => { D.PNJ = obj.PNJ; D.DIALOGUES_QG = obj.DIALOGUES_QG; poserTraductions(D, en); };
+        if (!String(p.nom || '').trim()) pb.push('il faut un nom');
+        if (Object.entries(C.PNJ || {}).some(([k, x]) => k !== id && String(x.nom || '').trim().toLowerCase() === String(p.nom || '').trim().toLowerCase())) pb.push('ce nom est déjà pris');
+        const v = (p.presence || {}).ville || {};
+        if (v.actif && !v.point) pb.push('présence en ville : place son point sur la carte');
+        courant.erreurs = pb.length ? { pnj: 'À corriger : ' + pb.join(' ; ') + '.' } : {};
+        if (pb.length) { dessinerPnj(); message(pb.length + ' point(s) à corriger.', 'ko'); return; }
+        const app = (D) => { D.PNJ = D.PNJ || {}; D.PNJ[id] = p; poserTraductions(D, en); };
         $('boutonEnregistrer').disabled = true;
         message('Enregistrement…');
         try {
             if (MAQUETTE) app(C);
-            else await enregistrerEnLigne(null, { extraire: (D) => ({ PNJ: D.PNJ || {}, DIALOGUES_QG: D.DIALOGUES_QG || {} }), appliquer: app, verifier: true });
+            else await enregistrerEnLigne(null, { extraire: (D) => D.PNJ || {}, appliquer: app, verifier: true });
             courant.modifie = false;
-            courant.instantane = A.copie(obj);
-            ouvrirQG();
+            ouvrirPnj(id, 'fiche');
             message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
             dessinerEtat();
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
+    }
+    async function supprimerPnj() {
+        const id = courant.pnj, liste = dialoguesDe(id);
+        if (liste.length) { message('Il parle encore dans ' + liste.length + ' dialogue(s) : retire-les ou change qui parle, puis supprime-le.', 'ko'); return; }
+        const app = (D) => { delete (D.PNJ || {})[id]; };
+        try {
+            if (MAQUETTE) app(C); else await enregistrerEnLigne(null, { extraire: (D) => D.PNJ || {}, appliquer: app, verifier: true });
+            courant = null; appliquerSection(); message('Personnage supprimé du brouillon.', 'ok'); dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); }
+    }
+    // Ordre des dialogues (priorité des routines) : échange avec le voisin du même personnage.
+    async function deplacerDialogue(i, sens) {
+        const voisins = dialoguesDe(courant.pnj).map(x => x.i), k = voisins.indexOf(i), j = voisins[k + sens];
+        if (j == null) return;
+        const app = (D) => { const L = D.DIALOGUES; const t = L[i]; L[i] = L[j]; L[j] = t; };
+        try {
+            if (MAQUETTE) app(C); else await enregistrerEnLigne(null, { extraire: (D) => D.DIALOGUES || [], appliquer: app, verifier: true });
+            dessinerPnj(); dessinerListe(); message('Ordre enregistré dans le brouillon.', 'ok'); dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); }
+    }
+
+    function ouvrirDialogue(i, pnj) {
+        avertiQuitter = false;
+        fermerApercu();
+        const nouveau = i == null;
+        const obj = nouveau ? { id: '', titre: 'Nouveau dialogue', declencheur: { type: 'routine', lieu: MP().PNJ_ORIGINE.includes(pnj) ? 'qg' : 'ville', pnj },
+                                 conditions: [], mode: 'suite', repliques: [{ pnj, texte: '' }] } : A.copie(C.DIALOGUES[i]);
+        courant = { sorte: 'dialogue', i, nouveau, pnj, instantane: A.copie(C.DIALOGUES || []), obj, en: {}, modifie: nouveau, erreurs: {} };
+        dessinerFormulaire();
+        dessinerListe();
+    }
+    function dessinerDialogue() {
+        const d = courant.obj, p = (C.PNJ || {})[courant.pnj] || {};
+        let h = '<button class="bouton discret petit" id="retourPnj">← ' + esc(p.nom || courant.pnj) + '</button>' +
+            '<h2>' + esc(d.titre || 'Dialogue') + '</h2><p class="aide">' + esc(resumeDeclencheur(d)) + '</p>';
+        if (courant.erreurs.dialogue) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.dialogue) + '</div></div>';
+        const r = racine({ obj: d, champs: MP().dialogue.champs, en: courant.en, dossier: 'dialogues', sousDossier: d.id || 'nouveau', modif: () => { courant.modifie = true; } });
+        h += '<div class="formulaire-grappe">' + htmlChampsMep(MP().dialogue.champs, r, '') + '</div>';
+        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button>' +
+            (courant.nouveau ? '' : '<button class="bouton discret" id="boutonSupprimerDialogue">Supprimer ce dialogue</button>') + '<span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        $('formulaire').innerHTML = h;
+        $('retourPnj').onclick = () => { if (quitterSiPossible()) ouvrirPnj(courant.pnj, 'dialogues'); };
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirPnj(courant.pnj, 'dialogues'); };
+        if ($('boutonSupprimerDialogue')) $('boutonSupprimerDialogue').onclick = supprimerDialogue;
+    }
+    function validerDialogue(d) {
+        const pb = [], x = d.declencheur || {};
+        if (!String(d.titre || '').trim()) pb.push('il faut un titre');
+        if (x.type === 'routine' && !(C.PNJ || {})[x.pnj]) pb.push('choisis à qui le joueur parle');
+        if (x.type === 'evenement') {
+            const s = (MP().evenementsDialogue.find(e => e.id === x.evenement) || {}).valeur;
+            if (!x.evenement) pb.push('choisis le moment');
+            if (s === 'quete' && !x.quete) pb.push('choisis la quête');
+            if (s === 'etape' && !x.etape) pb.push('choisis l\'étape');
+        }
+        (d.conditions || []).forEach((c, k) => { if ((MP().conditionsDialogue.find(y => y.id === c.type) || {}).valeur && !c.valeur) pb.push('condition ' + (k + 1) + ' : choisis laquelle'); });
+        if (!(d.repliques || []).some(r => String(r.texte || '').trim())) pb.push('il faut au moins une réplique');
+        (d.repliques || []).forEach((r, k) => { if (!(C.PNJ || {})[r.pnj]) pb.push('réplique ' + (k + 1) + ' : personnage inconnu'); });
+        return pb;
+    }
+    async function enregistrerDialogue() {
+        const d = A.copie(courant.obj), en = A.copie(courant.en);
+        // Nettoyage : les champs du déclencheur qui ne servent pas sont retirés.
+        const x = d.declencheur;
+        if (x.type === 'routine') { delete x.evenement; delete x.quete; delete x.etape; }
+        else { delete x.lieu; delete x.pnj; delete d.mode; const s = (MP().evenementsDialogue.find(e => e.id === x.evenement) || {}).valeur; if (s !== 'quete') delete x.quete; if (s !== 'etape') delete x.etape; }
+        (d.conditions || []).forEach(c => { if (!(MP().conditionsDialogue.find(y => y.id === c.type) || {}).valeur) delete c.valeur; if (!c.inverse) delete c.inverse; if (c.type === 'grade_min') c.valeur = Number(c.valeur); });
+        const pb = validerDialogue(d);
+        courant.erreurs = pb.length ? { dialogue: 'À corriger : ' + pb.join(' ; ') + '.' } : {};
+        if (pb.length) { dessinerDialogue(); message(pb.length + ' point(s) à corriger.', 'ko'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        if (!d.id) { const pris = new Set((C.DIALOGUES || []).map(y => y.id)); const base = identifiantPour(d.titre) || 'dialogue'; let id = base, n = 2; while (pris.has(id)) id = base + '_' + n++; d.id = id; }
+        const i = courant.i;
+        const app = (D) => { D.DIALOGUES = D.DIALOGUES || []; const k = D.DIALOGUES.findIndex(y => y.id === d.id); if (k >= 0) D.DIALOGUES[k] = d; else D.DIALOGUES.push(d); poserTraductions(D, en); };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) app(C);
+            else await enregistrerEnLigne(null, { extraire: (D) => D.DIALOGUES || [], appliquer: app, verifier: true });
+            courant.modifie = false;
+            ouvrirDialogue((C.DIALOGUES || []).findIndex(y => y.id === d.id), courant.pnj);
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
+    }
+    async function supprimerDialogue() {
+        const id = courant.obj.id, pnj = courant.pnj;
+        const app = (D) => { D.DIALOGUES = (D.DIALOGUES || []).filter(y => y.id !== id); };
+        try {
+            if (MAQUETTE) app(C); else await enregistrerEnLigne(null, { extraire: (D) => D.DIALOGUES || [], appliquer: app, verifier: true });
+            courant.modifie = false; ouvrirPnj(pnj, 'dialogues'); message('Dialogue supprimé du brouillon.', 'ok'); dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); }
+    }
+
+    // ══════════ Monde › QG : le lieu ══════════
+    // Ses personnages et leurs dialogues sont dans la section Personnages ; l'agencement
+    // du QG (emplacements, objets) viendra ici quand le QG grandira.
+    function ouvrirQG() { avertiQuitter = false; fermerApercu(); courant = { sorte: 'qg', modifie: false, erreurs: {} }; dessinerFormulaire(); dessinerListe(); }
+    function dessinerQG() {
+        $('formulaire').innerHTML = htmlSousMonde() + '<h2>🏠 QG</h2><p class="aide">Le QG comme lieu : son agencement et ses objets viendront ici quand il grandira.</p>' +
+            '<div class="moment-son"><div class="moment-titre">Ses personnages et leurs dialogues</div><p class="aide" style="margin:0 0 8px">Ils se règlent dans la section Personnages : fiche, présence, dialogues au QG (routines) et événements du QG (accueil, fauteuils, guéridon…).</p>' +
+            '<button class="bouton second petit" id="versPersonnages">👥 Ouvrir les personnages</button></div>';
+        $('versPersonnages').onclick = () => { section = 'personnages'; history.replaceState(null, '', '#personnages'); appliquerSection(); };
     }
 
     // ══════════ Quête de grappe (GRAPPE_QUESTS[id]) ══════════
@@ -1560,6 +1741,8 @@
         if (courant.sorte === 'sons') return dessinerSons();
         if (courant.sorte === 'monde') return dessinerMonde();
         if (courant.sorte === 'qg') return dessinerQG();
+        if (courant.sorte === 'pnj') return dessinerPnj();
+        if (courant.sorte === 'dialogue') return dessinerDialogue();
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
@@ -2151,7 +2334,11 @@
         else if (t.dataset.nombre) majPlaceur(t);   // un nombre saisi : les repères le suivent
         else if (t.dataset.mpGabarit !== undefined) changerGabarit(t);
         else if (t.dataset.mpFichier) envoyerFichierMep(t);
-        else if (t.dataset.mpMulti || (t.dataset.mp && (t.tagName === 'SELECT' || t.type === 'checkbox'))) saisirMep(t);
+        else if (t.dataset.mpMulti || (t.dataset.mp && (t.tagName === 'SELECT' || t.type === 'checkbox'))) {
+            saisirMep(t);
+            // Personnages et dialogues : leurs champs dépendent des choix (déclencheur, présence…).
+            if (courant && (courant.sorte === 'pnj' || courant.sorte === 'dialogue')) { const y = window.scrollY; dessinerFormulaire(); window.scrollTo(0, y); }
+        }
     });
     $('formulaire').addEventListener('click', (e) => {
         const o = e.target.closest('[data-onglet]');
@@ -2439,7 +2626,8 @@
         if (courant.sorte === 'grappe') return enregistrerGrappe();
         if (courant.sorte === 'sons') return enregistrerSons();
         if (courant.sorte === 'monde') return enregistrerMonde();
-        if (courant.sorte === 'qg') return enregistrerQG();
+        if (courant.sorte === 'pnj') return enregistrerPnj();
+        if (courant.sorte === 'dialogue') return enregistrerDialogue();
         const { err, alertes } = valider();
         courant.erreurs = err;
         const nErr = Object.keys(err).length;
