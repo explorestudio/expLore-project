@@ -5,6 +5,28 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Passe de clarté sur le tableau de bord, l'éditeur et Publier
+
+**Demandé par David** (« la clarté et la compréhension avant le côté sexy » ;
+des teintes plus claires ne le dérangent pas).
+
+- **Un peu plus clair** (`commun.css`) : fonds moins noirs, textes
+  secondaires plus contrastés, corps de texte 14,5 px.
+- **Formulaires hiérarchisés** : libellés en gras, aides lisibles (plus
+  d'opacité réduite), « FRANÇAIS / ANGLAIS » en petites capitales, groupes
+  imbriqués avec titre en gras et filet doré à gauche, focus visible.
+- **Tableau de bord** : étiquettes « Période » et « Joueurs » devant les
+  filtres ; quêtes de grappe nommées par leurs titres (plus d'identifiants) ;
+  plus de nom de fichier dans les explications.
+- **Éditeur** : aides sans jargon technique ; identifiants retirés des blocs
+  de sons.
+- **Publier** : le bloc d'import s'intitule « Importer les changements de
+  Claude » et dit quand et pourquoi s'en servir.
+- **Écarté** : un thème clair complet (refonte plus lourde, sans gain de
+  clarté évident sur ces pages de travail).
+
+---
+
 ## 11/12/2026 — Personnages et dialogues à déclencheurs ; format du contenu 2
 
 **Demandé par David** (interface « autour du personnage » ; présence en ville,

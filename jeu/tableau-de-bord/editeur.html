@@ -579,7 +579,7 @@
         const s = reglageDe(k), musique = k[0] === 'm';
         const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
         const vide = musique ? (idDe(k) === 'mappe' ? 'aucune musique' : 'même musique que la mappe') : 'muet';
-        let h = '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(titre) + ' <code>' + esc(idDe(k)) + '</code>' +
+        let h = '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(titre) +
             (s && s.url ? '<span class="etat on">' + (musique ? 'musique choisie' : 'son attribué') + '</span>' : '<span class="etat off">' + vide + '</span>') + '</div>';
         if (s && s.url) {
             h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px;flex-wrap:wrap">' +

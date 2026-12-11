@@ -130,12 +130,12 @@
         <div class="page-role"><b>Tableau de bord</b><span>ce que font les joueurs : sessions, collecte, tutoriel.</span></div>
         <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : toutes les données de cette page sont <b>fictives</b>, inventées pour juger la mise en page.</div>
         <div class="filtres">
-            <div class="seg" id="filtrePeriode">
+            <span><span class="filtre-lib">Période</span><span class="seg" id="filtrePeriode">
                 <button data-v="7">7 jours</button><button data-v="30" class="actif">30 jours</button><button data-v="tout">Tout</button>
-            </div>
-            <div class="seg" id="filtreJoueurs">
-                <button data-v="tous" class="actif">Tous les joueurs</button><button data-v="testeurs">Testeurs (avec code)</button><button data-v="public">Sans code</button>
-            </div>
+            </span></span>
+            <span><span class="filtre-lib">Joueurs</span><span class="seg" id="filtreJoueurs">
+                <button data-v="tous" class="actif">Tous</button><button data-v="testeurs">Testeurs (avec code)</button><button data-v="public">Sans code</button>
+            </span></span>
             <span class="msg" id="msgChargement"></span>
         </div>
 
@@ -149,7 +149,7 @@
             </section>
             <section class="carte large">
                 <h2>Tutoriel : jusqu'où vont les joueurs</h2>
-                <p class="sous">Part des joueurs ayant commencé le tutoriel qui atteignent chaque section. Les titres viennent de <code>tableau-de-bord/tutoriel-sections.jsonc</code>.</p>
+                <p class="sous">Part des joueurs ayant commencé le tutoriel qui atteignent chaque section.</p>
                 <div id="grapheTuto"></div>
             </section>
             <section class="carte">
@@ -181,6 +181,7 @@
     let client = null;
     let evenements = [];          // tous les événements chargés pour la période
     let nomsCartes = {};          // id → nom (contenu/cartes.jsonc)
+    let titresGrappes = {};       // grappe → titre ; « grappe:étape » → titre de l'étape (contenu/quetes.jsonc)
     let tutoSections = {};        // version → { sections, decouvertes } (tutoriel-sections.jsonc)
     let tutoVersion = null;       // version du tutoriel affichée
     let periode = '30', joueurs = 'tous';
@@ -233,6 +234,13 @@
                 }
             })(c);
         } catch (e) { console.warn('[tableau] noms des cartes indisponibles', e); }
+        try {
+            const q = await chargerJsonc('../contenu/quetes.jsonc');
+            for (const [g, gr] of Object.entries(q.GRAPPE_QUESTS || {})) {
+                titresGrappes[g] = gr.title || g;
+                for (const e of ((gr.quete || {}).etapes || [])) titresGrappes[g + ':' + e.id] = e.titre || e.id;
+            }
+        } catch (e) { console.warn('[tableau] titres des quêtes indisponibles', e); }
     }
 
     // ══════════ Connexion ══════════
@@ -478,7 +486,7 @@
 
     function nomQuete(d) {
         if (!d) return '?';
-        if (d.grappe) return 'Grappe ' + d.grappe + (d.etape ? ' › ' + d.etape : '');
+        if (d.grappe) return (titresGrappes[d.grappe] || d.grappe) + (d.etape ? ' › ' + (titresGrappes[d.grappe + ':' + d.etape] || d.etape) : '');
         if (d.quete_locale) return 'Quête de ' + (nomsCartes[d.quete_locale] || d.quete_locale);
         if (d.quete_tuto) return 'Tutoriel › ' + d.quete_tuto;
         if (d.quete_finale) return 'Finale › ' + d.quete_finale;

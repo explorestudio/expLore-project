@@ -58,7 +58,7 @@ window.MODELES = (function () {
                 // de l'éditeur le 11/12 (décision de David). Les textes existants
                 // restent dans les données, intacts.
                 { cle: '_phrase', libelle: 'Phrase de la fiche', sorte: 'texteLong', traduire: true,
-                  aide: 'Affichée en bas de la fiche de la carte (CARD_FLAVOR_TEXTS). Vide : le jeu montre la phrase par défaut.' }
+                  aide: 'Affichée en bas de la fiche de la carte, entre guillemets. Vide : le jeu montre une phrase par défaut.' }
             ] },
             { titre: 'Visuel', champs: [
                 // Une image par niveau de carte (0, 1, 2). Écrit `art` (niveau 0)
