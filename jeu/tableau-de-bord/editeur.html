@@ -88,6 +88,12 @@
     #mondeCarte { height: 600px; border-radius: 10px; overflow: hidden; }
     .monde-panneau { position: absolute; top: 10px; left: 10px; width: 250px; background: rgba(28,20,48,.94); border: 1px solid var(--surface-3); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
     .monde-panneau .champ input, .monde-panneau .champ select { width: 100%; }
+    .monde-panneau { max-height: 560px; overflow: auto; }
+    .proposition { background: rgba(255,255,255,.06); border: 1px solid rgba(192,138,30,.5); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .table-densite { width: 100%; border-collapse: collapse; }
+    .table-densite th { text-align: left; font-size: 12.5px; color: var(--text-secondary); padding: 4px 8px 4px 0; }
+    .table-densite td { padding: 6px 8px 6px 0; vertical-align: top; }
+    input.petit-nb { width: 74px; padding: 5px 6px; }
     /* Onglet Sons (11/12) : un bloc par moment, la bibliothèque à part. */
     .sons-biblio { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
     .sons-biblio .titre { font-weight: 600; }
@@ -723,7 +729,7 @@
         for (const t of TYPES_POINTS) if (t.modifiable) points[t.cle] = A.copie(C[t.cle] || []);
         courant = { sorte: 'monde', instantane: A.copie(instantaneMonde(C)), obj: fusion(MONDE_DEFAUT, C.MONDE || {}), points, modifie: false, erreurs: {},
                     calques: Object.fromEntries(TYPES_POINTS.map(t => [t.cle, true])), quartiers: false,
-                    mode: 'choisir', typeAjout: 'DUST_POINTS', selection: null, trace: null };
+                    mode: 'choisir', typeAjout: 'DUST_POINTS', selection: null, trace: null, typesProposes: ['poudre'], proposition: null };
         dessinerFormulaire();
         dessinerListe();
     }
@@ -774,6 +780,7 @@
                 '<td>' + champNombre('reapparition.' + t + '.distance', r.distance, d.distance, 0, 5000, 10, 'm') + '</td></tr>';
         }
         h += '</tbody></table></div>';
+        h += htmlDensite();
         // Zones et points (M2)
         h += '<div class="moment-son"><div class="moment-titre">🗺️ Zones et points</div><p class="aide" style="margin:0 0 10px">' +
             'Les zones disent ce que chaque territoire promet (dense : les découvertes viennent au joueur ; intermédiaire : il trouve toujours quelque chose devant lui ; périphérique : une destination). ' +
@@ -781,13 +788,12 @@
             '<div class="monde-outils">' +
             '<div class="seg-monde" id="mondeModes">' +
             '<button data-mode="choisir">✋ Choisir / déplacer</button><button data-mode="ajouter">➕ Ajouter un point</button><button data-mode="zone">⬠ Dessiner une zone</button></div>' +
+            '<button class="bouton second petit" id="mondeProposerTout">✨ Proposer pour toutes les zones</button>' +
             '<select id="mondeTypeAjout">' + TYPES_POINTS.filter(t => t.modifiable).map(t => '<option value="' + t.cle + '">' + esc(t.nom) + '</option>').join('') + '</select>' +
             '</div>' +
             '<div class="monde-calques" id="mondeCalques"></div>' +
             '<div class="monde-carte-cadre"><div id="mondeCarte"></div><div class="monde-panneau" id="mondePanneau"></div></div>' +
             '</div>';
-        h += '<div class="moment-son muet"><div class="moment-titre">📐 Règles de densité <span class="etat off">à venir</span></div>' +
-            '<p class="aide" style="margin:0">Prochain lot : ton tableau d\'espacement par zone et par type, et « Proposer des points pour cette zone ».</p></div>';
         h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
             '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button>' +
             '<button class="bouton discret" id="boutonDefautMonde">Revenir aux réglages par défaut</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
@@ -807,6 +813,11 @@
             o[parts[parts.length - 1]] = v; courant.modifie = true;
             const hz = document.querySelector('[data-heures="' + t.dataset.monde + '"]'); if (hz) hz.textContent = v >= 60 ? '= ' + enHeures(v) : '';
             if (parts[0] === 'camera') majApercuCamera(true);
+        };
+        $('formulaire').onchange = (e) => {
+            const t = e.target;
+            if (t.dataset.densiteOui) { const [ty, z] = t.dataset.densiteOui.split('.'); courant.obj.densite[ty][z] = t.checked; courant.modifie = true; }
+            else if (t.dataset.propose) { const v = t.dataset.propose; courant.typesProposes = t.checked ? [...new Set(courant.typesProposes.concat(v))] : courant.typesProposes.filter(x => x !== v); }
         };
         creerApercuCamera();
         creerCarteMonde();
@@ -894,6 +905,7 @@
         carteMonde.getSource('points').setData(geojsonPoints());
         carteMonde.getSource('sommets').setData(geojsonSommets());
         carteMonde.getSource('quartiers').setData(geojsonQuartiers());
+        if (carteMonde.getSource('proposes')) carteMonde.getSource('proposes').setData(geojsonProposition());
         dessinerPanneauMonde();
     }
     function dessinerCalques() {
@@ -934,8 +946,14 @@
                 '<div><span class="pastille-couleur" style="background:' + v.couleur + '"></span>' + v.nom + ' : ' + (courant.obj.zones || []).filter(z => z.type === k).length + '</div>').join('') +
                 '</div><p class="sous">Clique sur une zone ou un point pour le modifier.</p>';
         }
-        P.innerHTML = h;
+        if (courant.mode === 'choisir' && !(s && s.sorte === 'point')) {
+            h += htmlChoixTypes() + '<button class="bouton second petit" style="margin-top:8px" id="mondeProposerZone">' + (s && s.sorte === 'zone' ? '✨ Proposer des points pour cette zone' : '✨ Proposer pour toutes les zones') + '</button>';
+        }
+        P.innerHTML = htmlProposition() + h;
         const brancher = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
+        brancher('mondeProposerZone', 'onclick', () => proposer(s && s.sorte === 'zone' ? [s.i] : (courant.obj.zones || []).map((z, i) => i)));
+        brancher('mondeAccepter', 'onclick', accepterProposition);
+        brancher('mondeAnnulerProp', 'onclick', () => { courant.proposition = null; message('Proposition annulée.', 'ok'); majCarteMonde(); });
         brancher('mondeRetirerPoint', 'onclick', () => {
             const l = courant.points[s.cle]; const k = l.findIndex(x => x.id === s.id); if (k >= 0) l.splice(k, 1);
             courant.selection = null; courant.modifie = true; dessinerCalques(); majCarteMonde();
@@ -965,6 +983,7 @@
             carteMonde.getCanvas().style.cursor = courant.mode === 'choisir' ? '' : 'crosshair';
             dessinerCalques(); majCarteMonde();
         };
+        $('mondeProposerTout').onclick = () => proposer((courant.obj.zones || []).map((z, i) => i));
         $('mondeTypeAjout').onchange = (e) => { courant.typeAjout = e.target.value; courant.calques[courant.typeAjout] = true; dessinerCalques(); majCarteMonde(); };
         $('mondeCalques').onchange = (e) => {
             const c = e.target.dataset.calque; if (!c) return;
@@ -983,6 +1002,8 @@
                 'circle-color': ['get', 'c'], 'circle-radius': ['case', ['==', ['get', 'sel'], 1], 8, ['==', ['get', 'mod'], 1], 5, 6],
                 'circle-stroke-width': ['case', ['==', ['get', 'sel'], 1], 3, 1], 'circle-stroke-color': ['case', ['==', ['get', 'mod'], 1], '#1a0f2e', '#000000'],
                 'circle-opacity': ['case', ['==', ['get', 'mod'], 1], 1, 0.75] } });
+            carteMonde.addSource('proposes', { type: 'geojson', data: geojsonProposition() });
+            carteMonde.addLayer({ id: 'proposes', type: 'circle', source: 'proposes', paint: { 'circle-color': ['get', 'c'], 'circle-opacity': 0.35, 'circle-radius': 6, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } });
             carteMonde.addSource('sommets', { type: 'geojson', data: geojsonSommets() });
             carteMonde.addLayer({ id: 'sommets', type: 'circle', source: 'sommets', paint: {
                 'circle-color': ['case', ['==', ['get', 'mil'], 1], '#ffffff', '#c08a1e'], 'circle-radius': ['case', ['==', ['get', 'mil'], 1], 4, 6],
@@ -1068,6 +1089,186 @@
         });
     }
 
+    // ── Règles de densité et proposition de points (lot M3, 11/12/2026) ──
+    // MONDE.densite[type] : « espacement » (min-max en m par type de zone, [0,0] =
+    // aucun), « grille » (cases de N m, un point près du bord de chaque case),
+    // « quartier » (un point par quartier, TEST_ZONES). loinDesCartes : distance
+    // minimale à un lieu de carte. L'éditeur PROPOSE ; David accepte ou annule.
+    const TYPES_DENSITE = [
+        { t: 'poudre', cle: 'DUST_POINTS', nom: 'Poudre' }, { t: 'orbe', cle: 'ORB_POINTS', nom: 'Orbes' },
+        { t: 'parchemin', cle: 'SCROLL_POINTS', nom: 'Parchemins' }, { t: 'butin', cle: 'LOOT_POINTS', nom: 'Butin mystère' },
+        { t: 'ressource', cle: 'CARNET_RESOURCE_POINTS', nom: 'Ressources (encre…)' },
+    ];
+    const ZT = ['dense', 'intermediaire', 'peripherique'];
+    function htmlDensite() {
+        const R = courant.obj.densite;
+        let h = '<div class="moment-son"><div class="moment-titre">📐 Règles de densité</div><p class="aide" style="margin:0 0 10px">' +
+            'Ce que chaque type de zone promet, en distance entre deux points du même type. 0 – 0 : aucun point de ce type dans ce type de zone. ' +
+            'Ces règles servent à « Proposer des points » sur la carte ci-dessous ; le jeu ne les lit pas.</p>' +
+            '<table class="table-densite"><thead><tr><th>Ressource</th><th>Dense</th><th>Intermédiaire</th><th>Périphérique</th><th>Loin des cartes</th></tr></thead><tbody>';
+        for (const d of TYPES_DENSITE) {
+            const r = R[d.t];
+            h += '<tr><td>' + esc(d.nom) + '<div class="sous">' + (r.mode === 'grille' ? 'une par case, près du bord' : r.mode === 'quartier' ? 'un par quartier' : 'espacement en m') + '</div></td>';
+            for (const z of ZT) {
+                if (r.mode === 'espacement') h += '<td><input type="number" class="petit-nb" data-monde="densite.' + d.t + '.' + z + '.0" value="' + r[z][0] + '" min="0" max="5000"> – ' +
+                    '<input type="number" class="petit-nb" data-monde="densite.' + d.t + '.' + z + '.1" value="' + r[z][1] + '" min="0" max="5000"> m' +
+                    (z === 'peripherique' ? '<div class="sous">au plus <input type="number" class="petit-nb" data-monde="densite.' + d.t + '.maxPeripherique" value="' + r.maxPeripherique + '" min="0" max="99"> par zone (0 = sans limite)</div>' : '') + '</td>';
+                else h += '<td><label><input type="checkbox" data-densite-oui="' + d.t + '.' + z + '"' + (r[z] ? ' checked' : '') + '> oui</label>' +
+                    (r.mode === 'grille' && z === 'dense' ? '<div class="sous">cases de <input type="number" class="petit-nb" data-monde="densite.' + d.t + '.taille" value="' + r.taille + '" min="100" max="5000"> m</div>' : '') + '</td>';
+            }
+            h += '<td><input type="number" class="petit-nb" data-monde="densite.' + d.t + '.loinDesCartes" value="' + r.loinDesCartes + '" min="0" max="1000"> m</td></tr>';
+        }
+        return h + '</tbody></table></div>';
+    }
+
+    // Géométrie (mètres, approximation locale : suffisante à l'échelle d'une ville).
+    const M_LAT = 111320;
+    const mLng = (lat) => 111320 * Math.cos(lat * Math.PI / 180);
+    const distM = (a, b) => Math.hypot((a.lat - b.lat) * M_LAT, (a.lng - b.lng) * mLng((a.lat + b.lat) / 2));
+    function dansPolygone(p, poly) {
+        let dedans = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const a = poly[i], b = poly[j];
+            if ((a.lat > p.lat) !== (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) dedans = !dedans;
+        }
+        return dedans;
+    }
+    const boite = (poly) => ({ latMin: Math.min(...poly.map(p => p.lat)), latMax: Math.max(...poly.map(p => p.lat)), lngMin: Math.min(...poly.map(p => p.lng)), lngMax: Math.max(...poly.map(p => p.lng)) });
+    const aire = (b) => (b.latMax - b.latMin) * M_LAT * (b.lngMax - b.lngMin) * mLng((b.latMin + b.latMax) / 2);
+    const arrondi = (p) => ({ lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5 });
+
+    // Validité d'un emplacement, lue sur la carte affichée : pas dans l'eau, près
+    // d'une rue ou d'un chemin (20 m), assez loin des lieux de cartes.
+    function emplacementValide(p, loinCartes) {
+        if (loinCartes && (C.POIS || []).some(c => distM(p, c) < loinCartes)) return false;
+        const pt = carteMonde.project([p.lng, p.lat]);
+        const f = carteMonde.queryRenderedFeatures(pt);
+        if (f.some(x => x.sourceLayer === 'water') && !f.some(x => x.sourceLayer === 'transportation' && x.properties && x.properties.brunnel === 'bridge')) return false;
+        const mpp = 78271.517 * Math.cos(p.lat * Math.PI / 180) / Math.pow(2, carteMonde.getZoom());   // m par pixel
+        const r = Math.max(3, 20 / mpp);
+        return carteMonde.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]]).some(x => x.sourceLayer === 'transportation');
+    }
+    const attendreCarte = () => new Promise(ok => { if (carteMonde.loaded() && carteMonde.areTilesLoaded()) setTimeout(ok, 150); else carteMonde.once('idle', () => setTimeout(ok, 150)); });
+
+    // Propose les points d'une zone, pour les types demandés.
+    async function proposerZone(iz, types, prop) {
+        const zone = courant.obj.zones[iz], poly = zone.polygon, b = boite(poly), R = courant.obj.densite;
+        carteMonde.fitBounds([[b.lngMin, b.latMin], [b.lngMax, b.latMax]], { padding: 40, duration: 0 });
+        await attendreCarte();
+        for (const d of TYPES_DENSITE) {
+            if (!types.includes(d.t)) continue;
+            const r = R[d.t];
+            // Points déjà en place (hors de cette zone, ou déjà proposés) : à respecter.
+            const autres = courant.points[d.cle].filter(p => !dansPolygone(p, poly)).concat(prop.points[d.cle] || []);
+            const neufs = [];
+            if (r.mode === 'espacement') {
+                const [min, max] = r[zone.type] || [0, 0];
+                if (!(min > 0 && max >= min)) { prop.points[d.cle] = (prop.points[d.cle] || []); prop.vides.add(d.cle + ':' + iz); continue; }
+                const plafond = zone.type === 'peripherique' && r.maxPeripherique > 0 ? r.maxPeripherique : Infinity;
+                const essais = Math.min(30000, Math.ceil(aire(b) / (Math.PI * (min / 2) ** 2) * 8));
+                for (let k = 0; k < essais && neufs.length < plafond; k++) {
+                    const p = arrondi({ lat: b.latMin + Math.random() * (b.latMax - b.latMin), lng: b.lngMin + Math.random() * (b.lngMax - b.lngMin) });
+                    if (!dansPolygone(p, poly)) continue;
+                    const rayon = min + Math.random() * (max - min);
+                    if (neufs.some(q => distM(p, q) < (rayon + q.r) / 2) || autres.some(q => distM(p, q) < rayon)) continue;
+                    if (!emplacementValide(p, r.loinDesCartes)) continue;
+                    neufs.push(Object.assign(p, { r: rayon }));
+                }
+            } else if (r.mode === 'grille' && r[zone.type]) {
+                // Cases alignées sur une origine fixe (le même quadrillage pour toute la ville).
+                const pasLat = r.taille / M_LAT, pasLng = r.taille / mLng(45.76);
+                for (let la = Math.floor(b.latMin / pasLat) * pasLat; la < b.latMax; la += pasLat)
+                    for (let ln = Math.floor(b.lngMin / pasLng) * pasLng; ln < b.lngMax; ln += pasLng) {
+                        if (autres.some(q => q.lat >= la && q.lat < la + pasLat && q.lng >= ln && q.lng < ln + pasLng)) continue;   // case déjà servie
+                        for (let k = 0; k < 200; k++) {
+                            // Près du bord : dans la bande des 15 % extérieurs de la case.
+                            const u = Math.random(), v = Math.random(), bord = Math.random() < 0.5;
+                            const fu = bord ? (Math.random() < 0.5 ? u * 0.15 : 1 - u * 0.15) : u, fv = bord ? v : (Math.random() < 0.5 ? v * 0.15 : 1 - v * 0.15);
+                            const p = arrondi({ lat: la + fu * pasLat, lng: ln + fv * pasLng });
+                            if (!dansPolygone(p, poly) || !emplacementValide(p, r.loinDesCartes)) continue;
+                            neufs.push(p); break;
+                        }
+                    }
+            } else if (r.mode === 'quartier' && r[zone.type]) {
+                for (const q of C.TEST_ZONES || []) {
+                    const qb = boite(q.polygon);
+                    if (autres.some(p => dansPolygone(p, q.polygon))) continue;   // quartier déjà servi
+                    for (let k = 0; k < 400; k++) {
+                        const p = arrondi({ lat: qb.latMin + Math.random() * (qb.latMax - qb.latMin), lng: qb.lngMin + Math.random() * (qb.lngMax - qb.lngMin) });
+                        if (!dansPolygone(p, poly) || !dansPolygone(p, q.polygon) || !emplacementValide(p, r.loinDesCartes)) continue;
+                        neufs.push(p); break;
+                    }
+                }
+            }
+            prop.points[d.cle] = (prop.points[d.cle] || []).concat(neufs.map(p => ({ lat: p.lat, lng: p.lng })));
+            prop.zones.add(iz);
+        }
+    }
+    async function proposer(indices) {
+        const types = TYPES_DENSITE.filter(d => courant.typesProposes.includes(d.t)).map(d => d.t);
+        if (!types.length) { message('Coche au moins un type à proposer.', 'ko'); return; }
+        const vue = { center: carteMonde.getCenter(), zoom: carteMonde.getZoom() };
+        const prop = { points: {}, zones: new Set(), vides: new Set(), types };
+        courant.proposition = null;
+        try {
+            for (let n = 0; n < indices.length; n++) {
+                message('Proposition : zone ' + (n + 1) + ' / ' + indices.length + '…');
+                await proposerZone(indices[n], types, prop);
+            }
+        } finally { carteMonde.jumpTo(vue); }
+        courant.proposition = prop;
+        message('Proposition prête : vérifie-la sur la carte, puis accepte ou annule.', 'ok');
+        majCarteMonde();
+    }
+    // Accepter : dans les zones traitées, les points de ces types prennent les
+    // positions proposées. Les points existants sont DÉPLACÉS (identifiant et nom
+    // gardés : les sauvegardes des joueurs et les textes des parchemins en
+    // dépendent) ; s'il en manque, de nouveaux sont créés ; en surplus, retirés.
+    function accepterProposition() {
+        const prop = courant.proposition; if (!prop) return;
+        let crees = 0, retires = 0;
+        for (const d of TYPES_DENSITE) {
+            if (!prop.types.includes(d.t)) continue;
+            const t = TYPES_POINTS.find(x => x.cle === d.cle);
+            const dansZones = (p) => [...prop.zones].some(iz => dansPolygone(p, courant.obj.zones[iz].polygon));
+            const existants = courant.points[d.cle].filter(dansZones);
+            const garder = courant.points[d.cle].filter(p => !dansZones(p));
+            const positions = (prop.points[d.cle] || []).slice();
+            // Chaque point existant va vers la position proposée la plus proche.
+            for (const p of existants) {
+                if (!positions.length) { retires++; continue; }
+                let k = 0; positions.forEach((q, i) => { if (distM(p, q) < distM(p, positions[k])) k = i; });
+                const q = positions.splice(k, 1)[0];
+                garder.push(Object.assign(p, { lat: q.lat, lng: q.lng }));
+            }
+            courant.points[d.cle] = garder;
+            for (const q of positions) { courant.points[d.cle].push(Object.assign({ id: idLibre(t), lat: q.lat, lng: q.lng }, A.copie(t.neuf || {}))); crees++; }
+        }
+        courant.proposition = null; courant.modifie = true;
+        message('Proposition acceptée : points existants déplacés' + (crees ? ', ' + crees + ' créé(s)' : '') + (retires ? ', ' + retires + ' retiré(s)' : '') + ' (à enregistrer dans le brouillon).', 'ok');
+        dessinerCalques(); majCarteMonde();
+    }
+    function geojsonProposition() {
+        const f = [], prop = courant.proposition;
+        if (prop) for (const d of TYPES_DENSITE) for (const p of prop.points[d.cle] || [])
+            f.push({ type: 'Feature', properties: { c: TYPES_POINTS.find(t => t.cle === d.cle).couleur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+        return { type: 'FeatureCollection', features: f };
+    }
+    function htmlProposition() {
+        const prop = courant.proposition;
+        if (!prop) return '';
+        const lignes = TYPES_DENSITE.filter(d => prop.types.includes(d.t)).map(d => {
+            const avant = courant.points[d.cle].filter(p => [...prop.zones].some(iz => dansPolygone(p, courant.obj.zones[iz].polygon))).length;
+            return '<div>' + esc(d.nom) + ' : ' + avant + ' → <b>' + (prop.points[d.cle] || []).length + '</b></div>';
+        }).join('');
+        return '<div class="proposition"><b>Proposition</b> <span class="sous">(cercles clairs)</span><div class="sous" style="margin:4px 0 8px">' + lignes + '</div>' +
+            '<button class="bouton petit" id="mondeAccepter">Accepter</button> <button class="bouton second petit" id="mondeAnnulerProp">Annuler</button></div>';
+    }
+    function htmlChoixTypes() {
+        return '<div class="sous" style="margin:8px 0 4px">Types à proposer :</div>' + TYPES_DENSITE.map(d =>
+            '<label style="display:block"><input type="checkbox" data-propose="' + d.t + '"' + (courant.typesProposes.includes(d.t) ? ' checked' : '') + '> ' + esc(d.nom) + '</label>').join('');
+    }
+
     function validerMonde() {
         const O = courant.obj, pb = [];
         const c = O.camera;
@@ -1077,6 +1278,7 @@
         for (const [t, nom] of TYPES_REAPPARITION) if (O.reapparition[t].delaiMax < O.reapparition[t].delaiMin) pb.push(nom.toLowerCase() + ' : le délai maximum est plus petit que le minimum');
         for (const [cle, g] of Object.entries(CHAMPS_MONDE)) for (const [k, lib, , min, max] of g.champs) { const v = O[cle][k]; if (!(v >= min && v <= max)) pb.push(lib.toLowerCase() + ' : entre ' + min + ' et ' + max); }
         (O.zones || []).forEach(z => { if (!String(z.nom || '').trim()) pb.push('une zone n\'a pas de nom'); });
+        for (const d of TYPES_DENSITE) { const r = O.densite[d.t]; if (r.mode === 'espacement') for (const z of ZT) if (r[z][1] < r[z][0]) pb.push('densité ' + d.nom.toLowerCase() + ' : maximum plus petit que le minimum'); }
         return pb;
     }
     async function enregistrerMonde() {

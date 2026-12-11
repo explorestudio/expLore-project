@@ -5,6 +5,37 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Monde, lot M3 : règles de densité et « Proposer des points »
+
+**Accord de David** (règles de sa note Notion, indicatives, modifiables).
+
+- **`MONDE.densite`** (défauts dans `config/monde-defaut.json`) :
+  - poudre, butin, ressources : « espacement » min-max en m par type de zone
+    ([0, 0] = aucun) ; `maxPeripherique` (butin : 1 par zone périphérique) ;
+  - orbes : « grille », cases de 600 m alignées sur une origine fixe (même
+    quadrillage pour toute la ville), un point dans la bande des 15 % du
+    bord de chaque case (lecture de « en lisière de zone ») ;
+  - parchemins : « quartier », un par quartier (`TEST_ZONES`) ;
+  - `loinDesCartes` : distance minimale à un lieu de carte (poudre : 80 m).
+  - Ressources (encre…) absentes de la note : valeurs de départ à régler.
+- **Proposition** (éditeur, carte du Monde) : pour une zone ou toutes ;
+  tirage au hasard avec rejet (espacement tiré entre min et max par point,
+  points déjà en place hors zone respectés), emplacement valide = pas dans
+  l'eau (ponts tolérés), à moins de 20 m d'une rue ou d'un chemin, assez
+  loin des cartes — lu sur la carte affichée (la carte se cale sur la zone).
+  Affichée en cercles clairs ; « Accepter » ou « Annuler ».
+- **Accepter déplace les points existants** vers les positions proposées
+  (le plus proche d'abord) en gardant identifiant et champs (noms des
+  parchemins, sauvegardes des joueurs) ; crée ce qui manque, retire le
+  surplus. **Écarté** : supprimer puis recréer (perdait noms et ids).
+- **Le jeu ne lit pas ces règles** : il lit les points qu'elles ont
+  produits. Zones et ancres en jeu (position au hasard autour du point,
+  stock d'échoppe) : lot M4.
+- **Limite connue** : une case de la grille à cheval sur le bord d'une zone
+  reçoit une orbe si sa partie dans la zone a un emplacement valide.
+
+---
+
 ## 11/12/2026 — Monde, lot M2 : zones et points sur la carte ; aperçu de la caméra
 
 **Accord de David.**
