@@ -41,7 +41,10 @@ if (new Set(ordre).size !== ordre.length) echec('un fichier figure deux fois dan
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'main'), { recursive: true });
-const code = ordre.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('');
+// Réglages par défaut du Monde (11/12/2026) : une seule source, config/monde-defaut.json,
+// aussi lue par l'éditeur. Injectée en tête du code (MONDE_DEFAUT, src/base/monde.js).
+const MONDE_DEFAUT = JSON.parse(fs.readFileSync(path.join(JEU, 'config', 'monde-defaut.json'), 'utf8'));
+const code = '        const MONDE_DEFAUT = ' + JSON.stringify(MONDE_DEFAUT) + ';\n' + ordre.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('');
 fs.writeFileSync(path.join(DIST, 'main', 'jeu.js'), code);
 
 // Numéro de l'APK (11/12/2026) : l'appli le compare à la dernière version
@@ -107,6 +110,10 @@ copier('contenu', 'main/contenu');
 copier('config', 'main/config');
 copier('medias/img', 'main/img');
 copier('medias/audio', 'main/audio');
+// La musique d'ambiance n'est plus livrée avec l'appli (11/12/2026) : elle est dans
+// le contenu (MUSIQUES.mappe, éditeur). Le fichier reste dans le dépôt pour que
+// l'éditeur puisse la reprendre (« Reprendre la musique d'origine »).
+try { fs.unlinkSync(path.join(DIST, 'main', 'audio', 'ambient_bg_1.m4a')); } catch (e) {}
 copier('medias/icones-app', 'icons');
 // Client Supabase (sauvegarde en ligne), chargé à la demande par src/base/en-ligne.js.
 copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase.js');

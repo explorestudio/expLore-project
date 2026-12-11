@@ -442,14 +442,15 @@
                 <!-- Cooldown POI ressources (respawn) -->
                 <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);">
                     <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Cooldown POI ressources</div>
-                    <div style="font-size:11px;color:#6b7280;margin-bottom:8px;line-height:1.4;">Délai avant qu'un POI collectable (poussière, écho, orbe, loot, parchemin, carnet) réapparaisse à sa position.</div>
+                    <div style="font-size:11px;color:#6b7280;margin-bottom:8px;line-height:1.4;">Impose un délai unique à toutes les ressources, sans condition de distance. « Monde » revient aux réglages de l'éditeur (délai par type et distance).</div>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;">
                         <button onclick="setPoiCooldown(10*1000, '10s')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">10s</button>
                         <button onclick="setPoiCooldown(30*1000, '30s')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">30s</button>
                         <button onclick="setPoiCooldown(60*1000, '1 min')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">1 min</button>
-                        <button onclick="setPoiCooldown(3*60*1000, '3 min (défaut)')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">3 min</button>
+                        <button onclick="setPoiCooldown(3*60*1000, '3 min')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">3 min</button>
                         <button onclick="setPoiCooldown(10*60*1000, '10 min')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">10 min</button>
                         <button onclick="setPoiCooldown(60*60*1000, '1 h')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">1 h</button>
+                        <button onclick="setPoiCooldown(null, 'réglages du Monde (éditeur)')" class="test-action-btn" style="flex:1 0 auto;padding:6px 10px;">Monde (défaut)</button>
                     </div>
                 </div>
 
@@ -2377,7 +2378,7 @@
         <!-- ── MUSIQUE D'AMBIANCE ── -->
         <!-- preload="none" : la piste fait 2,7 Mo. Elle n'est téléchargée qu'au
              moment où la lecture démarre, en fin de cinématique d'intro. -->
-        <audio id="bgMusic" src="./main/audio/ambient_bg_1.m4a" loop preload="none"></audio>
+        <audio id="bgMusic" loop preload="none"></audio>   <!-- piste : contenu MUSIQUES (src/base/musique.js) -->
 
         <!-- ── PARAMÈTRES ── langue · calques · son
              Le bouton ⚙️ vit dans .map-hud ; le panneau est ici, dans le

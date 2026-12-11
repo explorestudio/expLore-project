@@ -213,6 +213,7 @@
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
             <button data-section="sons">🔊 Sons et musiques <span class="compte-section" id="compteSons"></span></button>
+            <button data-section="monde">🌍 Monde</button>
         </nav>
         <div class="etat-brouillon" id="etatBrouillon"></div>
         <div class="disposition">
@@ -374,15 +375,16 @@
     $('boutonNouvelle').onclick = () => { if (quitterSiPossible()) ouvrir(null); };
 
     // ══════════ Sections ══════════
-    const SECTIONS = ['cartes', 'grappes', 'sons'];
+    const SECTIONS = ['cartes', 'grappes', 'sons', 'monde'];
     let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
     function appliquerSection() {
         document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-        $('page').classList.toggle('pleine', section === 'sons');
+        $('page').classList.toggle('pleine', section === 'sons' || section === 'monde');
         $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
         $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
         $('recherche').placeholder = section === 'grappes' ? 'Chercher une quête…' : 'Chercher une carte…';
         if (section === 'sons') { ouvrirSons(); return; }
+        if (section === 'monde') { ouvrirMonde(); return; }
         fermerApercu();
         courant = null;
         $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
@@ -526,7 +528,7 @@
     function htmlMoment(k, titre) {
         const s = reglageDe(k), musique = k[0] === 'm';
         const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
-        const vide = musique ? (idDe(k) === 'mappe' ? 'musique d\'origine du jeu' : 'même musique que la mappe') : 'muet';
+        const vide = musique ? (idDe(k) === 'mappe' ? 'aucune musique' : 'même musique que la mappe') : 'muet';
         let h = '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(titre) + ' <code>' + esc(idDe(k)) + '</code>' +
             (s && s.url ? '<span class="etat on">' + (musique ? 'musique choisie' : 'son attribué') + '</span>' : '<span class="etat off">' + vide + '</span>') + '</div>';
         if (s && s.url) {
@@ -537,6 +539,7 @@
                 '</div>';
         }
         h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+            (k === 'm:mappe' && !s ? '<button class="bouton petit" data-sn-origine="' + k + '">Reprendre la musique d\'origine</button>' : '') +
             (musique ? '' : '<button class="bouton second petit" data-sn-choisir="' + k + '">' + (courant.choisir === k ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>') +
             '<label class="bouton second petit" style="cursor:pointer">' + (musique ? 'Importer une musique' : 'Importer mon son') +
             '<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + k + '" style="display:none"></label>' +
@@ -597,6 +600,20 @@
             const t = e.target.closest('button'); if (!t) return;
             const d = t.dataset;
             if (d.snEcouter) { const s = reglageDe(d.snEcouter); if (s) ecouter(s.url, s.volume); }
+            else if (d.snOrigine) occupe(async () => {
+                // La musique d'ambiance livrée avec l'appli jusqu'au 11/12 (jeu/medias/audio) :
+                // copiée dans l'espace public, elle devient un réglage comme les autres.
+                const SRC = '../medias/audio/ambient_bg_1.m4a';
+                let url = SRC;
+                if (!MAQUETTE) {
+                    const r = await fetch(SRC); if (!r.ok) throw new Error('musique d\'origine introuvable (HTTP ' + r.status + ')');
+                    const chemin = 'musiques/origine-ambient_bg_1.m4a';
+                    const up = await session.client.storage.from('images').upload(chemin, await r.blob(), { contentType: 'audio/mp4', cacheControl: '31536000', upsert: true });
+                    if (up.error) throw up.error;
+                    url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
+                }
+                poser(d.snOrigine, { url, source: 'origine', nom: 'Musique d\'origine du jeu' });
+            }, 'Musique d\'origine reprise (à enregistrer dans le brouillon).');
             else if (d.snChoisir) { courant.choisir = courant.choisir === d.snChoisir ? null : d.snChoisir; dessinerSons(); }
             else if (d.snRetirer) { delete tableDe(d.snRetirer)[idDe(d.snRetirer)]; courant.modifie = true; dessinerSons(); }
             else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (reglageDe(courant.choisir) || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
@@ -637,6 +654,113 @@
             courant.instantane = A.copie({ b: obj, m: mus });
             dessinerSons();
             dessinerListe();
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
+    }
+
+    // ══════════ Monde (MONDE — 11/12/2026, lot M1) ══════════
+    // Réglages du terrain : caméra, collecte, réapparition des ressources.
+    // Valeurs par défaut : ../config/monde-defaut.json (la même source que le jeu).
+    // Le jeu remplace toute valeur incohérente par la valeur par défaut.
+    let MONDE_DEFAUT = null;
+    const CHAMPS_MONDE = {
+        camera: { titre: '🎥 Caméra', aide: 'Vue proche de la mappe, façon Pokémon GO. Le joueur pince pour zoomer entre le minimum et le maximum ; l\'inclinaison suit le zoom, en deux segments (loin → milieu → près).', champs: [
+            ['zoomMin', 'Zoom le plus loin', '', 10, 22, 0.1], ['zoomMax', 'Zoom le plus près', '', 10, 22, 0.1],
+            ['zoomDepart', 'Zoom au lancement', '', 10, 22, 0.1], ['zoomMilieu', 'Zoom « milieu »', 'où l\'inclinaison vaut sa valeur du milieu', 10, 22, 0.1],
+            ['inclinaisonLoin', 'Inclinaison au plus loin', '°', 0, 85, 1], ['inclinaisonMilieu', 'Inclinaison au milieu', '°', 0, 85, 1],
+            ['inclinaisonPres', 'Inclinaison au plus près', '°', 0, 85, 1], ['joueurHauteur', 'Place du joueur à l\'écran', '% de la hauteur, depuis le haut', 50, 90, 1]] },
+        collecte: { titre: '✋ Collecte', aide: 'Distance à laquelle une carte peut être collectée, et poudre gagnée à chaque point de poudre (tirée entre le minimum et le maximum).', champs: [
+            ['rayonCarte', 'Rayon de collecte d\'une carte', 'm', 10, 300, 1], ['poudreMin', 'Poudre gagnée : minimum', '', 0, 10000, 1], ['poudreMax', 'Poudre gagnée : maximum', '', 0, 10000, 1]] },
+    };
+    const TYPES_REAPPARITION = [['poudre', 'Poudre'], ['orbe', 'Orbes'], ['parchemin', 'Parchemins'], ['butin', 'Butin mystère'], ['ressource', 'Encre, pellicule, cassette']];
+
+    async function ouvrirMonde() {
+        avertiQuitter = false;
+        fermerApercu();
+        if (!MONDE_DEFAUT) {
+            try { const r = await fetch('../config/monde-defaut.json', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); MONDE_DEFAUT = await r.json(); }
+            catch (e) { $('formulaire').innerHTML = '<p class="etat ko">Valeurs par défaut illisibles : ' + esc(e.message || e) + '</p>'; return; }
+        }
+        const fusion = (d, c) => { const o = A.copie(d); for (const k of Object.keys(o)) if (c && c[k] != null) o[k] = (typeof o[k] === 'object') ? fusion(o[k], c[k]) : c[k]; return o; };
+        courant = { sorte: 'monde', instantane: A.copie(C.MONDE || null), obj: fusion(MONDE_DEFAUT, C.MONDE || {}), modifie: false, erreurs: {} };
+        dessinerFormulaire();
+        dessinerListe();
+    }
+    const enHeures = (min) => min >= 60 ? (Math.round(min / 6) / 10).toString().replace('.', ',') + ' h' : min + ' min';
+    function champNombre(chemin, valeur, defaut, min, max, pas, unite) {
+        const diff = valeur !== defaut;
+        return '<input type="number" data-monde="' + chemin + '" min="' + min + '" max="' + max + '" step="' + pas + '" value="' + valeur + '" style="max-width:120px">' +
+            (unite ? ' <span class="sous">' + esc(unite) + '</span>' : '') +
+            (diff ? ' <span class="sous" title="valeur par défaut">· défaut ' + defaut + '</span>' : '');
+    }
+    function dessinerMonde() {
+        const O = courant.obj, D = MONDE_DEFAUT;
+        let h = '<h2>🌍 Monde</h2><p class="aide">Les règles du terrain de jeu. Chaque valeur modifiée est enregistrée dans le brouillon, puis publiée ; ' +
+            'une valeur incohérente est ignorée par le jeu, qui garde alors sa valeur par défaut.</p>';
+        if (courant.erreurs.monde) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.monde) + '</div></div>';
+        for (const [cle, g] of Object.entries(CHAMPS_MONDE)) {
+            h += '<div class="moment-son"><div class="moment-titre">' + g.titre + '</div><p class="aide" style="margin:0 0 10px">' + esc(g.aide) + '</p>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px">';
+            for (const [k, lib, unite, min, max, pas] of g.champs)
+                h += '<label class="champ" style="margin:0"><span class="lib">' + esc(lib) + '</span>' + champNombre(cle + '.' + k, O[cle][k], D[cle][k], min, max, pas, unite) + '</label>';
+            h += '</div></div>';
+        }
+        // Réapparition
+        h += '<div class="moment-son"><div class="moment-titre">♻️ Réapparition des ressources</div><p class="aide" style="margin:0 0 10px">' +
+            'Après une collecte, le point revient au bout d\'un délai tiré entre le minimum et le maximum (en minutes), et seulement si le joueur s\'en est éloigné d\'au moins la distance indiquée (0 = sans condition). ' +
+            'Le menu test peut imposer un délai unique pendant les essais.</p>' +
+            '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Ressource</th><th style="text-align:left">Délai minimum</th><th style="text-align:left">Délai maximum</th><th style="text-align:left">Distance</th></tr></thead><tbody>';
+        for (const [t, nom] of TYPES_REAPPARITION) {
+            const r = O.reapparition[t], d = D.reapparition[t];
+            h += '<tr><td style="padding:6px 8px 6px 0">' + esc(nom) + '</td>' +
+                '<td>' + champNombre('reapparition.' + t + '.delaiMin', r.delaiMin, d.delaiMin, 0, 43200, 1, 'min') + ' <span class="sous" data-heures="reapparition.' + t + '.delaiMin">' + (r.delaiMin >= 60 ? '= ' + enHeures(r.delaiMin) : '') + '</span></td>' +
+                '<td>' + champNombre('reapparition.' + t + '.delaiMax', r.delaiMax, d.delaiMax, 0, 43200, 1, 'min') + ' <span class="sous" data-heures="reapparition.' + t + '.delaiMax">' + (r.delaiMax >= 60 ? '= ' + enHeures(r.delaiMax) : '') + '</span></td>' +
+                '<td>' + champNombre('reapparition.' + t + '.distance', r.distance, d.distance, 0, 5000, 10, 'm') + '</td></tr>';
+        }
+        h += '</tbody></table></div>';
+        h += '<div class="moment-son muet"><div class="moment-titre">🗺️ Zones, points et densité <span class="etat off">à venir</span></div>' +
+            '<p class="aide" style="margin:0">Prochains lots : dessiner les zones (dense, intermédiaire, périphérique), voir et déplacer tous les points, régler les règles de densité et faire proposer des points.</p></div>';
+        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button>' +
+            '<button class="bouton discret" id="boutonDefautMonde">Revenir aux valeurs par défaut</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        $('formulaire').innerHTML = h;
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirMonde(); };
+        $('boutonDefautMonde').onclick = () => { courant.obj = A.copie(MONDE_DEFAUT); courant.modifie = true; dessinerMonde(); message('Valeurs par défaut remises (à enregistrer dans le brouillon).', 'ok'); };
+        $('formulaire').oninput = (e) => {
+            const t = e.target; if (!t.dataset.monde) return;
+            const parts = t.dataset.monde.split('.'); let o = courant.obj;
+            for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+            const v = Number(t.value); if (t.value === '' || !isFinite(v)) return;
+            o[parts[parts.length - 1]] = v; courant.modifie = true;
+            const hz = document.querySelector('[data-heures="' + t.dataset.monde + '"]'); if (hz) hz.textContent = v >= 60 ? '= ' + enHeures(v) : '';
+        };
+    }
+    function validerMonde() {
+        const O = courant.obj, pb = [];
+        const c = O.camera;
+        if (!(c.zoomMin < c.zoomMilieu && c.zoomMilieu < c.zoomMax)) pb.push('caméra : il faut zoom le plus loin < zoom « milieu » < zoom le plus près');
+        if (c.zoomDepart < c.zoomMin || c.zoomDepart > c.zoomMax) pb.push('caméra : le zoom au lancement doit être entre le plus loin et le plus près');
+        if (O.collecte.poudreMax < O.collecte.poudreMin) pb.push('collecte : la poudre maximum est plus petite que le minimum');
+        for (const [t, nom] of TYPES_REAPPARITION) if (O.reapparition[t].delaiMax < O.reapparition[t].delaiMin) pb.push(nom.toLowerCase() + ' : le délai maximum est plus petit que le minimum');
+        for (const [cle, g] of Object.entries(CHAMPS_MONDE)) for (const [k, lib, , min, max] of g.champs) { const v = O[cle][k]; if (!(v >= min && v <= max)) pb.push(lib.toLowerCase() + ' : entre ' + min + ' et ' + max); }
+        return pb;
+    }
+    async function enregistrerMonde() {
+        const pb = validerMonde();
+        courant.erreurs = pb.length ? { monde: 'À corriger : ' + pb.join(' ; ') + '.' } : {};
+        if (pb.length) { dessinerMonde(); message(pb.length + ' point(s) à corriger.', 'ko'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        const obj = A.copie(courant.obj);
+        const app = (D) => { D.MONDE = obj; };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) app(C);
+            else await enregistrerEnLigne(null, { extraire: (D) => D.MONDE || null, appliquer: app, verifier: true });
+            courant.modifie = false;
+            courant.instantane = A.copie(obj);
+            dessinerMonde();
             message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
             dessinerEtat();
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
@@ -826,6 +950,7 @@
         RACINES = [];
         if (courant.sorte === 'grappe') return dessinerGrappe();
         if (courant.sorte === 'sons') return dessinerSons();
+        if (courant.sorte === 'monde') return dessinerMonde();
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
@@ -1704,6 +1829,7 @@
     async function enregistrer() {
         if (courant.sorte === 'grappe') return enregistrerGrappe();
         if (courant.sorte === 'sons') return enregistrerSons();
+        if (courant.sorte === 'monde') return enregistrerMonde();
         const { err, alertes } = valider();
         courant.erreurs = err;
         const nErr = Object.keys(err).length;

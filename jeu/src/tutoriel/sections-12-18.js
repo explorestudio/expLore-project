@@ -1559,7 +1559,7 @@
         const isMobileDevice = window.matchMedia('(max-width: 768px)').matches ||
             /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
-        const COLLECTION_RADIUS = 60;   // 50 → 60 m (David, 03/11) : collecte plus facile
+        const COLLECTION_RADIUS = MONDE.collecte.rayonCarte;   // 60 m par défaut (David, 03/11) ; réglable dans l'éditeur (Monde)
         // Rayon propre à un POI (poi.radius) : 65 m rue Mercière et au Vieux-Lyon,
         // où les façades hautes font dériver le GPS de 20 à 30 m. 60 m ailleurs.
         function _poiRadius(poi) { return (poi && poi.radius) || COLLECTION_RADIUS; }
@@ -1666,8 +1666,8 @@
             "C'est flou, mais ça revient...",
             "Encore un peu... je sens que c'est important...",
         ];
-        const MIN_DUST_DROP = 25;
-        const MAX_DUST_DROP = 75;
+        const MIN_DUST_DROP = MONDE.collecte.poudreMin;   // éditeur › Monde
+        const MAX_DUST_DROP = MONDE.collecte.poudreMax;
         const MAX_LEVEL = 3;
 
         const RARITY_CONFIG = CONTENU.RARITY_CONFIG;
@@ -2026,7 +2026,7 @@
                     cardEnergy,
                     poiCollectedAt,
                     poiCollectedKind,
-                    poiCooldownMs,
+                    poiCooldownTest: poiCooldownMs,   // délai imposé par le menu test (null = réglages du Monde)
                     // Photos des panoramas : métadonnées seulement (lieu, date,
                     // météo, humeur, note, photoId). Les images sont dans IndexedDB.
                     museumCollection: museumCollection.map(m => Object.assign({}, m, { photoData: null })),
@@ -2173,7 +2173,9 @@
                 if (d.cardEnergy) cardEnergy = d.cardEnergy;
                 if (d.poiCollectedAt && typeof d.poiCollectedAt === 'object') poiCollectedAt = d.poiCollectedAt;
                 if (d.poiCollectedKind && typeof d.poiCollectedKind === 'object') poiCollectedKind = d.poiCollectedKind;
-                if (typeof d.poiCooldownMs === 'number' && d.poiCooldownMs > 0) poiCooldownMs = d.poiCooldownMs;
+                // L'ancien « poiCooldownMs » (3 min partout) est ignoré : depuis le 11/12, le
+                // délai vient des réglages du Monde, sauf s'il a été imposé au menu test.
+                if (typeof d.poiCooldownTest === 'number' && d.poiCooldownTest > 0) poiCooldownMs = d.poiCooldownTest;
                 if (Array.isArray(d.museumCollection)) museumCollection = d.museumCollection;
                 console.log('[expLore] loadProgress _obDone après:', _obDone);
                 _progressLoaded = true;
@@ -2313,7 +2315,9 @@
         // Chaque ressource collectée note son timestamp dans poiCollectedAt[id].
         // Un tick périodique scanne et retire les ids dont le cooldown est expiré
         // des tableaux collected* concernés → ils respawnent silencieusement.
-        let poiCooldownMs = 3 * 60 * 1000;  // 3 minutes par défaut
+        // Délai par type (11/12, éditeur › Monde › Réapparition) ; le menu test peut
+        // imposer un délai unique à tous (poiCooldownMs non nul).
+        let poiCooldownMs = null;
         let poiCollectedAt = {};  // { [poiId]: timestamp }
         // Mapping id -> nom du tableau collected* à scruter pour le respawn.
         // Permet de retirer l'id du bon tableau quand le cooldown expire.
@@ -2335,6 +2339,35 @@
             if (typeof saveProgress === 'function') saveProgress();
         }
 
+        // Type de ressource → réglage de réapparition (MONDE.reapparition) et liste
+        // de ses points (pour la condition de distance).
+        const POI_KIND_REGLAGE = { dust: 'poudre', orbs: 'orbe', scrolls: 'parchemin', loots: 'butin', carnet: 'ressource' };
+        const POI_KIND_POINTS = {
+            dust: () => DUST_POINTS, orbs: () => ORB_POINTS, scrolls: () => SCROLL_POINTS,
+            loots: () => LOOT_POINTS, carnet: () => CARNET_RESOURCE_POINTS,
+        };
+        // Délai d'un point, en ms : tiré entre délaiMin et délaiMax, toujours le même
+        // pour une même collecte (hachage id + instant : rien de plus à sauvegarder).
+        function _poiDelaiMs(poiId, kind) {
+            if (poiCooldownMs != null) return poiCooldownMs;
+            const r = MONDE.reapparition[POI_KIND_REGLAGE[kind]];
+            if (!r) return 3 * 60 * 1000;
+            let h = 2166136261; const cle = poiId + ':' + poiCollectedAt[poiId];
+            for (let i = 0; i < cle.length; i++) { h ^= cle.charCodeAt(i); h = Math.imul(h, 16777619); }
+            const t = ((h >>> 0) % 1000) / 1000;
+            return (r.delaiMin + (r.delaiMax - r.delaiMin) * t) * 60 * 1000;
+        }
+        // Condition de distance : le joueur doit s'être éloigné du point.
+        function _poiAssezLoin(poiId, kind) {
+            if (poiCooldownMs != null) return true;   // menu test : délai seul
+            const r = MONDE.reapparition[POI_KIND_REGLAGE[kind]];
+            if (!r || !r.distance || typeof playerPos !== 'object' || !playerPos) return true;
+            const liste = POI_KIND_POINTS[kind] ? (POI_KIND_POINTS[kind]() || []) : [];
+            const p = liste.find(x => x.id === poiId);
+            if (!p || typeof p.lat !== 'number') return true;
+            return getDistance(playerPos.lat, playerPos.lng, p.lat, p.lng) >= r.distance;
+        }
+
         // Tick : retire les IDs dont le cooldown a expiré
         function tickPoiRespawn() {
             const now = Date.now();
@@ -2348,8 +2381,9 @@
                     delete poiCollectedKind[poiId];
                     return;
                 }
-                if (now - poiCollectedAt[poiId] < poiCooldownMs) return;
                 const kind = poiCollectedKind[poiId];
+                if (now - poiCollectedAt[poiId] < _poiDelaiMs(poiId, kind)) return;
+                if (!_poiAssezLoin(poiId, kind)) return;
                 const getter = POI_KIND_ARRAYS[kind];
                 if (getter) {
                     // Toutes les occurrences : une sauvegarde peut porter un doublon
@@ -2378,6 +2412,7 @@
         setInterval(tickPoiRespawn, 10 * 1000);
 
         // Bouton de test : ajuster le cooldown POI à la volée
+        // ms = null : retour aux réglages du Monde (délai par type + distance).
         function setPoiCooldown(ms, label) {
             poiCooldownMs = ms;
             if (typeof showToast === 'function') showToast('⏱ Cooldown POI : ' + label);
@@ -3765,17 +3800,24 @@
         // au départ 68°, au plus près 72°. Rétabli le 17/11 (David) après un essai
         // à 25-35° (lot 6.3 de la charte) : la vue couchée est préférée, au prix
         // d'une hachure des supertypes plus serrée au loin.
-        const CAM_ZOOM_MIN = 15.8, CAM_ZOOM_MAX = 19.2, CAM_ZOOM_DEFAUT = 17.5;   // départ au milieu de la plage (17/11, avant 18)
+        // Valeurs réglables dans l'éditeur (Monde › Caméra) depuis le 11/12 ; par
+        // défaut 15,8-19,2, départ 17,5 ; inclinaison 55° au plus loin, 68° au
+        // zoom 18, 72° au plus près, en deux segments droits.
+        const CAM_ZOOM_MIN = MONDE.camera.zoomMin, CAM_ZOOM_MAX = MONDE.camera.zoomMax, CAM_ZOOM_DEFAUT = MONDE.camera.zoomDepart;
         function _camPitch(z) {
-            const p = z <= 18 ? 55 + (z - 15.8) / 2.2 * 13 : 68 + (z - 18) / 1.2 * 4;
-            return Math.max(55, Math.min(72, p));
+            const c = MONDE.camera;
+            const p = z <= c.zoomMilieu
+                ? c.inclinaisonLoin + (z - c.zoomMin) / (c.zoomMilieu - c.zoomMin) * (c.inclinaisonMilieu - c.inclinaisonLoin)
+                : c.inclinaisonMilieu + (z - c.zoomMilieu) / (c.zoomMax - c.zoomMilieu) * (c.inclinaisonPres - c.inclinaisonMilieu);
+            const lo = Math.min(c.inclinaisonLoin, c.inclinaisonPres), hi = Math.max(c.inclinaisonLoin, c.inclinaisonPres, c.inclinaisonMilieu);
+            return Math.max(lo, Math.min(hi, p));
         }
         let _camZoomProche = CAM_ZOOM_DEFAUT;   // zoom retrouvé au retour de la vue d'ensemble
         // Place du joueur : vue proche, ses pieds à 69 % de la hauteur de l'écran.
         // Obtenue par le padding MapLibre (le centre de la caméra EST le joueur) :
         // exacte à tout zoom, toute inclinaison et toute taille d'écran, là où un
         // décalage en degrés devait être recalé à chaque réglage.
-        const CAM_JOUEUR_Y = 0.69;
+        const CAM_JOUEUR_Y = MONDE.camera.joueurHauteur / 100;   // 69 % par défaut ; éditeur › Monde
         function _camPadding(mode) {
             const H = (map && map.getCanvas().clientHeight) || window.innerHeight;
             const haut = (mode || _mapViewMode) === 'close' ? Math.round(H * (2 * CAM_JOUEUR_Y - 1)) : 0;

@@ -5,6 +5,38 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Monde, lot M1 : caméra, collecte, réapparition ; musique d'origine sortie de l'appli
+
+**Accord de David** (plan « Monde », voir mémoire `project_monde_densite`).
+
+- **Contenu `MONDE`** : `camera` (zooms, inclinaisons en deux segments, place
+  du joueur), `collecte` (rayon de collecte d'une carte, poudre min/max),
+  `reapparition` par type (poudre, orbe, parchemin, butin, ressource :
+  délai min/max en minutes, tiré au hasard ; distance minimale du joueur).
+- **Une seule source pour les valeurs par défaut** : `config/monde-defaut.json`,
+  injecté en tête du code par `construire.js` (`MONDE_DEFAUT`) et lu par
+  l'éditeur. Défauts = comportement d'avant (3 min partout, sans distance).
+  `src/base/monde.js` valide le contenu : valeur absente ou incohérente →
+  défaut (un réglage raté ne casse pas le jeu).
+- **Réapparition** : délai tiré par hachage id + instant de collecte (rien
+  de plus à sauvegarder) ; condition de distance sur la position du point.
+  Le menu test impose toujours un délai unique (bouton « Monde (défaut) »
+  pour revenir aux réglages). L'ancien `poiCooldownMs` des sauvegardes
+  (3 min) est ignoré, sinon il aurait figé tout le monde à 3 min ; seul un
+  délai imposé au menu test est sauvegardé (`poiCooldownTest`).
+- **Éditeur** : section « 🌍 Monde » (Caméra, Collecte, Réapparition ;
+  « défaut N » affiché à côté d'une valeur modifiée ; « Revenir aux valeurs
+  par défaut »). Zones, points et densité annoncés (lots M2-M3).
+- **Musique d'origine** (demande de David : tout le contenu dans l'éditeur,
+  appli allégée) : plus de piste de secours dans le code, plus de fichier
+  dans l'appli (`construire.js` l'écarte). Éditeur › Sons et musiques ›
+  Mappe : « Reprendre la musique d'origine » la copie dans l'espace public.
+  Le fichier reste dans le dépôt (`jeu/medias/audio`) le temps de cette
+  reprise. **Ordre** : reprendre + publier AVANT la prochaine APK, sinon
+  elle est muette.
+
+---
+
 ## 11/12/2026 — Musiques par écran ; page Publier en tuiles
 
 **Accord de David** (lot S du plan « Monde », voir mémoire).

@@ -9,8 +9,10 @@
         // Musiques par écran (11/12/2026) : le CODE dit quel écran est à l'écran,
         // le CONTENU dit quelle musique et à quel volume : CONTENU.MUSIQUES[moment]
         // = { url, volume } (éditeur, « Sons et musiques du jeu »). Un écran sans
-        // musique garde celle de la mappe ; sans musique de mappe, la piste
-        // d'origine (main/audio/ambient_bg_1.m4a). Changement d'écran = fondu.
+        // musique garde celle de la mappe ; sans musique de mappe, silence. La
+        // musique d'origine n'est plus livrée avec l'appli (11/12, David : tout le
+        // contenu passe par l'éditeur) ; l'éditeur la reprend en un clic.
+        // Changement d'écran = fondu.
         // COPIE dans tableau-de-bord/modeles.js (musiquesMoments) : la construction
         // vérifie qu'elles concordent.
         const MUSIQUES_MOMENTS = [
@@ -62,7 +64,7 @@
             function init() {
                 audioEl = document.getElementById('bgMusic');
                 // Piste de la mappe réglée dans l'éditeur, s'il y en a une.
-                if (audioEl && _url('mappe') !== PISTE_ORIGINE) audioEl.src = _url('mappe');
+                if (audioEl && _url('mappe')) audioEl.src = _url('mappe');
                 btn     = document.getElementById('bgMusicToggle');
                 if (!audioEl || !btn) return;
 
@@ -232,14 +234,13 @@
             }
 
             // ── Piste par écran ──
-            const PISTE_ORIGINE = './main/audio/ambient_bg_1.m4a';
             let ecran = 'mappe';
             const _musiques = () => (window.CONTENU && CONTENU.MUSIQUES) || {};
             function _reglage(m) {
                 const M = _musiques();
                 return (M[m] && M[m].url) ? M[m] : (M.mappe && M.mappe.url ? M.mappe : null);
             }
-            function _url(m) { const r = _reglage(m); return r ? r.url : PISTE_ORIGINE; }
+            function _url(m) { const r = _reglage(m); return r ? r.url : null; }
             function _facteur() {
                 const r = _reglage(ecran);
                 return (r && r.volume != null) ? Math.max(0, Math.min(1, Number(r.volume))) : 1;
@@ -263,6 +264,10 @@
                 ecran = m;
                 if (avant === apres) { if (enabled && !suspendu) _fadeTo(_target(), FADE_UP); return; }
                 const joue = enabled && !suspendu && !audioEl.paused;
+                if (!apres) {                                   // écran (et mappe) sans musique : silence
+                    if (joue) { _fadeTo(0, FADE_DOWN); setTimeout(function () { if (!_url(ecran)) audioEl.pause(); }, FADE_DOWN + 60); }
+                    return;
+                }
                 if (!joue) { audioEl.src = apres; return; }     // reprendra sur la bonne piste
                 changeEnCours = true;
                 _fadeTo(0, FADE_DOWN);
