@@ -435,10 +435,6 @@
         }
 
         // ── Menu test ──
-        function testSaisirCode() {
-            closeTestPanel();
-            _accesOuvrir('cloture');
-        }
         // Simule le temps qui passe depuis la première saisie.
         function testReculerT0(minutes) {
             _accesLire();
@@ -455,12 +451,6 @@
             _accesVerifierEcheances();
             const ecoule = Math.round((Date.now() - _acces.t0) / 60000);
             showToast('⏱️ t0 il y a ' + ecoule + ' min' + (_acces.team ? ' (code équipe)' : ''));
-        }
-        // Réactivation locale : oublie les codes expirés sur cet appareil.
-        function testOublierCodesConsommes() {
-            const n = _accesConsommes().length;
-            try { localStorage.removeItem(ACCES_CONSOMMES_KEY); } catch (e) {}
-            showToast('🔑 ' + n + ' code(s) réactivé(s) sur cet appareil');
         }
 
         // ==================== JOURNAL UTILISATEUR (test Bellecour) ====================

@@ -21,15 +21,6 @@
                 e.n++; e.derniere = Date.now();
             } catch (_) {}
         }
-        function testAfficherLectures() {
-            const lignes = [];
-            ['ouvertures', 'validations'].forEach(g => Object.entries(lectureStats[g] || {})
-                .forEach(([k, v]) => lignes.push({ genre: g, cle: k, n: v.n, premiere: new Date(v.premiere).toLocaleTimeString() })));
-            console.table(lignes);
-            const tot = g => Object.values(lectureStats[g] || {}).reduce((a, v) => a + v.n, 0);
-            showToast('📊 ' + tot('ouvertures') + ' ouvertures · ' + tot('validations') + ' validations (détail en console)');
-            return lignes;
-        }
         const PANNEAU_RADIUS = 40;
         let currentNearbyPanneau = null;
         let panneauMarkers = [];

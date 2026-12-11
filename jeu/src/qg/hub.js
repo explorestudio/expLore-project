@@ -1504,7 +1504,7 @@
             let el = document.getElementById('geoBandeau');
             // Priorité : perte du signal et mode dégradé, puis capture bloquée (lot F).
             const msg = _GEO_BANDEAU[etat] || (Date.now() - _zonePrecisionT < 2500 ? _GEO_BANDEAU.precision : null);
-            if (!msg || _gpsErrToastT[1]) { if (el) el.style.display = 'none'; return; }
+            if (!msg || _gpsErrToastT[1] || _joystickSansGps()) { if (el) el.style.display = 'none'; return; }
             if (!el) {
                 el = document.createElement('div');
                 el.id = 'geoBandeau';
@@ -1549,7 +1549,30 @@
                 }, true);
                 GeoEngine.on('statechange', s => _geoBandeau(s.to));
             }
+            if (_joystickSansGps()) { _geoDesactivee = true; _updateJoystickVisibility(); return; }
             if (GeoEngine.start() === false) { _geoDesactivee = true; _updateJoystickVisibility(); }
+        }
+
+        // Menu test (11/12/2026) : « Se déplacer au joystick (GPS coupé) ». Sans
+        // localisation activée, Android répond « position introuvable » (code 2),
+        // que le jeu traite comme passager : il cherche sans fin et le joystick
+        // n'apparaît jamais. Ce réglage coupe le GPS pour de bon (par appareil).
+        const _JOYSTICK_SANS_GPS = 'test_joystick_sans_gps';
+        function _joystickSansGps() { try { return localStorage.getItem(_JOYSTICK_SANS_GPS) === '1'; } catch (e) { return false; } }
+        function testJoystickSansGps(oui) {
+            try { if (oui) localStorage.setItem(_JOYSTICK_SANS_GPS, '1'); else localStorage.removeItem(_JOYSTICK_SANS_GPS); } catch (e) {}
+            if (oui) {
+                try { GeoEngine.stop(); } catch (e) {}
+                gpsActive = false;
+                _geoDesactivee = true;
+                const b = document.getElementById('geoBandeau'); if (b) b.style.display = 'none';
+                showToast('🕹️ GPS coupé : déplacement au joystick');
+            } else {
+                _geoDesactivee = false;
+                if (GeoEngine.start() === false) _geoDesactivee = true;
+                showToast('📍 GPS rétabli');
+            }
+            _updateJoystickVisibility();
         }
 
         // Diagnostic GPS : le panneau vit désormais dans GeoEngine (?debug=1,

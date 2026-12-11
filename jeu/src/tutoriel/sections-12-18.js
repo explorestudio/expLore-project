@@ -962,7 +962,7 @@
             listes.forEach(l => l.forEach(m => {
                 const o = m.dust || m.echo || m.orb || m.scroll || m.loot || m.info || m.pan || m.bazar || m.pt;
                 if (!o || !m.el || o.tuto || o.id === 'bazar_tuto' || typeof o.lat !== 'number') return;
-                if (!dansPerimetreTest(o.lat, o.lng) && m.el.style.display !== 'none') { m.el.style.display = 'none'; masques++; }
+                if (!dansPerimetreTest(o.lat, o.lng) && m.el.style.display !== 'none') { m.el.style.display = 'none'; m.el.dataset.horsPerimetre = '1'; masques++; }
             }));
             if (masques && typeof _capUpdate === 'function') { try { _capUpdate(); } catch (e) {} }
         }
@@ -976,6 +976,20 @@
                 return r;
             };
         });
+        // Périmètre levé (fin du test, ou menu test) : les marqueurs qu'il masquait
+        // réapparaissent, puis chaque visibilité est recalculée (déjà ramassés,
+        // délais de réapparition…). Les POI de carte suivent updatePOIVisibility.
+        function _perimetreRestaurerMarqueurs() {
+            [typeof dustMarkers !== 'undefined' ? dustMarkers : [], typeof echoMarkers !== 'undefined' ? echoMarkers : [],
+             typeof orbMarkers !== 'undefined' ? orbMarkers : [], typeof scrollMarkers !== 'undefined' ? scrollMarkers : [],
+             typeof lootMarkers !== 'undefined' ? lootMarkers : [], typeof infoMarkers !== 'undefined' ? infoMarkers : [],
+             typeof panneauMarkers !== 'undefined' ? panneauMarkers : [], typeof bazarMarkers !== 'undefined' ? bazarMarkers : [],
+             typeof carnetResourceMarkers !== 'undefined' ? carnetResourceMarkers : []
+            ].forEach(l => l.forEach(m => { if (m.el && m.el.dataset.horsPerimetre) { m.el.style.display = ''; delete m.el.dataset.horsPerimetre; } }));
+            ['updatePOIVisibility', 'updateDustVisibility', 'updateOrbVisibility', 'updateScrollVisibility', 'updateCarnetResourceVisibility',
+             'updateLootVisibility', 'updateInfoVisibility', 'checkNearbyPOI'].forEach(nom => { try { if (typeof window[nom] === 'function') window[nom](); } catch (e) {} });
+            if (typeof _capUpdate === 'function') { try { _capUpdate(); } catch (e) {} }
+        }
         // Panneaux et échoppes n'ont pas de fonction de visibilité commune : relevé périodique.
         setInterval(() => { if (_obFieldOpen()) { try { _perimetreFiltrerMarqueurs(); } catch (e) {} } }, 2000);
 

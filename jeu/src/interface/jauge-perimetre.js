@@ -186,6 +186,7 @@
             // Section 12 : les zones de progression par quartier ne s'affichent
             // pas tant que le périmètre du test est en vigueur.
             try { applyZonesLayerVisibility(); } catch (e) {}
+            if (_perimetreLeve && typeof _perimetreRestaurerMarqueurs === 'function') _perimetreRestaurerMarqueurs();
             const vis = cache ? 'none' : 'visible';
             _PERIMETRE_COUCHES.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis); });
             if (_perimetreLibelle) _perimetreLibelle.getElement().style.display = cache ? 'none' : '';
@@ -229,6 +230,7 @@
             const lib = _perimetreLibelle && _perimetreLibelle.getElement();
             if (lib) { lib.style.opacity = '1'; lib.style.transform = ''; }
             _perimetreAppliquer();
+            try { updatePOIVisibility(); _perimetreFiltrerMarqueurs(); checkNearbyPOI(); } catch (_) {}
             saveProgress();
             try { renderQuestJournal(); } catch (_) {}
             showToast('🗺️ Périmètre du test rétabli');

@@ -381,7 +381,7 @@
 
             <!-- Manipulation de la caméra -->
             <div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Manipulation caméra (dev)</div>
+                <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Caméra et déplacement</div>
                 <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 0;">
                     <input type="checkbox" id="testCameraUnlock" onchange="toggleCameraUnlock(this.checked)"
                         style="width:18px;height:18px;accent-color:#6366f1;">
@@ -390,6 +390,14 @@
                 <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;line-height:1.4;">
                     Permet de pincer pour zoomer, faire glisser pour déplacer et pivoter. En production, la caméra reste verrouillée.
                 </div>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 0;">
+                    <input type="checkbox" id="testJoystickSansGps" onchange="testJoystickSansGps(this.checked)"
+                        style="width:18px;height:18px;accent-color:#6366f1;">
+                    <span style="font-size:13px;">Se déplacer au joystick (GPS coupé)</span>
+                </label>
+                <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;line-height:1.4;">
+                    Coupe la géolocalisation sur cet appareil et affiche le joystick. Gardé d'un lancement à l'autre, jusqu'à ce que tu décoches.
+                </div>
             </div>
 
             <!-- Actions de test -->
@@ -397,24 +405,17 @@
                 <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Actions</div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     <button onclick="testToggleJoystickTransparent()" class="test-action-btn" id="btnTestJoystick">🕹️ Rendre le joystick transparent</button>
-                    <button onclick="testSaisirCode()" class="test-action-btn">🔑 Saisir mon code (fin de session)</button>
                     <button onclick="testReculerT0(30)" class="test-action-btn">⏱️ Reculer t0 de 30 min</button>
                     <button onclick="testReculerT0(179)" class="test-action-btn">⏱️ Reculer t0 de 2 h 59</button>
-                    <button onclick="testOublierCodesConsommes()" class="test-action-btn">🔑 Réactiver les codes expirés (cet appareil)</button>
                     <button onclick="closeTestPanel(); if (_obDone) showToast('Tutoriel déjà terminé'); else _obSkipTutorial();" class="test-action-btn">⏭️ Passer le tutoriel</button>
                     <button onclick="testJouerSceneFinale()" class="test-action-btn">🎬 Jouer la scène finale</button>
                     <button onclick="closeTestPanel(); testExporterJournal()" class="test-action-btn">🧾 Exporter le journal utilisateur</button>
                     <button onclick="journalEnvoyer().then(ok => showToast(ok ? '🧾 Journal envoyé' : '🧾 Rien envoyé (pas de point de collecte, file vide ou réseau)'))" class="test-action-btn">🧾 Envoyer le journal maintenant</button>
-                    <button onclick="avChangerTenue(avTenueHasard())" class="test-action-btn">👕 Tenue au hasard</button>
-                    <button onclick="avChangerTenue(AV_TENUE_DEFAUT)" class="test-action-btn">👕 Tenue par défaut</button>
-                    <button onclick="testToutesLesCoupes()" class="test-action-btn">👕 Toutes les coupes</button>
                     <button onclick="addTestCards()" class="test-action-btn">🃏 Débloquer toutes les cartes</button>
                     <button onclick="addTestScrolls(5)" class="test-action-btn">📜 +5 parchemins</button>
                     <button onclick="addTestOrbes(3)" class="test-action-btn">🔮 +3 orbes</button>
-                    <button onclick="addTestDust(500)" class="test-action-btn">✨ +500 poussière</button>
-                    <button onclick="addFilm(3)" class="test-action-btn">🎞️ +3 pellicules</button>
-                    <button onclick="bagInv.encre=(bagInv.encre||0)+3;saveProgress();showToast('🖋️ +3 encres');" class="test-action-btn">🖋️ +3 encres</button>
-                    <button onclick="bagInv.cassettes=(bagInv.cassettes||0)+3;saveProgress();showToast('📼 +3 cassettes');" class="test-action-btn">📼 +3 cassettes</button>
+                    <button onclick="addTestDust(500)" class="test-action-btn"><img src="./main/img/icones/powder.webp" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:-4px"> +500 poussière</button>
+                    <button onclick="addFilm(3);bagInv.encre=(bagInv.encre||0)+3;bagInv.cassettes=(bagInv.cassettes||0)+3;saveProgress();showToast('🎞️🖋️📼 +3 pellicules, encres et cassettes');" class="test-action-btn">🎞️🖋️📼 +3 pellicules, encres et cassettes</button>
                     <button onclick="testPlaceAllLumens()" class="test-action-btn">🕯️ Tout éclairer (lumens)</button>
                     <button onclick="testQueueGrappeLumens()" class="test-action-btn">✨ Éclairer hidden points (grappe)</button>
                     <button onclick="testOuvrirVerriere()" class="test-action-btn">📖 Ouvrir la planche</button>
@@ -431,7 +432,6 @@
                     <button onclick="leverPerimetreTest()" class="test-action-btn">🗺️ Lever le périmètre du test</button>
                     <button onclick="testRetablirPerimetre()" class="test-action-btn">🗺️ Rétablir le périmètre du test</button>
                     <button onclick="closeTestPanel(); testJaugePerimetre()" class="test-action-btn">📏 Jauge du périmètre (détail)</button>
-                    <button onclick="testAfficherLectures()" class="test-action-btn">📊 Statistiques de lecture</button>
                     <button onclick="afficherBanniereMaj()" class="test-action-btn">🔄 Aperçu de la bannière de mise à jour</button>
                     <button onclick="testRefillCardEnergy()" class="test-action-btn">⚡ Restaurer énergie toutes cartes</button>
                     <button onclick="testFastForwardCardEnergy()" class="test-action-btn">⏩ +2h sur énergie cartes</button>

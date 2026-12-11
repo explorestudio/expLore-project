@@ -5,6 +5,28 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Menu test : joystick sans GPS, ménage, périmètre levé complet
+
+**Demandé par David.**
+
+- **« Se déplacer au joystick (GPS coupé) »** (section « Caméra et
+  déplacement ») : localisation désactivée, Android répond « position
+  introuvable » (code 2), que le jeu traite comme passager : il cherchait
+  sans fin, sans joystick. La case coupe le GPS pour de bon et affiche le
+  joystick ; gardée d'un lancement à l'autre (`test_joystick_sans_gps`).
+- **Retirés** (boutons et fonctions) : saisir le code de fin de session,
+  réactiver les codes expirés, tenue au hasard / par défaut (le profil le
+  fait), toutes les coupes, statistiques de lecture. Le relevé des
+  lectures (`compterLecture`) reste.
+- « +500 poussière » montre l'icône de la poussière ; un seul bouton
+  « +3 pellicules, encres et cassettes ».
+- **Lever le périmètre** fait réapparaître tous les marqueurs qu'il
+  masquait (poussière, ressources, panneaux, échoppes…, repérés par
+  `data-hors-perimetre`) et recalcule les POI de carte ; avant, panneaux
+  et échoppes restaient cachés. Rétablir le périmètre les remasque.
+
+---
+
 ## 11/12/2026 — Bruitages dans le jeu et onglet « Sons » de l'éditeur ; mise à jour proposée par l'APK
 
 **Accord de David** (lots 1 et 2 ; lot 3 = nouveaux moments, à choisir).

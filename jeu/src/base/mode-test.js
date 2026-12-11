@@ -41,16 +41,6 @@
             openTestPanel();
         }
 
-        // Fait défiler les onze coupes (une par seconde), puis rend la coupe d'origine.
-        function testToutesLesCoupes() {
-            const depart = tenueAvatar.coupe;
-            AV_COUPES.forEach((c, i) => setTimeout(() => {
-                tenueAvatar = Object.assign({}, tenueAvatar, { coupe: c.id });
-                rafraichirAvatars();
-                showToast('👕 ' + c.n);
-            }, i * 1000));
-            setTimeout(() => avChangerTenue(Object.assign({}, tenueAvatar, { coupe: depart })), AV_COUPES.length * 1000);
-        }
 
         function openTestPanel() {
             if (!_modeTestAutorise()) return;
@@ -58,6 +48,7 @@
             updateTestHour(document.getElementById('testHourSlider').value);
             refreshTestState();
             essaisAfficher();
+            const cj = document.getElementById('testJoystickSansGps'); if (cj) cj.checked = _joystickSansGps();
         }
 
         function closeTestPanel() {
