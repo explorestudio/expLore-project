@@ -191,7 +191,7 @@
             </div>
 
             <!-- Bandeau version (discret, en haut à gauche sous l'avatar) -->
-            <div class="hud-version" id="hudVersion">v1.9.106</div>
+            <div class="hud-version" id="hudVersion">v…</div>
 
             <!-- Dust counter (top-right) -->
             <div class="hud-dust">
@@ -2725,13 +2725,25 @@
                 return info;
             }
             const EMBARQUE = fetch('./main/contenu/embarque.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-            Promise.all([EMBARQUE, ...FICHIERS.map(f => fetch(f).then(r => {
+            // Numéro affiché (11/12/2026, choix de David) : v[appli].[contenu] — v21.6 =
+            // appli test-21, contenu publié n° 6 ; v21.b12 = brouillon de l'éditeur,
+            // révision 12. Calculé, jamais saisi : la construction écrit le numéro de
+            // l'appli (main/version-apk.json, 0 hors APK), le contenu chargé donne le
+            // sien. Ce texte part aussi avec les événements et les parties sauvegardées.
+            const VERSION_APK = fetch('./main/version-apk.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+            function poserNumeroVersion(info, apk) {
+                const contenu = info.source === 'brouillon' ? 'b' + info.brouillon : String(info.version || 0);
+                const el = document.getElementById('hudVersion');
+                if (el) el.textContent = 'v' + ((apk && apk.code) || 0) + '.' + contenu;
+            }
+            Promise.all([EMBARQUE, VERSION_APK, ...FICHIERS.map(f => fetch(f).then(r => {
                 if (!r.ok) throw new Error(f + ' : ' + r.status);
                 return r.text();
             }).then(t => JSON.parse(sansCommentaires(t))))])
-                .then(([emb, ...parts]) => {
+                .then(([emb, apk, ...parts]) => {
                     window.CONTENU = Object.assign({}, ...parts);
                     window.CONTENU_INFO = appliquerBrouillon(appliquerContenuEnLigne(emb));
+                    poserNumeroVersion(window.CONTENU_INFO, apk);
                     console.log('[main] contenu', window.CONTENU_INFO);
                     const s = document.createElement('script');
                     s.src = './main/jeu.js';

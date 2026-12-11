@@ -83,6 +83,13 @@
     </div>
 
     <div id="page" style="display:none">
+        <div class="carte" id="carteVersion">
+            <h2>Numéro affiché dans le jeu</h2>
+            <p class="sous">En haut de l'écran du jeu : <b>v[appli].[contenu]</b>. Le premier nombre change à chaque nouvelle appli de test, le second à chaque publication ci-dessous. Avec l'interrupteur « brouillon » du menu test : v[appli].b[révision].</p>
+            <div id="numeroJeu" class="chiffre">…</div>
+            <p class="sous" id="numeroDetail" style="margin:2px 0 0"></p>
+        </div>
+
         <div class="carte">
             <h2>En ligne</h2>
             <p class="sous">Ce que les applis téléchargent (format <b id="format">?</b>). Elles l'appliquent à leur lancement suivant.</p>
@@ -261,7 +268,27 @@
         } catch (e) { message('msgImport', 'Échec : ' + (e.message || e), 'ko'); $('boutonImporter').disabled = false; }
     }
 
+    // Dernière appli de test publiée (releases GitHub « apk-test-N », publiques).
+    let appli = null;   // { n, date } ; { erreur } si GitHub ne répond pas
+    async function chargerAppli() {
+        try {
+            const r = await fetch('https://api.github.com/repos/explorestudio/expLore-project/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const rel = await r.json();
+            appli = { n: Number((/^apk-test-(\d+)$/.exec(rel.tag_name || '') || [])[1]) || 0, date: rel.published_at };
+        } catch (e) { appli = { erreur: e.message || String(e) }; }
+        dessinerNumero();
+    }
+    function dessinerNumero() {
+        const c = dernier ? dernier.version : 0;
+        if (!appli) { $('numeroJeu').textContent = '…'; return; }
+        if (appli.erreur) { $('numeroJeu').textContent = 'v?.' + c; $('numeroDetail').textContent = 'Numéro de l’appli indisponible (GitHub : ' + appli.erreur + ').'; return; }
+        $('numeroJeu').textContent = 'v' + appli.n + '.' + c;
+        $('numeroDetail').textContent = 'Appli de test n° ' + appli.n + ' (publiée le ' + dateLisible(appli.date) + ') · contenu n° ' + c + '. Une appli plus ancienne propose d’elle-même la mise à jour.';
+    }
+
     function dessinerEnLigne() {
+        dessinerNumero();
         $('format').textContent = format;
         $('enLigne').innerHTML = !dernier ? '<p class="sous">Aucune version publiée pour ce format : les applis gardent le contenu qu\'elles embarquent.</p>' :
             '<div class="chiffre">Version ' + dernier.version + '</div><p class="sous" style="margin:2px 0 0">Publiée le ' + dateLisible(dernier.publie_le) +
@@ -320,6 +347,7 @@
             return;
         }
         dessinerEnLigne();
+        chargerAppli();
         dessinerSource();
         dessinerImport();
         dessinerHistorique();

@@ -5,6 +5,23 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Numéro affiché : v[appli].[contenu]
+
+**Proposé par David.**
+
+- **Quoi** : en haut de l'écran du jeu, « v22.6 » = appli de test n° 22
+  (versionCode, `main/version-apk.json`) et contenu publié n° 6 ;
+  « v22.b12 » avec l'interrupteur brouillon (révision 12). Calculé au
+  démarrage (index.html), jamais saisi. Remplace « v1.9.106 », figé depuis
+  test.html. Ce texte part avec les événements et les parties sauvegardées
+  (comparaisons par version dans le tableau de bord).
+- **Page Publier** : bloc « Numéro affiché dans le jeu » (dernière appli de
+  test lue sur GitHub + dernière publication), pour que le numéro de
+  l'appli ne soit plus invisible.
+- **Hors APK** (navigateur) : appli n° 0, donc « v0.6 ».
+
+---
+
 ## 11/12/2026 — Menu test : joystick sans GPS, ménage, périmètre levé complet
 
 **Demandé par David.**
