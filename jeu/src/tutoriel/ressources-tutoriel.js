@@ -135,7 +135,7 @@
             inner.style.cssText = 'position:absolute;transform:translate(-50%,-62%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
             const icon = document.createElement('div');
             icon.style.cssText = 'flex-shrink:0;';
-            icon.innerHTML = '<img src="./main/img/icones/powder.webp" style="width:38px;height:38px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(120,40,220,0.5));" draggable="false"/>';
+            icon.innerHTML = '<img src="./main/img/icones/powder.webp" style="width:38px;height:38px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px var(--poudre-particule));" draggable="false"/>';
             inner.appendChild(_buildPoiVisual('dust_dusttuto', {
                 top:    'rgba(192,132,252,0.9)',
                 mid:    'rgba(168,85,247,0.55)',
@@ -175,7 +175,7 @@
             inner.id = markerId;
             inner.style.cssText = 'position:absolute;transform:translate(-50%,-62%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
             const icon = document.createElement('div');
-            icon.style.cssText = 'flex-shrink:0;filter:drop-shadow(0 0 6px rgba(99,102,241,0.8));';
+            icon.style.cssText = 'flex-shrink:0;filter:drop-shadow(0 0 6px var(--poudre-particule));';
             icon.innerHTML = ORB_ICON_SVG_TUTO;
             inner.appendChild(_buildPoiVisual('orb_orbtuto', {
                 top:    'rgba(103,232,249,0.9)',

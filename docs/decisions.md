@@ -5,6 +5,38 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Mappe : caméra et charte graphique de test2 portées dans la nouvelle base
+
+**Décidé par David** (charte + caméra, lots 1 à 4 ; bâtiments, éveil, modèle
+3D et contrôles : pas pour l'instant).
+
+- **Comment** : les commits de test2 concernés (44d6032, 1421045, 41b6068,
+  0a77dc1, 71513dc, 6f1d4a9, 96b93bc, 7ee3e3a) ont été rejoués, dans
+  l'ordre, sur les fichiers de `jeu/` (même code d'origine, test.html) :
+  192 morceaux appliqués tels quels, les autres repris à la main ou écartés.
+- **Porté** :
+  - caméra façon Pokémon GO : pincer/tourner, pas de glissement, zoom
+    15,8-19,2 (départ 17,5), inclinaison 55-72°, joueur à 69 % de la
+    hauteur (padding), rotation manuelle (la carte ne suit plus le cap du
+    téléphone, le cône si), joystick relatif à la caméra ;
+  - perspective : avatar et marqueurs à l'échelle de la profondeur, points
+    masqués au-delà de l'horizon, ombre au sol, onde à portée ;
+  - plongée vers le point touché et collecte en bascule d'écran ;
+  - charte : tokens, couleurs d'univers (pigments --supertype-*), pastilles
+    et glyphes d'univers (plus d'emoji), typographie, consoles sans styles
+    en ligne, pastilles d'univers dans les vignettes de la Collection.
+- **Écarté** : tout ce qui touche aux bâtiments (couches, contours,
+  hachures, beige de la ville) — la nouvelle base n'a pas de couche de
+  bâtiments ; l'essai d'avatar 3D (?avatar3d=1, three.js depuis Internet) ;
+  les changements de couleur des raretés (test2 était revenu au vert, bleu
+  et orange, déjà en place) ; la suppression de la rareté épique (aucune
+  carte ne l'utilise, l'éditeur la cache déjà).
+- **Vérifié** au navigateur : gestes (rotation, zoom), joueur à 69 %,
+  jumelles aller-retour, plongée et bascule de collecte, aucune erreur.
+  À juger au doigt sur téléphone (APK test-19).
+
+---
+
 ## 11/12/2026 — Éditeur : « Phrase de la fiche » ; accroche retirée ; la partie toujours sauvegardée
 
 **Décidé par David.**

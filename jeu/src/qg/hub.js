@@ -338,7 +338,7 @@
                 transform: translate(-50%, -50%) scale(1.15);
                 transition: transform 0.05s;
             `;
-            ghost.textContent = info.symbol;
+            ghost.innerHTML = supertypeGlyphe(supertype);
             document.body.appendChild(ghost);
             return ghost;
         }
@@ -380,7 +380,7 @@
                 const orb = document.createElement('div');
                 orb.className = 'echo-orb supertype-' + st;
                 orb.draggable = true;
-                orb.textContent = info.symbol;
+                orb.innerHTML = supertypeGlyphe(st);
                 orb.dataset.supertype = st;
 
                 // ── Mouse drag (desktop) ──
@@ -444,7 +444,7 @@
             const slot = document.getElementById(`echoSlot${slotNum}`);
             const content = slot.querySelector('.echo-slot-content');
             const info = SUPERTYPES[supertype];
-            content.textContent = info.symbol;
+            content.innerHTML = supertypeGlyphe(supertype);
             content.style.background = info.color;
             slot.classList.add('filled', `supertype-${supertype}`);
             // Save per-card

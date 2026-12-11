@@ -232,6 +232,7 @@
         }
 
         function toggleMapView() {
+            if (_mapViewMode === 'close') _camZoomProche = map.getZoom();   // retrouvé au retour
             _mapViewMode = _mapViewMode === 'close' ? 'far' : 'close';
             // La longue-vue a servi : plus de pulsation pour réclamer le retour,
             // se déplacer ramène aussi la vue proche. Démo assise (sans GPS) : en vue
@@ -243,8 +244,12 @@
             // Cap de carte : en vue proche, celui du joueur si le GPS le fournit ; en vue
             // d'ensemble, la rotation en cours est gardée (David, 03/11 : le dézoom ne
             // tourne plus la carte). Le décalage « tiers bas » suit ce cap.
-            let capVue = _mapViewMode === 'close' ? (gpsActive ? (GeoEngine.getHeading() ?? 0) : 0) : map.getBearing();
-            const centreVue = _geoCentreCamera(playerPos, capVue);
+            // 16/11 : rotation manuelle gardée dans les deux sens ; la vue proche
+            // retrouve le zoom (et l'inclinaison qui va avec) laissé au doigt.
+            let capVue = map.getBearing();
+            const zoomVue  = _mapViewMode === 'close' ? _camZoomProche : v.zoom;
+            const pitchVue = _mapViewMode === 'close' ? _camPitch(zoomVue) : v.pitch;
+            const centreVue = _geoCentreCamera(playerPos, capVue, zoomVue);
             if (_mapViewMode === 'close' && _geoSuiviCoupe) {
                 _geoSuiviCoupe = false;
                 const btnR = document.getElementById('geoRecentrerBtn');
@@ -256,7 +261,7 @@
             // (David, 24/10) ; seul le rezoom reste rapide.
             const premierDezoom = _mapViewMode === 'far' && _tutoActif() && !_tutoEtat.s14 && !_tutoEtat.dezoomLent;
             const DUREE_BASCULE = _mapViewMode === 'far' ? DUREE_PREMIER_DEZOOM : 600;
-            let cadrage = { center: centreVue, zoom: v.zoom };
+            let cadrage = { center: centreVue, zoom: zoomVue };
             if (premierDezoom) {
                 _tutoEtat.dezoomLent = true;
                 _tutoDezoomPret = Date.now() + DUREE_PREMIER_DEZOOM + DELAI_CLARA_DEZOOM;
@@ -287,8 +292,9 @@
             map.easeTo({
                 center:  cadrage.center,
                 bearing: capVue,
-                pitch:   v.pitch,
+                pitch:   pitchVue,
                 zoom:    cadrage.zoom,
+                padding: _camPadding(_mapViewMode),   // joueur bas en vue proche, centré en vue d'ensemble
                 duration: DUREE_BASCULE,
                 easing: t => t < 0.5 ? 2*t*t : -1+(4-2*t)*t
             });
@@ -448,8 +454,8 @@
                 );
 
                 document.getElementById('echoTutoName').textContent =
-                    TF('%1 Écho %2', (supertypeInfo.symbol || '✨'), T(supertypeInfo.name || ''));
-                document.getElementById('echoTutoIcon').textContent = supertypeInfo.symbol || '✨';
+                    TF('%1 Écho %2', '', T(supertypeInfo.name || '')).trim();   // la pastille est à côté
+                document.getElementById('echoTutoIcon').innerHTML = supertypePastille(capturedSupertype, 36) || '✨';
 
                 const descEl   = document.getElementById('echoTutoDesc');
                 const targetEl = document.getElementById('echoTutoTarget');
@@ -457,7 +463,7 @@
                 if (targetCard) {
                     descEl.textContent        = 'Un fragment t\'attend dans le carnet de :';
                     targetEl.style.display    = 'block';
-                    targetEl.style.color      = supertypeInfo.color || '#a78bfa';
+                    targetEl.style.color      = 'white';   // pigment jamais en texte (charte)
                     targetEl.textContent      = '→ ' + targetCard.name;
                     targetEl.onclick = () => {
                         closeEchoTutoToast();
@@ -679,19 +685,23 @@
         }
 
         function _albCardThumb(card, showNew) {
-            const st  = SUPERTYPES[card.supertype];
-            const sym = st?.symbol || '🎴';
             // Niveau réel de la carte (cardLevels), affiché comme sur la fiche.
             const _niv = (cardLevels[card.id] || {}).level || 0;
             const lvl = _niv >= MAX_LEVEL ? 'MAX' : _niv;
             const img = card.image
                 ? `<img src="${card.image}" style="width:36px;height:36px;object-fit:cover;border-radius:50%;" onerror="this.style.display='none'">`
-                : `<span style="font-size:18px;">${sym}</span>`;
+                : `<span style="font-size:18px;">🎴</span>`;
+            // Univers en pastille dans le coin bas gauche (David, 17/11),
+            // deux au plus ; l'image de la carte reste au centre.
+            const sts = [card.supertype, card.supertype2].filter(s => s && SUPERTYPES[s]).slice(0, 2);
+            const pastilles = sts.length
+                ? `<span class="alb-st">${sts.map(s => supertypePastille(s, 16)).join('')}</span>` : '';
             return `<div class="alb-card alb-collected" onclick="_albOpenCard('${card.id}')">
                 ${showNew ? '<span class="alb-new-badge">NEW</span>' : ''}
                 <div class="alb-card-art">${img}</div>
                 <div class="alb-card-name">${card.name}</div>
                 <span class="alb-lv">Nv.${lvl}</span>
+                ${pastilles}
             </div>`;
         }
 
@@ -773,8 +783,7 @@
             // Positions en grille centrée dans le pentagone
             const dots = cards.map(card => {
                 const isColl = collectedCards.includes(card.id);
-                const st     = SUPERTYPES[card.supertype];
-                const sym    = isColl ? (st?.symbol || '🎴') : '?';
+                const sym    = isColl ? (supertypePastille(card.supertype, 22) || '🎴') : '?';
                 return `<div class="alb-penta-card-dot ${isColl?'collected':''}"
                     onclick="event.stopPropagation();${isColl?`_albOpenCard('${card.id}')`:''}"
                     title="${isColl?card.name:'???'}">${sym}</div>`;
@@ -879,7 +888,7 @@
                         const kindBadge = card.cardKind === 'thematic' ? '<span style="font-size:8px;color:#f59e0b;margin-top:2px;">⋆ thém.</span>' : '';
                         const hasNewTrivia = isCollected && (_cdState(card.id).newTriviaAvailable);
                         const trivDot = isCollected ? `<div class="trivia-dot" style="display:${hasNewTrivia ? 'block' : 'none'}"></div>` : '';
-                        cardEl.innerHTML = `${trivDot}<div class="card-icon">${isCollected ? (SUPERTYPES[card.supertype]?.symbol || '🎴') : '❓'}</div><div class="card-name">${isCollected ? card.name : '???'}</div>${kindBadge}`;
+                        cardEl.innerHTML = `${trivDot}<div class="card-icon">${isCollected ? (supertypePastille(card.supertype, 48) || '🎴') : '❓'}</div><div class="card-name">${isCollected ? card.name : '???'}</div>${kindBadge}`;
                         cardsGrid.appendChild(cardEl);
                     });
 
@@ -921,7 +930,7 @@
                     }
                     const hasNewTrivia = isCollected && (_cdState(card.id).newTriviaAvailable);
                     const trivDot = isCollected ? `<div class="trivia-dot" style="display:${hasNewTrivia ? 'block' : 'none'}"></div>` : '';
-                    el.innerHTML = `${trivDot}<div class="card-icon" style="font-size:20px;">${isCollected ? (SUPERTYPES[card.supertype]?.symbol || '🗺️') : '❓'}</div><div class="card-name" style="font-size:10px;">${isCollected ? card.name : '???'}</div>`;
+                    el.innerHTML = `${trivDot}<div class="card-icon" style="font-size:20px;">${isCollected ? (supertypePastille(card.supertype, 26) || '🗺️') : '❓'}</div><div class="card-name" style="font-size:10px;">${isCollected ? card.name : '???'}</div>`;
                     grid.appendChild(el);
                 });
                 listDiv.appendChild(grid);
@@ -960,7 +969,7 @@
                     const memBadge = card.memorielEligible ? '<span style="position:absolute;top:4px;right:4px;font-size:8px;color:#f59e0b;">⋆</span>' : '';
                     const hasNewTrivia = isCollected && (_cdState(card.id).newTriviaAvailable);
                     const trivDot = isCollected ? `<div class="trivia-dot" style="display:${hasNewTrivia ? 'block' : 'none'};top:${card.memorielEligible ? '14px' : '5px'}"></div>` : '';
-                    el.innerHTML = `${memBadge}${trivDot}<div class="card-icon" style="font-size:20px;">${isCollected ? (SUPERTYPES[card.supertype]?.symbol || '⋆') : '❓'}</div><div class="card-name" style="font-size:10px;">${isCollected ? card.name : '???'}</div>`;
+                    el.innerHTML = `${memBadge}${trivDot}<div class="card-icon" style="font-size:20px;">${isCollected ? (supertypePastille(card.supertype, 26) || '⋆') : '❓'}</div><div class="card-name" style="font-size:10px;">${isCollected ? card.name : '???'}</div>`;
                     grid.appendChild(el);
                 });
                 listDiv.appendChild(grid);

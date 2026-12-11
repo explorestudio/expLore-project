@@ -470,7 +470,7 @@
             <!-- État actuel -->
             <div style="padding:16px;">
                 <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">État actuel</div>
-                <div id="testStateDisplay" style="font-size:12px;color:#d1d5db;line-height:1.8;font-family:monospace;"></div>
+                <div id="testStateDisplay" style="font-size:12px;color:#d1d5db;line-height:1.8;font-family: var(--font-machine);"></div>
             </div>
         </div>
 
@@ -504,7 +504,7 @@
                 <button class="collect-btn" id="poiCollectBtn" onclick="collectCard()">Interagir</button>
             </div>
 
-            <div id="nearbyInfo" class="nearby-poi console-poi console-interactable console--panorama hidden" style="background:#E0F2FE;border-color:#0EA5E9;">
+            <div id="nearbyInfo" class="nearby-poi console-poi console-interactable console--panorama hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color:#0369A1;">🌄 <span id="infoPointName"></span></div>
@@ -514,7 +514,7 @@
                 <button class="collect-btn" style="background:#0EA5E9;" onclick="openViewfinderFromNearby()">📷 Prendre une photo</button>
             </div>
 
-            <div id="nearbyBazar" class="nearby-poi console-poi console-interactable console--echoppe hidden" style="background:#FEF3C7;border-color:#D97706;">
+            <div id="nearbyBazar" class="nearby-poi console-poi console-interactable console--echoppe hidden">
                 <!-- Icône à gauche du texte : l'image de l'échoppe, pas l'emoji 🛖
                      (absent de certaines polices Android → carré vide). -->
                 <div class="nearby-poi-header" style="display:flex;align-items:center;gap:10px;">
@@ -532,7 +532,7 @@
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color:#92400E;">
-                            <span style="font-style:italic;font-family:Georgia,serif;font-weight:900;font-size:14px;background:#B45309;color:white;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;margin-right:6px;">i</span>
+                            <span style="font-style:italic;font-family: var(--font-corps);font-weight:900;font-size:14px;background:#B45309;color:white;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;margin-right:6px;">i</span>
                             <span id="panneauNearbyName"></span>
                         </div>
                         <div class="nearby-poi-distance" style="color:#B45309;" id="panneauNearbySlots"></div>
@@ -541,7 +541,7 @@
                 <button class="collect-btn" style="background:#B45309;" onclick="openPanneauScreen()">Consulter le panneau</button>
             </div>
 
-            <div id="nearbyDust" class="nearby-poi console-poi console-collectable console--poussiere hidden" style="background: #F3E8FF; border-color: #A855F7;">
+            <div id="nearbyDust" class="nearby-poi console-poi console-collectable console--poussiere hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color: #7C3AED;"><img src="./main/img/icones/powder.webp" alt="poussière" style="width:22px;height:22px;object-fit:contain;display:inline-block;vertical-align:middle;pointer-events:none;" draggable="false"> Poussière</div>
@@ -551,7 +551,7 @@
                 <button onclick="collectDust()" class="collect-btn" style="background: #A855F7;">Collecter</button>
             </div>
 
-            <div id="nearbyCarnetResource" class="nearby-poi console-poi console-collectable console--ressource hidden" style="background: #FEF3C7; border-color: #D97706;">
+            <div id="nearbyCarnetResource" class="nearby-poi console-poi console-collectable console--ressource hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" id="carnetResourceName" style="color: #92400E;">📼 Ressource de carnet</div>
@@ -561,7 +561,7 @@
                 <button onclick="collectCarnetResource()" class="collect-btn" style="background: #D97706;">Collecter</button>
             </div>
 
-            <div id="nearbyEcho" class="nearby-poi console-poi console-collectable console--echo hidden" style="background: #F3E8FF; border-color: #A855F7;">
+            <div id="nearbyEcho" class="nearby-poi console-poi console-collectable console--echo hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color: #7C3AED;" id="echoName">✨ Écho</div>
@@ -571,7 +571,7 @@
                 <button onclick="collectEcho()" class="collect-btn" style="background: #A855F7;">Collecter</button>
             </div>
 
-            <div id="nearbyOrb" class="nearby-poi console-poi console-collectable console--orbe hidden" style="background: #EEF2FF; border-color: #6366F1;">
+            <div id="nearbyOrb" class="nearby-poi console-poi console-collectable console--orbe hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color: #4338CA;">🔮 Orbe</div>
@@ -581,7 +581,7 @@
                 <button onclick="collectOrb()" class="collect-btn" style="background: #6366F1;">Collecter</button>
             </div>
 
-            <div id="nearbyScroll" class="nearby-poi console-poi console-collectable console--parchemin hidden" style="background: #FFFBEB; border-color: #D97706;">
+            <div id="nearbyScroll" class="nearby-poi console-poi console-collectable console--parchemin hidden">
                 <!-- Fermer la console : elle ne revient qu'en ressortant puis en revenant dans la zone -->
                 <button onclick="fermerConsoleScroll()" aria-label="Fermer"
                     style="position:absolute;top:6px;right:8px;width:30px;height:30px;border:none;background:transparent;color:#92400E;font-size:18px;line-height:1;cursor:pointer;">✕</button>
@@ -594,7 +594,7 @@
                 <button onclick="collectScroll()" class="collect-btn" style="background: #D97706;">Collecter</button>
             </div>
 
-            <div id="nearbyLoot" class="nearby-poi console-poi console-collectable console--loot hidden" style="background: #1a1a2e; border-color: #6366f1;">
+            <div id="nearbyLoot" class="nearby-poi console-poi console-collectable console--loot hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" style="color: #a5b4fc;">⬡ Objet mystère</div>
@@ -605,7 +605,7 @@
             </div>
 
             <!-- Console de validation d'une étape de quête (au contact) -->
-            <div id="nearbyQuest" class="nearby-poi console-poi console-interactable console--quete hidden" style="background:#14121A; border-color:#d9a441;">
+            <div id="nearbyQuest" class="nearby-poi console-poi console-interactable console--quete hidden">
                 <div class="nearby-poi-header">
                     <div>
                         <div class="nearby-poi-name" id="nearbyQuestName" style="color:#f0d9a8;">✦ Quête</div>

@@ -528,7 +528,7 @@
                             var disabled = qty <= 0 ? 'opacity:0.45;cursor:default;pointer-events:none;' : 'cursor:pointer;';
                             n2El.innerHTML =
                                 '<div style="margin-top:16px;">'
-                                + '<div style="font-size:10px;font-family:Georgia,serif;font-style:italic;'
+                                + '<div style="font-size:10px;font-family: var(--font-corps);font-style:italic;'
                                 + 'color:#92400e;opacity:0.7;margin-bottom:8px;text-align:center;">'
                                 + 'Fragment scellé</div>'
                                 + '<div onclick="unlockN2FromLightbox(\'' + (data.id||'') + '\',\'' + selectedCard.supertype + '\')" '
@@ -536,8 +536,8 @@
                                 + 'padding:13px 18px;border-radius:10px;'
                                 + 'background:' + st.color + '22;'
                                 + 'border:1.5px solid ' + st.color + '60;'
-                                + 'font-family:Georgia,serif;font-size:14px;font-weight:700;'
-                                + 'color:' + st.color + ';' + disabled + '">'
+                                + 'font-family: var(--font-corps);font-size:14px;font-weight:700;'
+                                + 'color:var(--encre-900);' + disabled + '">'
                                 + echoSvg(st.color, 18)
                                 + '<span>' + TF('Révéler · 1 écho %1', T(st.name||'')) + '</span>'
                                 + '<span style="font-size:11px;opacity:0.6;font-weight:400;">'
@@ -562,9 +562,9 @@
                 + (animate ? 'animation:n2Write 0.6s cubic-bezier(0.34,1.56,0.64,1) both;' : '')
                 + '">'
                 + '<div style="font-size:10px;font-weight:700;text-transform:uppercase;'
-                + 'letter-spacing:1px;color:' + st.color + ';margin-bottom:6px;">'
-                + (st.symbol||'') + ' ' + (echoContent.titre||'') + '</div>'
-                + '<div style="font-size:13px;font-family:Georgia,serif;font-style:italic;'
+                + 'letter-spacing:1px;color:var(--encre-900);margin-bottom:6px;">'
+                + supertypePastille(Object.keys(SUPERTYPES).find(k => SUPERTYPES[k] === st), 16) + ' ' + (echoContent.titre||'') + '</div>'
+                + '<div style="font-size:13px;font-family: var(--font-corps);font-style:italic;'
                 + 'line-height:1.75;color:#3d2b1f;">'
                 + (echoContent.texte||'') + '</div>'
                 + '</div>';
@@ -595,9 +595,9 @@
                     '<div id="n2WriteBlock" style="margin-top:14px;padding:12px 14px;border-radius:6px;'
                     + 'border-left:3px solid ' + st.color + ';background:' + st.color + '18;">'
                     + '<div style="font-size:10px;font-weight:700;text-transform:uppercase;'
-                    + 'letter-spacing:1px;color:' + st.color + ';margin-bottom:6px;">'
-                    + (st.symbol||'') + ' ' + (echoContent.titre||'') + '</div>'
-                    + '<div id="n2WriteText" style="font-size:13px;font-family:Georgia,serif;'
+                    + 'letter-spacing:1px;color:var(--encre-900);margin-bottom:6px;">'
+                    + supertypePastille(supertype, 16) + ' ' + (echoContent.titre||'') + '</div>'
+                    + '<div id="n2WriteText" style="font-size:13px;font-family: var(--font-corps);'
                     + 'font-style:italic;line-height:1.75;color:#3d2b1f;min-height:1.75em;"></div>'
                     + '</div>';
 

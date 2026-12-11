@@ -17,9 +17,126 @@
             user-select: text;
             -webkit-touch-callout: default;
         }
+/* ExpLore — tokens, généré depuis la charte graphique. Ne pas éditer à la main. */
+:root, [data-theme="jour"] {
+  --surface-100:           #f1e7d0;
+  --surface-200:           #f8efdc;
+  --surface-300:           #e2d5b6;
+  --encre-900:             #2c1e0f;
+  --encre-600:             #6b5238;
+  --encre-400:             #7a6549;
+  --ligne-faible:          #ded0ad;
+  --bordure-controle:      #8a7555;
+  --poudre-100:            #e6dcfb;
+  --poudre-300:            #8f6ee0;
+  --poudre-500:            #6338c9;
+  --poudre-700:            #3d1a8a;
+  --laiton-300:            #b98a3e;
+  --laiton-500:            #7d5f18;
+  --collecteur-500:        #3f4a52;
+  --scelle-500:            #a3402a;
+  --valide-500:            #2f5c3a;
+  --mappe-eau:             #b9c9cc;
+  --mappe-bati:            #ddd0b0;
+  --mappe-voie:            #f8efdc;
+  --perimetre:             #6338c926;
+  --poudre-particule:      #6338c9b3;
+  --rarete-commune:        #8a8f99;
+  --rarete-rare:           #b08422;
+  --rarete-legendaire:     #6338c9;
+  --supertype-nature:      #3d6759;
+  --supertype-societe:     #973f3f;
+  --supertype-histoire:    #744e47;
+  --supertype-science:     #2f5c73;
+  --supertype-arts:        #8b3368;
+  --studio-mur-g:          #584a72;
+  --studio-mur-d:          #443a5c;
+  --studio-sol:            #6a4228;
+  --studio-bois:           #7c4f28;
+  --focus:                 #6338c9;
+  --lueur-poudre:          0 0 0 1px #6338c933, 0 2px 12px #6338c926;
+  --releve:                0 1px 0 #ded0ad, 0 8px 20px #2c1e0f14;
+}
+[data-theme="nuit"] {
+  --surface-100:           #0f0a1e;
+  --surface-200:           #1a1030;
+  --surface-300:           #080516;
+  --encre-900:             #e8dfc8;
+  --encre-600:             #afa89c;
+  --encre-400:             #8a837f;
+  --ligne-faible:          #3b2c26;
+  --bordure-controle:      #6d5f4e;
+  --poudre-100:            #241a3f;
+  --poudre-300:            #c4b5fd;
+  --poudre-500:            #a78bfa;
+  --poudre-700:            #6d4fd0;
+  --laiton-300:            #e9c98a;
+  --laiton-500:            #d9a441;
+  --collecteur-500:        #8fa2ad;
+  --scelle-500:            #e07a7a;
+  --valide-500:            #7fc8a0;
+  --mappe-eau:             #141c2b;
+  --mappe-bati:            #1c1530;
+  --mappe-voie:            #150e26;
+  --perimetre:             #a78bfa33;
+  --poudre-particule:      #c4b5fdcc;
+  --rarete-commune:        #9aa3b0;
+  --rarete-rare:           #e8c35f;
+  --rarete-legendaire:     #a78bfa;
+  --supertype-nature:      #82bfa3;
+  --supertype-societe:     #dc8984;
+  --supertype-histoire:    #be9e95;
+  --supertype-science:     #82b4c7;
+  --supertype-arts:        #d491ba;
+  --focus:                 #c4b5fd;
+  --lueur-poudre:          0 0 0 1px #a78bfa40, 0 0 24px #a78bfa40;
+  --releve:                0 1px 0 #3b2c26, 0 10px 24px #00000066;
+}
+:root {
+  --space-1:               4px;
+  --space-2:               8px;
+  --space-3:               12px;
+  --space-4:               16px;
+  --space-5:               24px;
+  --space-6:               32px;
+  --space-7:               48px;
+  --space-8:               64px;
+  --cible-tactile:         48px;
+  --radius-s:              4px;
+  --radius-m:              8px;
+  --radius-l:              14px;
+  --radius-carte:          18px;
+  --radius-pille:          999px;
+  --voile-poudre:          0.18;
+  --panneau-inconnu:       0.16;
+  --desactive:             0.4;
+  --font-titre:            'EB Garamond', 'Crimson Pro', 'Iowan Old Style', Georgia, serif;
+  --font-corps:            'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  --font-ui:               Inter, 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+  --font-scribe:           'Segoe Script', 'Bradley Hand', 'Snell Roundhand', Caveat, cursive;
+  --font-machine:          'Courier Prime', 'Courier New', monospace;
+}
+        /* Pastilles de supertype (charte, 17/11) : pigment du supertype, glyphe
+           au trait en --surface-100 dans les deux thèmes. */
+        .st-pastille {
+          display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+          background: var(--st-pigment);
+          border-radius: var(--radius-pille);
+        }
+        .st-pastille svg {
+          width: 56%; height: 56%;
+          fill: none; stroke: var(--surface-100);
+          stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round;
+        }
+        /* Glyphe seul dans un conteneur déjà pigmenté : taille suivant le font-size. */
+        .st-glyphe {
+          width: 1.2em; height: 1.2em; flex: none;
+          fill: none; stroke: var(--surface-100);
+          stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round;
+        }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--font-ui);
             overflow: hidden;
             height: 100vh;
             background: #1f2937;
@@ -516,7 +633,7 @@
         }
         .form-fin-titres { flex: 1; min-width: 0; }
         .form-fin-qui { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #d9a441; text-transform: uppercase; }
-        .form-fin-titre { font-family: Georgia, serif; font-size: 16px; color: #f1e7d0; margin-top: 2px; }
+        .form-fin-titre { font-family: var(--font-titre); font-size: 16px; color: #f1e7d0; margin-top: 2px; }
         .form-fin-close {
             width: 34px; height: 34px; flex: none; border-radius: 50%;
             border: 1px solid rgba(232,223,200,0.2); background: rgba(232,223,200,0.06);
@@ -580,7 +697,6 @@
             /* Map fills full space since HUD is overlaid */
         }
 
-        /* isometric-fallback CSS removed — tilt handled natively by Google Maps API */
 
         
 
@@ -646,12 +762,12 @@
         @keyframes consoleApparait { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
         .console-poi .nearby-poi-name {
             color: #f4ecdc !important;
-            font-family: Georgia, serif; font-weight: 700;
+            font-family: var(--font-titre); font-weight: 700;
             font-size: 15.5px; line-height: 1.25;
         }
         .console-poi .nearby-poi-distance {
             color: rgb(var(--acc)) !important;
-            font-family: system-ui, sans-serif;
+            font-family: var(--font-ui);
             font-size: 11px; font-weight: 600; line-height: 1.3;
             letter-spacing: 1px; text-transform: uppercase;
             margin-top: 4px;
@@ -934,7 +1050,7 @@
         .alb-title {
             flex: 1;
             text-align: center;
-            font-family: Georgia, serif;
+            font-family: var(--font-titre);
             font-size: 22px;
             font-weight: 700;
             color: var(--pg-parchemin);
@@ -1103,6 +1219,13 @@
             background: rgba(251,191,36,0.15);
             border-radius: 3px; padding: 1px 3px;
         }
+        /* Pastilles de supertype, coin bas gauche (17/11) ; le bas de la
+           vignette leur est réservé pour ne pas chevaucher le nom. */
+        .alb-card.alb-collected { padding-bottom: 22px; }
+        .alb-st {
+            position: absolute; left: 4px; bottom: 4px;
+            display: flex; gap: var(--space-1); pointer-events: none;
+        }
         /* ── Onglet Collections ── */
         .alb-coll-grid {
             display: grid;
@@ -1111,7 +1234,7 @@
             padding-top: 10px;
         }
         /* David, 19/10 : les collections ne sont pas encore jouables */
-        .alb-coll-a-venir { text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 14px;
+        .alb-coll-a-venir { text-align: center; font-family: var(--font-corps); font-style: italic; font-size: 14px;
             color: rgba(196,181,253,0.85); padding: 6px 0 2px; }
         .alb-coll-detail .alb-coll-a-venir { margin-top: 14px; }
         .alb-coll-a-venir--seul { padding-top: 38vh; font-size: 17px; }
@@ -2118,7 +2241,7 @@
            2 = réduite aux bords), cf. classes .neb-N posées par _otAppliquerEtatAuto. */
         .card-art-a-venir { display: none; position: absolute; inset: 0; z-index: 1; border-radius: 12px; overflow: hidden;
             flex-direction: column; gap: 6px; align-items: center; justify-content: center; text-align: center; padding: 0 24px;
-            font-family: Georgia, serif; font-style: italic; color: #fff; text-shadow: 0 1px 8px rgba(30,10,60,0.85); }
+            font-family: var(--font-corps); font-style: italic; color: #fff; text-shadow: 0 1px 8px rgba(30,10,60,0.85); }
         .card-art-a-venir::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
             background:
                 radial-gradient(1.4px 1.4px at 12% 18%, #fff 50%, transparent 100%),
@@ -2408,7 +2531,7 @@
             overflow: visible;
         }
         .card-flavor-text {
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-style: italic;
             font-size: 13px;
             line-height: 1.6;
@@ -2737,7 +2860,6 @@
         .gem-triangle { width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-bottom: 26px solid; }
         .gem-pentagon { width: 20px; height: 18px; position: relative; clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%); }
         .gem-hexagon { width: 24px; height: 24px; clip-path: polygon(30% 0%, 70% 0%, 100% 50%, 70% 100%, 30% 100%, 0% 50%); }
-        .gem-diamond { width: 20px; height: 20px; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
 
         @keyframes gemCandle {
             0%,100% { filter: brightness(1) drop-shadow(0 0 3px currentColor); opacity: 0.85; }
@@ -2804,7 +2926,7 @@
             color: #1f1530;
             line-height: 1.5;
             text-align: center;
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-style: italic;
         }
         /* Pictogramme discret dans le coin supérieur gauche */
@@ -2831,7 +2953,7 @@
             color: rgba(255,255,255,0.7);
             letter-spacing: 0.8px;
             text-transform: uppercase;
-            font-family: system-ui, sans-serif;
+            font-family: var(--font-ui);
             font-style: normal;
             white-space: nowrap;
             pointer-events: none;
@@ -3298,7 +3420,7 @@
     font-size: 15px;
     font-weight: 700;
     color: #fef3c7;
-    font-family: Georgia, serif;
+    font-family: var(--font-titre);
     text-align: center;
     margin-bottom: 2px;
 }
@@ -3387,7 +3509,7 @@
     background: none; border: none; color: #fef3c7;
     font-size: 22px; cursor: pointer; padding: 0; line-height: 1;
 }
-.journal-bio-header-name { font-size: 15px; font-weight: 700; font-family: Georgia, serif; color: #fef3c7; }
+.journal-bio-header-name { font-size: 15px; font-weight: 700; font-family: var(--font-titre); color: #fef3c7; }
 .journal-bio-header-type { font-size: 11px; opacity: 0.8; color: #fde68a; }
 .journal-bio-content { padding: 16px; position: relative; z-index: 1; }
 
@@ -3407,7 +3529,7 @@
 .journal-annexe-card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
 .journal-annexe-card-text {
     font-size: 13px; line-height: 1.75;
-    color: #3d2b1f; font-style: italic; font-family: Georgia, serif;
+    color: #3d2b1f; font-style: italic; font-family: var(--font-corps);
 }
 .journal-annexe-card-empty {
     border-radius: 6px; padding: 14px; margin-bottom: 14px;
@@ -3465,7 +3587,7 @@
                numéro de chapitre : à cette taille, l'ellipse mangeait la moitié
                des titres. */
             flex-wrap: wrap;
-            font-family: Georgia, serif;
+            font-family: var(--font-titre);
             font-size: 14px; font-weight: 700;
             text-transform: uppercase; letter-spacing: 2.2px;
             color: #92400e; opacity: 0.72;
@@ -3508,7 +3630,7 @@
             box-shadow: 1px 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.15);
         }
         .chapter-seal-text {
-            font-family: Georgia, serif; font-size: 11px;
+            font-family: var(--font-corps); font-size: 11px;
             font-style: italic; color: #92400e; opacity: 0.7;
             line-height: 1.5;
         }
@@ -3538,7 +3660,7 @@
         }
         .orb-slot-icon { font-size: 22px; flex-shrink: 0; }
         .orb-slot-text { flex: 1; }
-        .orb-slot-title { font-size: 12px; font-weight: 700; color: #78350f; font-family: Georgia, serif; }
+        .orb-slot-title { font-size: 12px; font-weight: 700; color: #78350f; font-family: var(--font-titre); }
         .orb-slot-sub   { font-size: 10px; color: #92400e; opacity: 0.65; margin-top: 2px; font-style: italic; }
 
         /* ── Entrées niveau 0 — contemplation ── */
@@ -3604,7 +3726,7 @@
         .scrap-available-visual .avail-icon { font-size: 22px; opacity: 0.7; }
         .scrap-available-visual .avail-label {
             font-size: 10px; color: rgba(212,160,23,0.6);
-            font-family: monospace; letter-spacing: 0.5px;
+            font-family: var(--font-machine); letter-spacing: 0.5px;
         }
         .scrap-available-visual .avail-cost {
             display: flex; align-items: center; gap: 4px;
@@ -3704,11 +3826,11 @@
         }
         .scrap-n2-body { flex: 1; min-width: 0; }
         .scrap-n2-title {
-            font-family: Georgia, serif; font-size: 12px; font-weight: 700;
+            font-family: var(--font-titre); font-size: 12px; font-weight: 700;
             margin-bottom: 3px;
         }
         .scrap-n2-hint {
-            font-size: 10px; font-family: Georgia, serif; font-style: italic;
+            font-size: 10px; font-family: var(--font-corps); font-style: italic;
             opacity: 0.6; line-height: 1.4;
         }
         .scrap-n2-cost {
@@ -3743,7 +3865,7 @@
             border: 1px dashed rgba(255,255,255,0.25);
             background: rgba(255,255,255,0.07);
             cursor: pointer;
-            font-family: Georgia, serif; font-style: italic;
+            font-family: var(--font-corps); font-style: italic;
             font-size: 12px; color: rgba(255,255,255,0.75);
             box-sizing: border-box;
         }
@@ -3757,7 +3879,7 @@
             letter-spacing: 1px; margin-bottom: 6px;
         }
         .scrap-lb-n2-text {
-            font-size: 13px; font-family: Georgia, serif; font-style: italic;
+            font-size: 13px; font-family: var(--font-corps); font-style: italic;
             line-height: 1.75; color: rgba(255,255,255,0.85);
         }
         @keyframes n2Write {
@@ -3802,7 +3924,7 @@
 
         /* ── Texte manuscrit ── */
         .scrap-hand {
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-style: italic;
             font-size: 12px;
             color: #5c3a1e;
@@ -3815,7 +3937,7 @@
             display: flex; align-items: center; gap: 6px;
             margin-top: 8px;
             font-size: 10px; color: #92400e; opacity: 0.55;
-            font-family: Georgia, serif; font-style: italic;
+            font-family: var(--font-corps); font-style: italic;
         }
 
         /* ══════════════════════════════════════════════════════════════
@@ -3834,8 +3956,8 @@
             --jsb-warm:     #a3402a;
             --jsb-gold:     #b98a3e;
             --jsb-tape:     rgba(224,210,168,0.75);
-            --jsb-serif:    Georgia, 'Times New Roman', serif;
-            --jsb-hand:     'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Comic Sans MS', cursive;
+            --jsb-serif:    var(--font-corps);
+            --jsb-hand:     var(--font-scribe);
 
             position: relative;
             margin: 6px 0 28px;
@@ -4293,7 +4415,7 @@
             position: relative; width: 82%; margin: 4px auto 22px; padding: 14px 12px 12px;
             background: #f4e8d0; border: 1.5px dashed rgba(107,82,56,0.45); border-radius: 3px;
             box-shadow: 0 2px 8px rgba(60,35,10,0.18); transform: rotate(-0.8deg); text-align: center;
-            color: #6b5238; font-family: 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Comic Sans MS', cursive;
+            color: #6b5238; font-family: var(--font-scribe);
         }
         .jsb-chantier svg { display: block; width: 150px; height: 64px; margin: 0 auto 6px; overflow: visible; }
         .jsb-chantier-ligne { fill: none; stroke: #6b5238; stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
@@ -4302,7 +4424,7 @@
         .jsb-chantier-l3 { stroke-dasharray: 100; animation: jsbChL3 7s linear infinite; }
         .jsb-chantier-plume { animation: jsbChPlume 7s linear infinite; }
         .jsb-chantier-titre { font-size: 14px; line-height: 1.3; color: #2c1e0f; }
-        .jsb-chantier-sous  { margin-top: 3px; font-family: Georgia, serif; font-style: italic; font-size: 11px; opacity: .8; }
+        .jsb-chantier-sous  { margin-top: 3px; font-family: var(--font-corps); font-style: italic; font-size: 11px; opacity: .8; }
         .jsb-chantier-points span { animation: jsbChPoint 1.4s ease-in-out infinite; }
         .jsb-chantier-points span:nth-child(2) { animation-delay: .2s; }
         .jsb-chantier-points span:nth-child(3) { animation-delay: .4s; }
@@ -4636,7 +4758,7 @@
            Courier New là où il existe, sinon la monospace du système : dans les
            deux cas la chasse fixe suffit à dire « rapport ». */
         .jsb-body--org {
-            font-family: 'Courier New', Courier, 'Nimbus Mono PS', monospace;
+            font-family: var(--font-machine);
             font-size: 12px; line-height: 1.7;
             letter-spacing: 0.2px;
             text-align: center;
@@ -4833,7 +4955,7 @@
         }
         .jsb-dsr-title {
             flex: 1;
-            font-family: Georgia, serif; font-size: 12px;
+            font-family: var(--font-titre); font-size: 12px;
             font-weight: 600; letter-spacing: 0.5px;
             color: #2c1e0f;
         }
@@ -4875,7 +4997,7 @@
         }
         .jsb-dsr-slide .jsb-dsr-missing {
             display: none;
-            font-family: Georgia, serif; font-style: italic;
+            font-family: var(--font-corps); font-style: italic;
             font-size: 11px; color: rgba(90,62,25,0.6);
             padding: 40px 10px;
         }
@@ -4898,14 +5020,14 @@
         /* Le filet bat pour dire « touche-moi » ; la consigne passée, il se tait. */
         .jsb-dsr-hot.touched .jsb-hot { animation: none; }
         .jsb-dsr-caption {
-            font-family: 'Segoe Script', 'Bradley Hand', cursive;
+            font-family: var(--font-scribe);
             font-size: 12.5px; line-height: 1.4;
             color: #6b5238; text-align: center;
             min-height: 34px; margin: 8px 4px 4px;
         }
         /* Légende de cartouche : même composition que sous la photo de la page
            (nom en italique, tiret, texte), transposée dans la visionneuse. */
-        .jsb-dsr-caption b { font-family: Georgia, serif; font-style: italic; color: #a3402a; }
+        .jsb-dsr-caption b { font-family: var(--font-corps); font-style: italic; color: #a3402a; }
         .jsb-dsr-nav {
             display: flex; align-items: center; justify-content: space-between;
             gap: 10px;
@@ -4964,7 +5086,7 @@
             cursor: pointer; line-height: 1; padding: 4px;
         }
         .scrap-lightbox-date {
-            font-family: Georgia, serif; font-size: 10px;
+            font-family: var(--font-corps); font-size: 10px;
             font-style: italic; color: #92400e; opacity: 0.65;
             margin-bottom: 8px; letter-spacing: 0.5px;
         }
@@ -4981,12 +5103,12 @@
             box-shadow: 1px 2px 4px rgba(0,0,0,0.12);
         }
         .scrap-lightbox-text {
-            font-family: Georgia, serif; font-size: 13px;
+            font-family: var(--font-corps); font-size: 13px;
             line-height: 1.75; color: #3d2b1f; font-style: italic;
             margin-bottom: 10px;
         }
         .scrap-lightbox-audio {
-            font-family: Georgia, serif; font-size: 10px;
+            font-family: var(--font-corps); font-size: 10px;
             color: #92400e; opacity: 0.55; font-style: italic;
             display: flex; align-items: center; gap: 4px;
         }
@@ -5082,11 +5204,11 @@
         .echo-orb:hover { transform: scale(1.1); }
         .echo-orb.dragging { opacity: 0.5; cursor: grabbing; }
 
-        .supertype-histoire { background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); }
-        .supertype-nature { background: linear-gradient(135deg, #10B981 0%, #059669 100%); }
-        .supertype-science { background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%); }
-        .supertype-arts { background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%); }
-        .supertype-societe { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
+        .supertype-histoire { background: var(--supertype-histoire); }
+        .supertype-nature { background: var(--supertype-nature); }
+        .supertype-science { background: var(--supertype-science); }
+        .supertype-arts { background: var(--supertype-arts); }
+        .supertype-societe { background: var(--supertype-societe); }
 
         .card-supertype-badge {
             position: absolute;
@@ -5146,7 +5268,7 @@
             animation: unlockFade 0.6s ease;
         }
 
-        .unlocked-content-text { font-size: 13px; color: #1e40af; font-family: 'Courier New', monospace; font-style: italic; }
+        .unlocked-content-text { font-size: 13px; color: #1e40af; font-family: var(--font-machine); font-style: italic; }
 
         @keyframes unlockFade {
             from { opacity: 0; transform: translateY(-10px); }
@@ -5186,7 +5308,7 @@
         }
 
         .journal-quote {
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-style: italic;
             color: #78350F;
             margin: 24px 16px 20px;
@@ -5204,8 +5326,8 @@
             display: flex; align-items: center; justify-content: center;
             font-size: 28px; flex-shrink: 0;
         }
-        .journal-date { font-size: 11px; font-family: Georgia, serif; font-style: italic; color: #92400E; margin-bottom: 4px; opacity: 0.7; }
-        .journal-text { font-size: 13px; color: #3d2b1f; font-family: Georgia, serif; font-style: italic; line-height: 1.7; }
+        .journal-date { font-size: 11px; font-family: var(--font-corps); font-style: italic; color: #92400E; margin-bottom: 4px; opacity: 0.7; }
+        .journal-text { font-size: 13px; color: #3d2b1f; font-family: var(--font-corps); font-style: italic; line-height: 1.7; }
 
         .journal-interaction-btn { animation: fadeIn 0.6s ease; }
 
@@ -5308,7 +5430,7 @@
         .prog-header { background: var(--pg-nuit-2); border-bottom: 1px solid var(--pg-filet); padding: 14px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
         .prog-back { background: none; border: none; color: var(--pg-parchemin); font-size: 22px; cursor: pointer; padding: 0; line-height: 1; }
         .prog-header-info { flex: 1; }
-        .prog-header-title { font-family: Georgia, serif; font-size: 18px; font-weight: 700; color: var(--pg-parchemin); letter-spacing: 0.2px; }
+        .prog-header-title { font-family: var(--font-titre); font-size: 18px; font-weight: 700; color: var(--pg-parchemin); letter-spacing: 0.2px; }
         .prog-header-subtitle { font-size: 12px; font-style: italic; color: var(--pg-texte-2); margin-top: 2px; }
 
         .prog-player-card { background: radial-gradient(ellipse at 15% 0%, rgba(217,164,65,0.10) 0%, transparent 60%), var(--pg-nuit-2); border-bottom: 1px solid var(--pg-filet); padding: 18px 16px; flex-shrink: 0; }
@@ -5316,7 +5438,7 @@
         .prog-avatar-ring { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 50% 70%, #2e1f4d 0%, #160c28 75%); border: 2px solid var(--pg-or); display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 0 0 4px rgba(217,164,65,0.12); flex-shrink: 0; position: relative; }
         .prog-avatar-level-badge { position: absolute; bottom: -5px; right: -5px; background: var(--pg-or); color: #1c1407; font-size: 11px; font-weight: 800; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--pg-nuit-2); }
         .prog-player-info { flex: 1; }
-        .prog-player-rank { font-family: Georgia, serif; font-size: 20px; font-weight: 700; color: var(--pg-or-clair); }
+        .prog-player-rank { font-family: var(--font-titre); font-size: 20px; font-weight: 700; color: var(--pg-or-clair); }
         .prog-player-title { font-size: 13px; font-style: italic; color: var(--pg-texte-2); margin-top: 2px; }
         .prog-player-xp-total { font-size: 12px; color: var(--pg-texte-2); font-weight: 600; margin-top: 4px; }
         .prog-xp-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--pg-texte-2); margin-bottom: 6px; }
@@ -5466,10 +5588,10 @@
 }
 .orb-synthesis-overlay.show { opacity: 1; pointer-events: all; }
 .orb-synth-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.45); }
-.orb-synth-card-name { font-size: 22px; font-weight: 900; color: #fef3c7; font-family: Georgia, serif; }
+.orb-synth-card-name { font-size: 22px; font-weight: 900; color: #fef3c7; font-family: var(--font-titre); }
 .orb-synth-level { font-size: 13px; font-weight: 700; color: #a78bfa; letter-spacing: 1px; }
 .orb-synth-orb { font-size: 56px; animation: levelBurst 0.6s cubic-bezier(0.34,1.56,0.64,1); }
-.orb-synth-text { font-size: 14px; color: rgba(255,255,255,0.8); font-family: Georgia, serif; font-style: italic; line-height: 1.7; max-width: 280px; }
+.orb-synth-text { font-size: 14px; color: rgba(255,255,255,0.8); font-family: var(--font-corps); font-style: italic; line-height: 1.7; max-width: 280px; }
 .orb-synth-btn { margin-top: 8px; background: rgba(168,85,247,0.2); border: 1px solid rgba(168,85,247,0.4); color: #c084fc; padding: 10px 28px; border-radius: 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
         .levelup-burst { font-size: 64px; animation: levelBurst 0.6s cubic-bezier(0.34,1.56,0.64,1); }
         @keyframes levelBurst { 0% { transform: scale(0) rotate(-20deg); } 100% { transform: scale(1) rotate(0deg); } }
@@ -6077,10 +6199,10 @@
            applyStudioTheme() et persistées en localStorage.
            ══════════════════════════════════════════════════════════════ */
         :root {
-            --st-wall-l:  #584a72;  --st-wall-r:  #443a5c;
+            --st-wall-l:  var(--studio-mur-g);  --st-wall-r:  var(--studio-mur-d);
             --st-skirt-l: #6f6390;  --st-skirt-r: #584d78;
-            --st-floor:   #6a4228;
-            --st-wood-t:  #9a6534;  --st-wood-l:  #7c4f28;  --st-wood-r: #5f3b1d;
+            --st-floor:   var(--studio-sol);
+            --st-wood-t:  #9a6534;  --st-wood-l:  var(--studio-bois);  --st-wood-r: #5f3b1d;
             --st-sofa-t:  #a8586c;  --st-sofa-l:  #8d4658;  --st-sofa-r: #733a49;
             --st-rug:     #5b2350;
         }
@@ -6612,7 +6734,7 @@
             border-radius: 0 10px 10px 0;
             padding: 12px 14px;
             font-size: 13px; color: #374151; line-height: 1.65;
-            font-family: Georgia, 'Times New Roman', serif;
+            font-family: var(--font-corps);
             font-style: italic;
             margin-bottom: 16px;
         }
@@ -6744,7 +6866,7 @@
             border: 1.5px solid rgba(255,255,255,0.08);
             border-radius: 14px;
             color: rgba(255,255,255,0.8);
-            font-size: 13.5px; font-family: Georgia, serif; font-style: italic;
+            font-size: 13.5px; font-family: var(--font-corps); font-style: italic;
             line-height: 1.6;
             padding: 12px 14px;
             resize: none; min-height: 78px;
@@ -6897,7 +7019,7 @@
         }
         .vf-contemplation {
             font-size: 12.5px; color: rgba(255,255,255,0.6);
-            font-family: Georgia, serif; font-style: italic;
+            font-family: var(--font-corps); font-style: italic;
             line-height: 1.55;
         }
 
@@ -6943,7 +7065,7 @@
             color: rgba(255,255,255,0.7); font-size: 18px;
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; flex-shrink: 0;
-            font-family: Georgia, serif; font-style: italic; font-weight: 900;
+            font-family: var(--font-corps); font-style: italic; font-weight: 900;
             transition: background 0.2s;
         }
         .vf-info-btn:hover { background: rgba(255,255,255,0.14); }
@@ -7282,7 +7404,7 @@
             padding-bottom: max(56px, env(safe-area-inset-bottom));
             background: rgba(8,6,15,0);
             transition: background 0.8s;
-            font-family: 'Georgia', serif;
+            font-family: var(--font-corps);
             /* Mobile constraints */
             max-height: 100dvh;
             overflow: hidden;
@@ -7381,6 +7503,19 @@
 
         /* ── Phase 3 : Gravure canvas ── */
         #ritualEngrave { justify-content: center; padding-bottom: 0; background: rgba(8,6,15,1); }
+        /* test2 (16/11) : bascule d'écran façon Pokémon GO. Après la plongée de la
+           caméra vers l'horizon, l'écran de cristallisation arrive couché au sol
+           (charnière en bas) et se redresse face au joueur ; il se rabat à la sortie. */
+        #ritualEngrave.bascule {
+            transform-origin: 50% 100%;
+            transform: perspective(900px) rotateX(78deg);
+            opacity: 0;
+            transition: transform 0.65s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.3s ease;
+        }
+        #ritualEngrave.bascule.show { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+        /* Pendant la plongée et la cristallisation, l'interface s'efface (comme
+           pendant une capture dans Pokémon GO) : seule la mappe reste derrière. */
+        body.en-plongee .map-hud, body.en-plongee .joystick-container { opacity: 0 !important; transition: opacity 0.35s; pointer-events: none !important; }
         #ritualCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
         /* Instruction panel — visible avant le hold */
@@ -8158,7 +8293,7 @@
         }
         .panneau-marker .panneau-i {
             font-size: 15px; font-weight: 900;
-            font-family: Georgia, serif; font-style: italic;
+            font-family: var(--font-corps); font-style: italic;
             color: white; line-height: 1; pointer-events: none;
         }
         @keyframes panneauPulse {
@@ -8411,7 +8546,7 @@
             background: rgba(245,240,225,0.97);
             color: #1a1a1a;
             font-size: 11px;
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             padding: 5px 8px;
             line-height: 1.3;
             border: 1px solid rgba(0,0,0,0.5);
@@ -8621,7 +8756,7 @@
         .vn-dialogue-box { width:100%;box-sizing:border-box;background:linear-gradient(180deg,rgba(8,4,20,0.97) 0%,rgba(10,5,24,0.99) 100%);border-top:2px solid rgba(139,92,246,0.4);border-left:none;border-right:none;border-bottom:none;border-radius:0;padding:14px 20px 36px;position:relative;z-index:2;cursor:pointer;min-height:120px; }
         .vn-speaker-box { display:inline-block;border-radius:6px;border:1px solid rgba(139,92,246,0.4);background:rgba(139,92,246,0.15);padding:3px 12px;margin-bottom:10px; }
         .vn-speaker { font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;margin:0;color:#c4b5fd; }
-        .vn-line { font-family:Georgia,serif;font-style:italic;font-size:14px;line-height:1.8;color:rgba(255,255,255,0.92); }
+        .vn-line { font-family: var(--font-corps);font-style:italic;font-size:14px;line-height:1.8;color:rgba(255,255,255,0.92); }
         /* Indicateur « continuer ». L'ancien violet (rgba(139,92,246,0.6)) se
            noyait dans le fond quasi noir de la boîte, et obPulse faisait battre
            le libellé lui-même : il passait la moitié du temps encore plus pâle.
@@ -8672,7 +8807,7 @@
             border-radius: 3px;
             cursor: pointer;
             z-index: 30;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
         .v2-beta-toggle:active { background: rgba(217, 164, 65, 0.28); }
 
@@ -8683,7 +8818,7 @@
             flex-direction: column;
             z-index: 210;
             color: #f4ecdb;
-            font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+            font-family: var(--font-corps);
             overflow: hidden;
         }
         .voute-v2-screen.show { display: flex; }
@@ -8709,7 +8844,7 @@
         .v2-sub {
             font-size: 9px; color: rgba(244,236,219,0.55); margin-top: 3px;
             letter-spacing: 0.1em;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
         .v2-back-to-v1 {
             background: rgba(255,255,255,0.05);
@@ -8718,7 +8853,7 @@
             font-size: 9px; font-weight: 600;
             letter-spacing: 0.1em; text-transform: uppercase;
             padding: 5px 8px; border-radius: 3px; cursor: pointer;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
 
         .v2-stage {
@@ -8760,18 +8895,18 @@
         }
         .v2-label-text {
             fill: #f4ecdb; font-size: 8.5px;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
             text-anchor: middle; dominant-baseline: middle; pointer-events: none;
         }
         .v2-level-circle { stroke-width: 1.5; fill: rgba(8,7,10,0.95); }
         .v2-level-text {
             fill: #f4ecdb; font-size: 8px; font-weight: 700;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             text-anchor: middle; dominant-baseline: central; pointer-events: none;
         }
         .v2-q { fill: rgba(244,236,219,0.55); font-size: 18px; font-weight: 600;
-            text-anchor: middle; dominant-baseline: central; font-family: Georgia, serif; }
+            text-anchor: middle; dominant-baseline: central; font-family: var(--font-corps); }
         .v2-emoji { font-size: 22px; text-anchor: middle; dominant-baseline: central; }
 
         .v2-node.obtained .v2-node-ring { stroke: #4dd0c1; }
@@ -8787,7 +8922,7 @@
         .v2-media-num-circle { stroke-width: 1.3; }
         .v2-media-num-text {
             fill: #f4ecdb; font-size: 9px; font-weight: 700;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             text-anchor: middle; dominant-baseline: central;
         }
         .v2-media-icon {
@@ -8934,7 +9069,7 @@
         .v2-grappes-strip-title {
             font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
             color: rgba(244,236,219,0.55);
-            font-family: 'Helvetica Neue', sans-serif; font-weight: 600;
+            font-family: var(--font-ui); font-weight: 600;
         }
         .v2-grappes-strip-nav {
             display: flex;
@@ -8977,7 +9112,7 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
-            font-family: 'Iowan Old Style', Georgia, serif;
+            font-family: var(--font-corps);
         }
         .v2-grappe-pill:active { transform: scale(0.97); }
         .v2-grappe-pill-color-strip {
@@ -9016,7 +9151,7 @@
             font-size: 9.5px;
             font-variant-numeric: tabular-nums;
             color: rgba(244,236,219,0.7);
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             font-weight: 600;
             letter-spacing: 0.04em;
         }
@@ -9111,7 +9246,7 @@
            ═══════════════════════════════════════════════════════════ */
         /* Libellé du périmètre de test (marqueur MapLibre, bord nord de la zone) */
         .perimetre-libelle {
-            font-family: 'Helvetica Neue', sans-serif; font-size: 10px; font-weight: 700;
+            font-family: var(--font-ui); font-size: 10px; font-weight: 700;
             letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
             color: #6A4A1A; background: rgba(250,240,215,0.92);
             border: 1px solid rgba(138,100,40,0.55); border-radius: 10px;
@@ -9141,7 +9276,7 @@
             background: #070b18;   /* l'encre du prototype ; le halo est dans le SVG */
             display: none; flex-direction: column;
             z-index: 362; color: #f4ecdb;
-            font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+            font-family: var(--font-corps);
             overflow: hidden;
         }
         .verriere-screen.show { display: flex; }
@@ -9158,7 +9293,7 @@
         .verriere-title-block { flex: 1; min-width: 0; }
         .verriere-eyebrow {
             font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
-            color: rgba(217,164,65,0.72); font-family: 'Helvetica Neue', sans-serif;
+            color: rgba(217,164,65,0.72); font-family: var(--font-ui);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .verriere-title {
@@ -9167,7 +9302,7 @@
         }
         .verriere-compteur {
             flex-shrink: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
-            color: rgba(244,236,219,0.82); font-family: 'Helvetica Neue', sans-serif;
+            color: rgba(244,236,219,0.82); font-family: var(--font-ui);
             border: 1px solid rgba(217,164,65,0.35); border-radius: 12px; padding: 3px 10px;
         }
         .verriere-compteur:empty { visibility: hidden; }
@@ -9240,7 +9375,7 @@
         }
         /* Consigne de lecture, sous la planche */
         .verriere-hint { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 2; pointer-events: none;
-            text-align: center; font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: .1em;
+            text-align: center; font-family: var(--font-machine); font-size: 10px; letter-spacing: .1em;
             color: rgba(244,236,219,.38); transition: opacity .3s; }
         .verriere-screen:has(.verriere-volet.show) .verriere-hint { opacity: 0; }
 
@@ -9429,7 +9564,7 @@
             padding: 11px 14px; border-radius: 10px; cursor: pointer;
             background: rgba(255,255,255,0.05); color: rgba(244,236,219,0.8);
             border: 1px solid rgba(244,236,219,0.18);
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
         }
         .verriere-volet-retour:active { background: rgba(255,255,255,0.1); }
@@ -9437,12 +9572,12 @@
         /* ── Contenu du volet ── */
         .vr-volet-etat {
             font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
-            font-family: 'Helvetica Neue', sans-serif; color: rgba(217,164,65,0.75);
+            font-family: var(--font-ui); color: rgba(217,164,65,0.75);
         }
         .vr-volet-titre { font-size: 18px; font-weight: 700; margin: 5px 0 2px; }
         .vr-volet-ancrage {
             font-size: 11px; color: rgba(244,236,219,0.55);
-            font-family: 'Helvetica Neue', sans-serif; margin-bottom: 9px;
+            font-family: var(--font-ui); margin-bottom: 9px;
         }
         .vr-volet-texte { font-size: 14px; line-height: 1.62; color: rgba(244,236,219,0.9); }
         .vr-volet-note {
@@ -9450,7 +9585,7 @@
         }
         .vr-volet-soustitre {
             font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
-            font-family: 'Helvetica Neue', sans-serif; color: rgba(244,236,219,0.42);
+            font-family: var(--font-ui); color: rgba(244,236,219,0.42);
             margin: 14px 0 7px;
         }
         .vr-acteur {
@@ -9458,7 +9593,7 @@
             padding: 7px 10px; margin-bottom: 6px; border-radius: 8px;
             background: rgba(255,255,255,0.035);
             border: 1px solid rgba(244,236,219,0.08);
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
         .vr-acteur.ok { border-color: rgba(52,211,153,0.42); background: rgba(52,211,153,0.07); }
         /* Prérequis possédé : un toucher ouvre sa fiche */
@@ -9476,7 +9611,7 @@
         .vr-volet-btn {
             display: block; width: 100%; margin-top: 13px;
             padding: 13px 14px; border-radius: 10px; cursor: pointer;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
             background: linear-gradient(135deg, #d9a441 0%, #b8862c 100%);
             color: #1a1206; border: none;
@@ -9495,7 +9630,7 @@
             flex-direction: column;
             z-index: 360;
             color: #f4ecdb;
-            font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+            font-family: var(--font-corps);
             overflow: hidden;
         }
         .fresque-modal.show { display: flex; }
@@ -9516,7 +9651,7 @@
         .fresque-eyebrow {
             font-size: 8.5px; letter-spacing: 0.22em; text-transform: uppercase;
             color: #d9a441; font-weight: 600;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
         .fresque-title {
             font-size: 15px; font-style: italic;
@@ -9527,7 +9662,7 @@
             font-size: 10px; color: rgba(244,236,219,0.55);
             font-variant-numeric: tabular-nums;
             letter-spacing: 0.08em;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
         }
 
         .fresque-viewport {
@@ -9585,7 +9720,7 @@
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.1em;
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             padding: 4px 9px;
             border-radius: 2px;
             border: 1px solid rgba(244,236,219,0.25);
@@ -9696,7 +9831,7 @@
             font-size: 11px;
             font-variant-numeric: tabular-nums;
             color: rgba(244,236,219,0.55);
-            font-family: 'Helvetica Neue', sans-serif;
+            font-family: var(--font-ui);
             letter-spacing: 0.1em;
         }
 
@@ -9716,7 +9851,7 @@
         }
         .lang-select-overlay.show { display: flex; }
         .lang-select-logo {
-            font-family: Georgia, serif;
+            font-family: var(--font-titre);
             font-size: 34px;
             font-weight: 900;
             letter-spacing: 0.03em;
@@ -9727,7 +9862,7 @@
         }
         .lang-select-logo em { font-style: normal; color: #d6a317; }
         .lang-select-sub {
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-size: 13px;
             font-style: italic;
             color: rgba(244,236,219,0.6);
@@ -9736,7 +9871,7 @@
             max-width: 260px;
         }
         .lang-select-title {
-            font-family: Georgia, serif;
+            font-family: var(--font-titre);
             font-size: 11px;
             letter-spacing: 0.22em;
             text-transform: uppercase;
@@ -9759,7 +9894,7 @@
             border: 1px solid rgba(167,139,250,0.4);
             border-radius: 16px;
             color: #f4ecdc;   /* papier des consoles, au lieu du blanc lavande */
-            font-family: Georgia, serif;
+            font-family: var(--font-corps);
             font-size: 16px;
             font-weight: 700;
             cursor: pointer;
@@ -9780,7 +9915,7 @@
             border: 1px solid rgba(167,139,250,0.4);
             border-radius: 14px;
             color: #fef3c7;
-            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-family: var(--font-machine);
             font-size: 22px;
             letter-spacing: 0.25em;
             text-align: center;
@@ -9825,8 +9960,8 @@
             --i2-violet:#a78bfa;
             --i2-gold:#d6a317;
             --i2-gold-soft:#e3c48f;
-            --i2-serif:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,'Times New Roman',serif;
-            --i2-hand:'Segoe Script','Bradley Hand','Snell Roundhand',cursive;
+            --i2-serif:var(--font-corps);
+            --i2-hand:var(--font-scribe);
             position:fixed;inset:0;z-index:12000;container-type:size;
             background:var(--i2-ink);color:var(--i2-paper);font-family:var(--i2-serif);
             overflow:hidden;overscroll-behavior:none;
@@ -10056,12 +10191,12 @@
             background: linear-gradient(180deg, rgba(7,5,13,0.92), rgba(7,5,13,0));
         }
         .ritual-cristal-kicker {
-            font-family: system-ui, sans-serif;
+            font-family: var(--font-ui);
             font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
             color: rgba(196,181,253,0.7);
         }
         #ritualEngrave .ritual-engrave-title {
-            font-family: Georgia, serif; font-weight: normal;
+            font-family: var(--font-titre); font-weight: normal;
             font-size: 27px; letter-spacing: 0.3px; line-height: 1.2;
             color: #f1e9d8; margin: 8px 0 0;
         }
@@ -10071,7 +10206,7 @@
             background: linear-gradient(to top, rgba(7,5,13,0.9) 55%, transparent);
         }
         .ritual-cristal-etat {
-            font-family: system-ui, sans-serif;
+            font-family: var(--font-ui);
             font-size: 17px; font-weight: 700; letter-spacing: 1.5px;
             text-align: center;   /* libellés affichés tels quels, sans capitales */
             color: rgba(196,181,253,0.85);
@@ -10236,7 +10371,7 @@
             /* 22 source en haut : l'ornement recouvre 20 de ce bord, jamais les lettres */
             padding: calc(22 * var(--s) + 2px) calc(30 * var(--s)) calc(6 * var(--s));
             background: #0b0812;   /* liseré sombre */
-            font-family: Georgia, serif; font-weight: 600;
+            font-family: var(--font-titre); font-weight: 600;
             font-size: calc(44 * var(--s)); line-height: 1.05;
             text-transform: uppercase; letter-spacing: 1.6px;
             color: #f1ebff;
@@ -10352,9 +10487,13 @@
             --forme: polygon(26% 2%, 74% 2%, 99% 50%, 74% 98%, 26% 98%, 1% 50%);
             --biseau: 4%; --pierre: 11%; --centre: 50% 50%;
         }
-        .fiche-gemme-siege > .rarity-gem:has(> .gem-diamond) {
-            --forme: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-            --biseau: 5%; --pierre: 13%; --centre: 50% 50%;
+        /* Halo de la légendaire, et d'elle seule (charte, 17/11). Posé derrière
+           la pierre : sur la gemme elle-même, le clip-path rognerait l'ombre. */
+        .fiche-gemme-siege:has(> .rarity-gem > .gem-hexagon)::before {
+            content: ''; position: absolute; border-radius: 50%;
+            left: calc(28 * var(--s)); right: calc(28 * var(--s));
+            top: calc(12 * var(--s)); bottom: calc(14 * var(--s));
+            box-shadow: var(--lueur-poudre);
         }
         .fiche-gemme-siege > .rarity-gem::before,
         .fiche-gemme-siege > .rarity-gem::after {
@@ -10392,7 +10531,7 @@
             position: absolute; left: 0; right: 0;
             bottom: max(28px, env(safe-area-inset-bottom));
             text-align: center; z-index: 2; pointer-events: none;
-            font-family: system-ui, sans-serif; font-size: 16px; letter-spacing: 0.5px;
+            font-family: var(--font-ui); font-size: 16px; letter-spacing: 0.5px;
             color: rgba(232,228,221,0.55);
             opacity: 0; transition: opacity 0.6s 1.4s;
         }

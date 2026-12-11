@@ -8,7 +8,86 @@
         let _ritualHoldProgress = 0;
         const RITUAL_HOLD_DURATION = 2800;
 
-        function openCollectRitual(card) {
+        // ── Plongée vers la nébuleuse (test2, 16/11, façon Pokémon GO) ──
+        // Au lieu de changer d'écran sans transition : la caméra se rapproche et se
+        // couche jusqu'à l'horizon vers la nébuleuse (0,9 s) pendant que son visuel
+        // grossit vers le centre ; l'écran de cristallisation (vu de face) se redresse
+        // alors depuis le bas, comme une bascule. À la fermeture, il se rabat et la
+        // caméra revient au joueur.
+        // Pas de plongée pour la carte du tutoriel (son enchaînement est minuté)
+        // ni en vue d'ensemble.
+        let _plongee = null;   // { zoom, bearing } à retrouver au retour
+        function _plongerVers(card, suite) {
+            if (!map || !card || card.id === 'ob_tutorial_card' || _mapViewMode !== 'close' || _viewTransition) return false;
+            // Carte thématique : pas de lien direct au POI, c'est celui de la console.
+            const poi = POIS.find(p => p.localCardId === card.id) || POIS.find(p => p.id === card.poiId)
+                || (typeof currentNearbyThematic !== 'undefined' && currentNearbyThematic) || null;
+            if (!poi) return false;
+            _hideAllNearbyConsoles('rituel');
+            _plongee = { zoom: map.getZoom(), bearing: map.getBearing() };
+            _viewTransition = true;
+            document.body.classList.add('en-plongee');
+            // Le marqueur vient d'être masqué par la collecte : on anime une copie
+            // de son visuel, de sa place à l'écran jusqu'au centre.
+            const m = (typeof poiMarkers !== 'undefined') && poiMarkers.find(x => x.poi && x.poi.id === poi.id);
+            const r = map.getContainer().getBoundingClientRect();
+            const pt = map.project([poi.lng, poi.lat]);
+            let copie = null;
+            if (m && m.inner) {
+                copie = document.createElement('div');
+                copie.style.cssText = 'position:fixed;width:0;height:0;z-index:299;pointer-events:none;'
+                    + 'left:' + (r.left + pt.x) + 'px;top:' + (r.top + pt.y) + 'px;'
+                    + 'transition:left .9s cubic-bezier(.5,0,.3,1),top .9s cubic-bezier(.5,0,.3,1),scale .9s ease-in,opacity .35s ease .6s;';
+                copie.appendChild(m.inner.cloneNode(true));
+                document.body.appendChild(copie);
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    copie.style.left = (window.innerWidth / 2) + 'px';
+                    copie.style.top = (window.innerHeight * 0.47) + 'px';   // centre de la nébuleuse à l'écran
+                    copie.style.scale = '3.4';
+                    copie.style.opacity = '0';
+                }));
+            }
+            // Voile : rien ne se déclenche pendant le vol.
+            const voile = document.createElement('div');
+            voile.style.cssText = 'position:fixed;inset:0;z-index:2147483000;touch-action:none;';
+            document.body.appendChild(voile);
+            // Bascule (David, 16/11) : la caméra se couche jusqu'à l'horizon (85°, au-delà
+            // du plafond de jeu de 75°, rétabli au retour) ; puis l'écran de
+            // cristallisation se redresse depuis le bas (#ritualEngrave.bascule).
+            map.setMaxPitch(85);
+            map.easeTo({
+                center: [poi.lng, poi.lat], zoom: Math.min(20.6, map.getZoom() + 1.8), pitch: 85,
+                bearing: map.getBearing(), padding: { top: 0, bottom: 0, left: 0, right: 0 },
+                duration: 900, easing: t => t * t * (3 - 2 * t)
+            });
+            setTimeout(() => {
+                voile.remove();
+                document.getElementById('ritualEngrave').classList.add('bascule');
+                suite();
+            }, 600);
+            setTimeout(() => { if (copie) copie.remove(); }, 1300);
+            return true;
+        }
+        function _plongeeRetour() {
+            if (!_plongee || !map) { _plongee = null; return; }
+            const p = _plongee;
+            _plongee = null;
+            const ll = (gpsActive && GeoEngine.getDisplay()) || playerPos;
+            _camZoomProche = p.zoom;
+            map.easeTo({
+                center: [ll.lng, ll.lat], zoom: p.zoom, pitch: _camPitch(p.zoom), bearing: p.bearing,
+                padding: _camPadding('close'), duration: 800, easing: t => t * t * (3 - 2 * t)
+            });
+            setTimeout(() => {
+                _viewTransition = false;
+                document.body.classList.remove('en-plongee');
+                document.getElementById('ritualEngrave').classList.remove('bascule');
+                try { map.setMaxPitch(75); } catch (e) {}
+            }, 820);
+        }
+
+        function openCollectRitual(card, opts) {
+            if (!(opts && opts.apresPlongee) && _plongerVers(card, () => openCollectRitual(card, { apresPlongee: true }))) return;
             _hideAllNearbyConsoles('rituel');
             _ritualCard = card;
             _ritualHoldProgress = 0;
@@ -108,7 +187,8 @@
                 `radial-gradient(ellipse at 50% 45%, ${color}2e 0%, transparent 65%)`;
             document.getElementById('ritualBigCardArt').style.background =
                 `linear-gradient(160deg, ${color}44 0%, ${color}14 55%, rgba(8,6,15,0.9) 100%)`;
-            document.getElementById('ritualBigIcon').textContent         = card.clueIcon || info.symbol || '✦';
+            if (card.clueIcon || !SUPERTYPES[card.supertype]) document.getElementById('ritualBigIcon').textContent = card.clueIcon || '✦';
+            else document.getElementById('ritualBigIcon').innerHTML = supertypePastille(card.supertype, 72);
 
             // La carte est révélée à son tout premier visuel (niveau 0), quel
             // que soit le niveau qu'elle atteindra ensuite. Repli sur l'icône
@@ -179,6 +259,7 @@
         }
 
         function ritualClose() {
+            _plongeeRetour();   // test2 (16/11) : la caméra revient au joueur
             _showNearbyConsoles('rituel');
             const card = _ritualCard;
             _ritualCard = null;

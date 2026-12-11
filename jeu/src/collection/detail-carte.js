@@ -231,7 +231,7 @@
                 const info = SUPERTYPES[card.supertype];
                 const badge = document.getElementById('cardSupertypeBadge');
                 if (badge) {
-                    badge.textContent = info.symbol;
+                    badge.innerHTML = supertypeGlyphe(card.supertype);
                     badge.className = `card-supertype-badge supertype-${card.supertype}`;
                 }
                 const badge2 = document.getElementById('cardSupertypeBadge2');
@@ -240,7 +240,7 @@
                 if (card.supertype2) {
                     const info2 = SUPERTYPES[card.supertype2];
                     if (badge2) {
-                        badge2.textContent = info2.symbol;
+                        badge2.innerHTML = supertypeGlyphe(card.supertype2);
                         badge2.className = `card-supertype-badge2 supertype-${card.supertype2}`;
                         badge2.classList.remove('hidden');
                     }
@@ -1777,7 +1777,7 @@
                         : (entry.photo || '');
                     return '<div style="display:flex;gap:10px;align-items:flex-start;">'
                          +   '<div class="scrap-polaroid scrap-polaroid-sm" style="width:72px;flex-shrink:0;">' + ph + '</div>'
-                         +   '<div style="flex:1;"><div class="scrap-hand-sm" style="font-family:Georgia,serif;font-style:italic;font-size:11px;color:#5c3a1e;line-height:1.7;">' + entry.text + '</div>'
+                         +   '<div style="flex:1;"><div class="scrap-hand-sm" style="font-family: var(--font-corps);font-style:italic;font-size:11px;color:#5c3a1e;line-height:1.7;">' + entry.text + '</div>'
                          +   (entry.audio ? '<div class="scrap-audio">♪ ' + entry.audio + '</div>' : '')
                          +   '</div>'
                          + '</div>';
@@ -1793,7 +1793,7 @@
                         ? '<img src="' + entry.photo + '" style="width:100%;height:auto;display:block;border-radius:2px;">'
                         : (entry.photo || '');
                     return '<div class="scrap-polaroid scrap-polaroid-lg" style="min-height:96px;">' + ph + '</div>'
-                         + '<div class="scrap-hand-sm" style="font-family:Georgia,serif;font-style:italic;font-size:10px;color:#5c3a1e;opacity:0.7;margin-top:4px;text-align:center;">' + (entry.date || '') + '</div>';
+                         + '<div class="scrap-hand-sm" style="font-family: var(--font-corps);font-style:italic;font-size:10px;color:#5c3a1e;opacity:0.7;margin-top:4px;text-align:center;">' + (entry.date || '') + '</div>';
                 },
             ];
 

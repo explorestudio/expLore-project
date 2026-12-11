@@ -10,7 +10,7 @@
                 getItems() {
                     return Object.entries(SUPERTYPES).map(([key, info]) => ({
                         id: "echo_" + key,
-                        icon: info.symbol,
+                        icon: supertypePastille(key, 26),
                         name: TF("Écho %1", T(info.name)),
                         sub: TF("Supertype · %1", T(info.name)),
                         qty: bagInv.echos[key] || 0,
@@ -330,7 +330,7 @@
                         <div style="width:36px;height:36px;border-radius:50%;
                             background:rgba(139,92,246,0.15);border:2px solid #8B5CF6;
                             display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
-                            ${info.symbol || '🎴'}
+                            ${supertypePastille(c.supertype, 24) || '🎴'}
                         </div>
                         <div style="flex:1;min-width:0;">
                             <div style="font-size:13px;font-weight:700;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
@@ -456,7 +456,7 @@
 
             if (!hasAnything) {
                 cardsHtml = `<div style="color:#9ca3af;text-align:center;padding:40px 24px;">
-                    <div style="font-size:36px;margin-bottom:12px;">${info.symbol}</div>
+                    <div style="font-size:36px;margin-bottom:12px;">${supertypePastille(supertype, 44)}</div>
                     <div style="font-size:13px;font-weight:700;color:white;margin-bottom:6px;">
                         ${TF('Aucune carte %1 dans ton carnet', T(info.name))}</div>
                     <div style="font-size:12px;color:#6b7280;line-height:1.6;">
@@ -473,13 +473,13 @@
                             onmouseout="this.style.background='transparent'">
                             <div style="width:40px;height:40px;border-radius:8px;background:${info.color}20;
                                 border:1.5px solid ${info.color}60;display:flex;align-items:center;
-                                justify-content:center;font-size:20px;flex-shrink:0;">${info.symbol}</div>
+                                justify-content:center;font-size:20px;flex-shrink:0;">${supertypePastille(supertype, 26)}</div>
                             <div style="flex:1;min-width:0;">
                                 <div style="font-size:13px;font-weight:700;color:white;white-space:nowrap;
                                     overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
                                 <div style="font-size:11px;color:#9ca3af;margin-top:2px;">${TF('%1 · fragment scellé', T(c.type || ''))}</div>
                             </div>
-                            <div style="font-size:11px;color:${info.color};font-weight:700;">Ouvrir →</div>
+                            <div style="font-size:11px;color:white;font-weight:700;">Ouvrir →</div>
                         </div>`).join('');
                 }
 
@@ -490,7 +490,7 @@
                             border-bottom:1px solid rgba(255,255,255,0.06);opacity:0.35;">
                             <div style="width:40px;height:40px;border-radius:8px;background:${info.color}10;
                                 border:1.5px solid ${info.color}30;display:flex;align-items:center;
-                                justify-content:center;font-size:20px;flex-shrink:0;filter:grayscale(0.6);">${info.symbol}</div>
+                                justify-content:center;font-size:20px;flex-shrink:0;filter:grayscale(0.6);">${supertypePastille(supertype, 26)}</div>
                             <div style="flex:1;min-width:0;">
                                 <div style="font-size:13px;font-weight:700;color:white;">${c.name}</div>
                                 <div style="font-size:11px;color:#9ca3af;margin-top:2px;">Offre de la poussière pour révéler le fragment</div>
@@ -523,7 +523,7 @@
                         style="background:none;border:none;color:rgba(255,255,255,0.5);font-size:20px;cursor:pointer;padding:4px;">←</button>
                     <div style="width:36px;height:36px;border-radius:50%;background:${info.color}22;
                         border:2px solid ${info.color};display:flex;align-items:center;justify-content:center;font-size:18px;">
-                        ${info.symbol}</div>
+                        ${supertypePastille(supertype, 24)}</div>
                     <div>
                         <div style="font-size:13px;font-weight:800;color:white;">${TF('Écho %1', T(info.name))}</div>
                         <div style="font-size:10px;color:rgba(255,255,255,0.4);">${TF(qty > 1 ? '%1 disponibles' : '%1 disponible', qty)}</div>

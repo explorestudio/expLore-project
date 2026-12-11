@@ -251,6 +251,11 @@
             const _plan = document.body.classList.contains('planning-mode');
             _capZones.forEach(z => {
                 if (_plan && !z.type.startsWith('poi_')) return;
+                // Façon Pokémon GO (16/11) : en vue proche, seules les zones à portée
+                // du joueur sont dessinées ; les autres se chevauchaient partout
+                // (lieux à 60-65 m, ressources à 20-30 m). L'onde sous l'avatar et
+                // l'état des marqueurs disent le reste.
+                if (!_plan && playerPos && !_aPortee(getDistance(playerPos.lat, playerPos.lng, z.lat, z.lng), z.r)) return;
                 const c = map.project([z.lng, z.lat]);
                 const e = map.project(_sol(z.lng, z.lat, z.r, _brg + Math.PI / 2));
                 const rx = Math.hypot(e.x - c.x, e.y - c.y);
@@ -456,12 +461,19 @@
                 const dt = Math.min(now - last, 100);
                 last = now;
                 if (gpsActive) return;
-                // Carte nord en haut au joystick : sens écran = sens au sol.
-                if (joystickDirection.x || joystickDirection.y) _capJoystick = Math.atan2(joystickDirection.x, joystickDirection.y) * 180 / Math.PI;
+                // Rotation manuelle (16/11) : la carte n'est plus toujours nord en haut.
+                // Le joystick est relatif à l'écran : « haut » = cap de la caméra,
+                // « droite » = cap + 90°. (Avant : nord en haut fixe, d'où un sens
+                // inversé dès que la carte était retournée.)
+                const _norme = Math.hypot(joystickDirection.x, joystickDirection.y);
+                const _angSol = map ? (map.getBearing() * Math.PI / 180 + Math.atan2(joystickDirection.x, joystickDirection.y)) : Math.atan2(joystickDirection.x, joystickDirection.y);
+                if (_norme) _capJoystick = ((_angSol * 180 / Math.PI) % 360 + 360) % 360;
                 const speed = MOVE_SPEED * _walkSpeed * (dt / 50);
                 playerPos = {
-                    lat: playerPos.lat + joystickDirection.y * speed,
-                    lng: playerPos.lng + joystickDirection.x * speed
+                    lat: playerPos.lat + Math.cos(_angSol) * _norme * speed,
+                    // Un degré de longitude est plus court (× cos lat) : sans correction,
+                    // les diagonales déviaient et l'est-ouest allait 30 % moins vite.
+                    lng: playerPos.lng + Math.sin(_angSol) * _norme * speed / Math.cos(playerPos.lat * Math.PI / 180)
                 };
                 if (playerMarker && map) {
                     updatePlayerOnMap();
@@ -791,7 +803,7 @@
             const nearbyEchoDiv = document.getElementById('nearbyEcho');
             if (nearbyEcho) {
                 const info = SUPERTYPES[nearbyEcho.supertype];
-                document.getElementById('echoName').textContent = `${info.symbol} ${T('Écho')}`;
+                document.getElementById('echoName').innerHTML = `${supertypePastille(nearbyEcho.supertype, 20)} ${T('Écho')}`;
                 const show = _shouldShowPoiConsole('echo', nearbyEcho.id) && !_screenBlocked;
                 if (show) nearbyEchoDiv.classList.remove('hidden');
                 else if (_screenBlocked) nearbyEchoDiv.classList.add('hidden');
@@ -1159,7 +1171,7 @@
             { weight: 18, give: () => { bagInv.encre = (bagInv.encre||0)+1; saveProgress(); return { iconHtml: '🖋️', label: '+1 encre' }; } },
             { weight: 18, give: () => { bagInv.cassettes = (bagInv.cassettes||0)+1; saveProgress(); return { iconHtml: '📼', label: '+1 cassette' }; } },
             // Lot 3.4 : pas d'écho dans le test (poids nul tant que ECHOES_DISABLED).
-            { weight: ECHOES_DISABLED ? 0 : 8,  give: () => { const types = Object.keys(SUPERTYPES); const t = types[Math.floor(Math.random()*types.length)]; bagInv.echos[t] = (bagInv.echos[t]||0)+1; saveProgress(); return { iconHtml: SUPERTYPES[t].symbol, label: TF('Écho %1', T(SUPERTYPES[t].name)) }; } },
+            { weight: ECHOES_DISABLED ? 0 : 8,  give: () => { const types = Object.keys(SUPERTYPES); const t = types[Math.floor(Math.random()*types.length)]; bagInv.echos[t] = (bagInv.echos[t]||0)+1; saveProgress(); return { iconHtml: supertypePastille(t, 40),label: TF('Écho %1', T(SUPERTYPES[t].name)) }; } },
             { weight: 5,  give: () => { bagInv.orbes++; saveProgress(); return { iconHtml: '🔮', label: '+1 orbe de mémoire' }; } },
             { weight: 3,  give: () => { bagInv.parchemins.push({ id:'loot_scroll_'+Date.now(), name:'Parchemin', desc:'Trouvé dans un objet mystère.' }); saveProgress(); return { iconHtml: '📜', label: '+1 parchemin' }; } },
             // Pièce de tenue (David, 23/10) ; toutes obtenues : retombe sur la poussière.

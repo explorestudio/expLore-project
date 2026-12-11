@@ -538,8 +538,17 @@
         function updateAvatarScale() {
             if (!map) return;
             const z = map.getZoom();
-            const scale = Math.pow(2, z - 17);
-            const clamped = Math.max(0.3, Math.min(4, scale));
+            // Vue proche (17/11, calée sur des captures de Pokémon GO) : hauteur en
+            // part de l'écran, de 5 % au plus loin à 22 % au plus près (taille max,
+            // David : 34 % était trop), en progression régulière avec le zoom.
+            // Départ (17,5, milieu de la plage) : ≈ 10,5 %.
+            // Vue d'ensemble : il suit la carte, comme avant.
+            const H = (map.getCanvas() && map.getCanvas().clientHeight) || window.innerHeight;
+            const tz = Math.max(0, Math.min(1, (z - CAM_ZOOM_MIN) / (CAM_ZOOM_MAX - CAM_ZOOM_MIN)));
+            const scale = (typeof _mapViewMode !== 'undefined' && _mapViewMode === 'close')
+                ? 0.05 * H * Math.pow(0.22 / 0.05, tz) / AVATAR_BASE_H
+                : Math.pow(2, z - 17);
+            const clamped = Math.max(0.3, Math.min(8, scale));
             // Scaler le SVG interne directement — pas le div conteneur
             const svg = document.querySelector('#playerAvatar svg');
             if (svg) {

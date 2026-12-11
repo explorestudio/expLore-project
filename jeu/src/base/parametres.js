@@ -65,7 +65,7 @@
                 "#zoneDetailPanel{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;"
               + "background:rgba(10,8,18,0.55);}"
               + "#zoneDetailPanel.show{display:flex;}"
-              + ".zd-card{font-family:'Crimson Pro','Crimson Text',Georgia,serif;background:#F6F2E8;border:1px solid #9B6D2E;"
+              + ".zd-card{font-family:var(--font-titre);background:#F6F2E8;border:1px solid #9B6D2E;"
               + "border-radius:14px;padding:18px 20px 20px;width:min(320px,86vw);box-shadow:0 10px 40px rgba(0,0,0,0.4);position:relative;}"
               + ".zd-close{position:absolute;top:8px;right:10px;background:none;border:none;font-size:18px;color:#8a5a1e;cursor:pointer;line-height:1;}"
               + ".zd-title{font-size:15px;font-weight:700;color:#6A5028;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;padding-right:22px;line-height:1.2;}"

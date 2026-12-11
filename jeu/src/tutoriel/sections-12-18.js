@@ -1612,7 +1612,7 @@
         // Tilt offset: shift camera center north so player appears in lower third of screen
         const TILT_OFFSET_LAT = 0.0018;
         const ISOMETRIC_TILT = 50;
-        const ISOMETRIC_HEADING = 0;  // keep north-up like Waze default
+        const CAP_INITIAL = 0;   // cap de départ de la mappe : nord en haut (un cap, pas un angle isométrique)
 
         // Génère un polygone circulaire en coordonnées géo.
         // radiusM = rayon en mètres. L'argument « pitch » n'est plus utilisé
@@ -2582,16 +2582,49 @@
                 },
                 // Même cadrage que le suivi (joueur décalé vers le bas de l'écran) :
                 // sans le décalage nord, le premier pas faisait sauter la caméra.
-                center: [playerPos.lng, playerPos.lat + CAM_NORTH_OFFSET],
-                zoom: 17,
-                pitch: ISOMETRIC_TILT,
-                bearing: ISOMETRIC_HEADING,
+                // Caméra façon Pokémon GO (16/11) : centre = joueur, décalé à
+                // l'écran par le padding posé juste après la création.
+                center: [playerPos.lng, playerPos.lat],
+                zoom: CAM_ZOOM_DEFAUT,
+                pitch: _camPitch(CAM_ZOOM_DEFAUT),
+                bearing: CAP_INITIAL,
                 attributionControl: false,
-                maxPitch: 60,
+                maxPitch: 75,
                 maxZoom: 22
             });
 
             map.addControl(new maplibregl.AttributionControl({ compact: true }));
+            map.setPadding(_camPadding());
+            map.on('resize', () => { if (!_viewTransition) map.setPadding(_camPadding()); });
+
+            // Ciel et brume à l'horizon (16/11, façon Pokémon GO). MapLibre 4.4 n'a
+            // pas encore setSky (version 5) : au-delà de la carte, le canvas est
+            // transparent, le ciel est donc un dégradé CSS derrière lui. La brume est
+            // une bande posée sur la limite de la carte (MapLibre s'arrête à 85 % de
+            // l'horizon, cf. transform.getHorizon), au-dessus du canvas et sous les
+            // marqueurs proches.
+            map.getContainer().style.background = 'linear-gradient(to bottom, #7ec8ef 0%, #bfe1f3 25%, #e6f1f7 45%)';
+            const _brume = document.createElement('div');
+            _brume.style.cssText = 'position:absolute;left:0;right:0;top:0;pointer-events:none;z-index:1;display:none;';
+            map.getCanvasContainer().appendChild(_brume);
+            let _brumeY = null;
+            const _majBrume = () => {
+                let y = -1;
+                if (map.getPitch() > 45 && typeof map.transform.getHorizon === 'function') {
+                    const pad = map.getPadding(), H = map.getCanvas().clientHeight;
+                    y = Math.round((pad.top + H - pad.bottom) / 2 - map.transform.getHorizon() / 0.85);
+                }
+                if (y === _brumeY) return;
+                _brumeY = y;
+                if (y < 0) { _brume.style.display = 'none'; return; }
+                _brume.style.display = '';
+                _brume.style.height = (y + 80) + 'px';
+                _brume.style.background = 'linear-gradient(to bottom, rgba(230,241,247,0) 0px, rgba(233,239,242,0.95) '
+                    + y + 'px, rgba(233,239,242,0) ' + (y + 80) + 'px)';
+            };
+            map.on('move', _majBrume);
+            map.on('resize', _majBrume);
+            map.once('load', _majBrume);
 
             // ── Repli hors ligne du style de carte (test 2) ──
             // Tout le jeu s'initialise dans map.on('load') (sauvegarde comprise), et
@@ -2671,6 +2704,251 @@
             const _doigt = v => () => { _geoDoigtPose = v && map.dragPan.isEnabled(); };
             ['touchstart', 'mousedown'].forEach(t => map.getCanvasContainer().addEventListener(t, _doigt(true), { passive: true }));
             ['touchend', 'touchcancel', 'mouseup'].forEach(t => window.addEventListener(t, _doigt(false), { passive: true }));
+
+            // ── Gestes caméra façon Pokémon GO (test2, 16/11) ──
+            // Vue proche seulement (la vue d'ensemble garde les gestes MapLibre) :
+            // deux doigts = pincer pour zoomer + tourner ; un doigt qui glisse fait
+            // tourner la mappe autour du joueur ; molette = zoom (ordinateur).
+            // Jamais de pan : _camAppliquer recentre toujours sur le joueur.
+            (function _camGestes() {
+                const cont = map.getCanvasContainer();
+                cont.style.touchAction = 'none';
+                const doigts = new Map();
+                let g = null, finGeste = 0;
+                const permis = () => _mapViewMode === 'close' && !_viewTransition && !_cameraMoving;
+                const pt = e => { const r = cont.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+                const joueurEcran = () => map.project(_dispLat != null ? [_dispLng, _dispLat] : [playerPos.lng, playerPos.lat]);
+                // (Re)prise du geste à chaque doigt posé ou levé : pas de saut.
+                const ancrer = () => {
+                    const p = [...doigts.values()], b0 = map.getBearing(), z0 = map.getZoom();
+                    if (p.length >= 2) {
+                        g = { deux: true, actif: true, b0, z0,
+                              d0: Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) || 1,
+                              a0: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) };
+                    } else if (p.length === 1) {
+                        const j = joueurEcran();
+                        g = { deux: false, actif: false, b0, z0, x0: p[0].x, y0: p[0].y,
+                              a0: Math.atan2(p[0].y - j.y, p[0].x - j.x) };
+                    } else g = null;
+                };
+                cont.addEventListener('pointerdown', e => {
+                    if (!permis()) return;
+                    doigts.set(e.pointerId, pt(e));
+                    ancrer();
+                });
+                cont.addEventListener('pointermove', e => {
+                    if (!g || !doigts.has(e.pointerId) || !permis()) return;
+                    doigts.set(e.pointerId, pt(e));
+                    const p = [...doigts.values()];
+                    let z = g.z0, b = g.b0;
+                    if (g.deux && p.length >= 2) {
+                        z = g.z0 + Math.log2(Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) / g.d0);
+                        b = g.b0 - (Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) - g.a0) * 180 / Math.PI;
+                    } else if (!g.deux) {
+                        if (!g.actif && Math.hypot(p[0].x - g.x0, p[0].y - g.y0) < 12) return;   // simple tap
+                        g.actif = true;
+                        const j = joueurEcran();
+                        b = g.b0 - (Math.atan2(p[0].y - j.y, p[0].x - j.x) - g.a0) * 180 / Math.PI;
+                    } else return;
+                    _camAppliquer(z, b);
+                });
+                const lever = e => {
+                    if (!doigts.delete(e.pointerId)) return;
+                    if (g && g.actif) finGeste = Date.now();
+                    ancrer();
+                };
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cont.addEventListener(t, lever));
+                // Un glissement qui a tourné la mappe ne doit pas ouvrir le marqueur
+                // sous le doigt au moment où on le lève.
+                cont.addEventListener('click', e => {
+                    if (Date.now() - finGeste < 350) { e.stopPropagation(); e.preventDefault(); }
+                }, true);
+                cont.addEventListener('wheel', e => {
+                    if (!permis()) return;
+                    e.preventDefault();
+                    _camAppliquer(map.getZoom() - e.deltaY * 0.0025, map.getBearing());
+                }, { passive: false });
+            })();
+
+            // ── Perspective et lisibilité des marqueurs (test2, 16/11) ──
+            // 1. Taille selon la profondeur : un marqueur au loin rapetisse comme le
+            //    sol sous lui (rapport des pixels par mètre, perpendiculairement à la
+            //    vue, entre son point et celui du joueur). Recalculé quand la caméra
+            //    bouge seulement.
+            // 2. Ombre au sol, écrasée par l'inclinaison (--sol-y = cos du pitch).
+            // 3. À portée : onde dorée au sol, éclat, flottement. Hors de portée :
+            //    calme (animations en pause) et un peu atténué. Les cercles au sol
+            //    suivent (forts à portée, très légers sinon).
+            // 4. Onde qui part des pieds du joueur.
+            // Animations en transform/opacity seulement (compositeur) : la mappe
+            // n'est jamais redessinée pour elles.
+            (function _profondeur() {
+                const st = document.createElement('style');
+                st.textContent =
+                    '.prof-env{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;transition:opacity .4s;}'
+                  + '.prof-ombre,.prof-anneau{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:-1;}'
+                  + '.prof-ombre::before{content:"";position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;'
+                  +   'background:radial-gradient(closest-side,rgba(24,16,48,.34),rgba(24,16,48,0));transform:scaleY(var(--sol-y,.4));}'
+                  + '.prof-anneau{display:none;}'
+                  + '.prof-anneau::before,.prof-anneau::after{content:"";position:absolute;left:-40px;top:-40px;width:80px;height:80px;'
+                  +   'border-radius:50%;border:2px solid rgba(255,226,140,.95);box-shadow:0 0 12px rgba(255,214,110,.75);'
+                  +   'opacity:0;animation:profOnde 1.8s ease-out infinite;}'
+                  + '.prof-anneau::after{animation-delay:.9s;}'
+                  + '@keyframes profOnde{0%{transform:scaleY(var(--sol-y,.4)) scale(.3);opacity:.95}100%{transform:scaleY(var(--sol-y,.4)) scale(1.1);opacity:0}}'
+                  + '.maplibregl-marker.a-portee .prof-anneau{display:block;}'
+                  + '.maplibregl-marker.a-portee .prof-env>:first-child{filter:drop-shadow(0 0 7px rgba(255,222,130,.9)) brightness(1.1);}'
+                  + '.maplibregl-marker.hors-portee .prof-env{opacity:.82;}'
+                  + '.maplibregl-marker.hors-portee .prof-env *{animation-play-state:paused !important;}'
+                  + '.joueur-onde{position:absolute;left:50%;top:100%;width:0;height:0;pointer-events:none;z-index:-1;}'
+                  + '.joueur-onde::before,.joueur-onde::after{content:"";position:absolute;'
+                  +   'left:calc(var(--onde-r,60px) * -1);top:calc(var(--onde-r,60px) * -1);'
+                  +   'width:calc(var(--onde-r,60px) * 2);height:calc(var(--onde-r,60px) * 2);border-radius:50%;'
+                  +   'border:2px solid rgba(167,139,250,.8);opacity:0;animation:joueurOnde 3.2s ease-out infinite;}'
+                  + '.joueur-onde::after{animation-delay:1.6s;}'
+                  // Ombre au sol sous les pieds de l'avatar (17/11) : sa largeur suit
+                  // l'avatar, sa hauteur est écrasée par l'inclinaison comme celle des marqueurs.
+                  + '.joueur-ombre{position:absolute;left:50%;top:100%;width:90%;aspect-ratio:1;pointer-events:none;z-index:-1;'
+                  +   'border-radius:50%;background:radial-gradient(closest-side,rgba(24,16,48,.42),rgba(24,16,48,0));'
+                  +   'transform:translate(-50%,-50%) scaleY(var(--sol-y,.4));}'
+                  + '@keyframes joueurOnde{0%{transform:scaleY(var(--sol-y,.4)) scale(.12);opacity:.85}100%{transform:scaleY(var(--sol-y,.4)) scale(1);opacity:0}}';
+                document.head.appendChild(st);
+
+                const conteneur = map.getContainer();
+                // Types de marqueurs : liste, objet porteur des coordonnées, rayon, source des cercles.
+                const TYPES = () => [
+                    [typeof poiMarkers !== 'undefined' ? poiMarkers : [], m => m.poi, m => _poiRadius(m.poi), 'poi-circles'],
+                    [typeof dustMarkers !== 'undefined' ? dustMarkers : [], m => m.dust, () => DUST_RADIUS, 'dust-circles'],
+                    [typeof echoMarkers !== 'undefined' ? echoMarkers : [], m => m.echo, () => ECHO_RADIUS, 'echo-circles'],
+                    [typeof orbMarkers !== 'undefined' ? orbMarkers : [], m => m.orb, () => ORB_RADIUS, 'orb-circles'],
+                    [typeof scrollMarkers !== 'undefined' ? scrollMarkers : [], m => m.scroll, () => SCROLL_RADIUS, 'scroll-circles'],
+                    [typeof lootMarkers !== 'undefined' ? lootMarkers : [], m => m.loot, () => SCROLL_RADIUS, 'loot-circles'],
+                    [typeof carnetResourceMarkers !== 'undefined' ? carnetResourceMarkers : [], m => m.pt, () => CARNET_RESOURCE_RADIUS, 'carnet-resource-circles'],
+                    [typeof infoMarkers !== 'undefined' ? infoMarkers : [], m => m.info, () => INFO_RADIUS, null],
+                    [typeof bazarMarkers !== 'undefined' ? bazarMarkers : [], m => m.bazar, () => 30, null],
+                    [typeof panneauMarkers !== 'undefined' ? panneauMarkers : [], m => m.pan, () => PANNEAU_RADIUS, null],
+                ];
+                // Enveloppe posée au point du sol (le marqueur fait 0 × 0) : le visuel
+                // reste son premier enfant, l'ombre et l'onde passent dessous.
+                const envelopper = el => {
+                    let e = el.firstElementChild;
+                    if (e && e.classList.contains('prof-env')) return e;
+                    e = document.createElement('div');
+                    e.className = 'prof-env';
+                    while (el.firstChild) e.appendChild(el.firstChild);
+                    ['prof-ombre', 'prof-anneau'].forEach(c => { const d = document.createElement('div'); d.className = c; e.appendChild(d); });
+                    el.appendChild(e);
+                    return e;
+                };
+                // Pixels par mètre au sol, perpendiculairement à la vue (sans raccourci de profondeur).
+                const pxParMetre = (lng, lat) => {
+                    const az = (map.getBearing() + 90) * Math.PI / 180;
+                    const a = map.project([lng, lat]);
+                    const b = map.project([lng + 10 * Math.sin(az) / (111320 * Math.cos(lat * Math.PI / 180)),
+                                           lat + 10 * Math.cos(az) / 111320]);
+                    return Math.hypot(b.x - a.x, b.y - a.y) / 10;
+                };
+                const joueur = () => (gpsActive && GeoEngine.getDisplay()) || playerPos;
+
+                let attente = false;
+                const majProfondeur = () => {
+                    attente = false;
+                    if (!map || !playerPos) return;
+                    const pitch = map.getPitch();
+                    conteneur.style.setProperty('--sol-y', Math.max(0.2, Math.cos(pitch * Math.PI / 180)).toFixed(3));
+                    const j = joueur();
+                    const ref = pxParMetre(j.lng, j.lat) || 1;
+                    // Onde du joueur : 30 m de rayon, la portée des ressources.
+                    const av = document.getElementById('playerAvatar');
+                    if (av) {
+                        if (!av.querySelector('.joueur-onde')) { const o = document.createElement('div'); o.className = 'joueur-onde'; av.appendChild(o); }
+                        if (!av.querySelector('.joueur-ombre')) { const o = document.createElement('div'); o.className = 'joueur-ombre'; av.appendChild(o); }
+                        av.style.setProperty('--onde-r', Math.round(Math.min(160, 30 * ref)) + 'px');
+                    }
+                    // Zoom (17/11, façon Pokémon GO) : en vue proche, les POI grossissent
+                    // aussi en zoomant, un peu moins vite que la mappe (×1,68 par niveau),
+                    // taille d'origine au zoom de départ.
+                    const fz = (typeof _mapViewMode !== 'undefined' && _mapViewMode === 'close')
+                        ? Math.pow(2, (map.getZoom() - CAM_ZOOM_DEFAUT) * 0.75) : 1;
+                    // Horizon (17/11) : un point au-delà est projeté dans le ciel par
+                    // MapLibre ; son marqueur flottait au-dessus de l'horizon. Masqué
+                    // tant que son point n'est pas sous la ligne d'horizon.
+                    let horizonY = -Infinity;
+                    if (pitch > 45 && typeof map.transform.getHorizon === 'function') {
+                        const pad = map.getPadding(), Hc = map.getCanvas().clientHeight;
+                        horizonY = (pad.top + Hc - pad.bottom) / 2 - map.transform.getHorizon() + 8;
+                    }
+                    for (const [liste, obj] of TYPES()) {
+                        for (const m of liste) {
+                            if (!m || !m.el || m.el.style.display === 'none') continue;
+                            const o = obj(m);
+                            if (!o || o.lat == null) continue;
+                            const env = envelopper(m.el);
+                            const auCiel = map.project([o.lng, o.lat]).y < horizonY ? 'hidden' : '';
+                            if (env.style.visibility !== auCiel) env.style.visibility = auCiel;
+                            const s = pitch < 5 ? 1 : Math.max(0.3, Math.min(2.6, fz * Math.max(0.35, Math.min(1.25, pxParMetre(o.lng, o.lat) / ref))));
+                            const val = s.toFixed(2);
+                            if (env.style.scale !== val) env.style.scale = val;
+                        }
+                    }
+                };
+                const demander = () => { if (!attente) { attente = true; requestAnimationFrame(majProfondeur); } };
+                map.on('move', demander);
+                map.on('load', demander);
+
+                // Portée : toutes les secondes (le joueur bouge sans que la caméra bouge).
+                const etatsCercles = {};
+                const majPortee = () => {
+                    if (!map || !playerPos) return;
+                    for (const [liste, obj, rayon, source] of TYPES()) {
+                        for (const m of liste) {
+                            if (!m || !m.el) continue;
+                            const o = obj(m);
+                            if (!o || o.lat == null) continue;
+                            const ok = m.el.style.display !== 'none'
+                                && _aPortee(getDistance(playerPos.lat, playerPos.lng, o.lat, o.lng), rayon(m));
+                            envelopper(m.el);
+                            m.el.classList.toggle('a-portee', ok);
+                            m.el.classList.toggle('hors-portee', !ok);
+                            if (source && o.id != null && map.getSource(source)) {
+                                const cle = source + '|' + o.id;
+                                if (etatsCercles[cle] !== ok) {
+                                    etatsCercles[cle] = ok;
+                                    try { map.setFeatureState({ source, id: o.id }, { portee: ok }); } catch (e) {}
+                                }
+                            }
+                        }
+                    }
+                };
+                setInterval(majPortee, 1000);
+
+                // Cercles au sol : la valeur posée par le jeu (couleurs jour/nuit
+                // comprises, cf. _applyCaptureLayers) devient celle « à portée » ;
+                // hors de portée, elle tombe au quart, et le trait s'affine.
+                const CERCLES = ['poi-capture-circles', 'dust-capture-circles', 'echo-capture-circles', 'orb-circles',
+                                 'scroll-circles', 'loot-circles', 'carnet-resource-circles'];
+                const base = {};
+                const cerclesPortee = () => {
+                    const enPortee = ['boolean', ['feature-state', 'portee'], false];
+                    const regler = (id, prop, facteur, horsMin) => {
+                        if (!map.getLayer(id)) return;
+                        const v = map.getPaintProperty(id, prop);
+                        if (typeof v === 'number') base[id + prop] = v;
+                        const b = base[id + prop];
+                        if (typeof b !== 'number') return;
+                        map.setPaintProperty(id, prop, ['case', enPortee, b, horsMin != null ? Math.min(b, horsMin) : b * facteur]);
+                    };
+                    CERCLES.forEach(id => {
+                        regler(id, 'fill-opacity', 0);           // hors de portée : rien (16/11)
+                        regler(id + '-stroke', 'line-opacity', 0);
+                        regler(id + '-stroke', 'line-width', 1, 1);
+                    });
+                };
+                if (typeof _applyCaptureLayers === 'function') {
+                    const _appliquerAvant = _applyCaptureLayers;
+                    _applyCaptureLayers = function (k) { _appliquerAvant(k); try { cerclesPortee(); } catch (e) {} };
+                }
+                map.on('load', () => { try { cerclesPortee(); } catch (e) {} majPortee(); });
+            })();
 
             // ---- Player marker (HTML element) ----
             const playerEl = document.createElement('div');
@@ -2822,7 +3100,7 @@
             // Points-souvenirs (v3, §3.4) : couche retirée de la carte le 25/11 (points
             // rémanents incompris). Les données restent enregistrées : la jauge s'en sert.
 
-            map.addSource('poi-circles', {
+            map.addSource('poi-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                 type: 'geojson',
                 data: { type: 'FeatureCollection', features: [] }
             });
@@ -2884,7 +3162,7 @@
             });
 
             // Dust circles (30m)
-            map.addSource('dust-circles', {
+            map.addSource('dust-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                 type: 'geojson',
                 data: {
                     type: 'FeatureCollection',
@@ -2911,7 +3189,7 @@
             });
 
             // Echo circles (30m) — ellipses
-            map.addSource('echo-circles', {
+            map.addSource('echo-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                 type: 'geojson',
                 data: {
                     type: 'FeatureCollection',
@@ -2938,7 +3216,7 @@
             });
 
             // Orb circles (30m)
-            map.addSource('orb-circles', {
+            map.addSource('orb-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                     type: 'geojson',
                     data: { type: 'FeatureCollection', features: ORB_POINTS.map(o => ({ type: 'Feature', properties: { id: o.id, lng: o.lng, lat: o.lat }, geometry: { type: 'Polygon', coordinates: [_geoEllipse(o.lng, o.lat, 30, ISOMETRIC_TILT)] } })) }
                 });
@@ -2957,7 +3235,7 @@
                     paint: { 'line-color': '#67E8F9', 'line-opacity': 0.75, 'line-width': 2 }
                 });
 
-                map.addSource('scroll-circles', {
+                map.addSource('scroll-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                     type: 'geojson',
                     data: { type: 'FeatureCollection', features: SCROLL_POINTS.map(s => ({ type: 'Feature', properties: { id: s.id, lng: s.lng, lat: s.lat }, geometry: { type: 'Polygon', coordinates: [_geoEllipse(s.lng, s.lat, 20, ISOMETRIC_TILT)] } })) }
                 });
@@ -2977,7 +3255,7 @@
                 });
 
                 // Loot circles (~20m)
-                map.addSource('loot-circles', {
+                map.addSource('loot-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                     type: 'geojson',
                     data: { type: 'FeatureCollection', features: LOOT_POINTS.map(l => ({ type: 'Feature', properties: { id: l.id, lng: l.lng, lat: l.lat }, geometry: { type: 'Polygon', coordinates: [_geoEllipse(l.lng, l.lat, 20, ISOMETRIC_TILT)] } })) }
                 });
@@ -3041,7 +3319,7 @@
                 });
 
                 // Carnet resource circles (cassettes/pellicules/encre) — rayon CARNET_RESOURCE_RADIUS (25m)
-                map.addSource('carnet-resource-circles', {
+                map.addSource('carnet-resource-circles', { promoteId: 'id',   // état « à portée » par feature (16/11)
                     type: 'geojson',
                     data: { type: 'FeatureCollection', features: CARNET_RESOURCE_POINTS.map(pt => ({ type: 'Feature', properties: { id: pt.id, lng: pt.lng, lat: pt.lat }, geometry: { type: 'Polygon', coordinates: [_geoEllipse(pt.lng, pt.lat, CARNET_RESOURCE_RADIUS, ISOMETRIC_TILT)] } })) }
                 });
@@ -3142,6 +3420,7 @@
             }); // end map.on('load')
 
             map.on('zoom', updateAvatarScale);
+            updateAvatarScale();   // taille juste dès le départ (avant : seulement au premier zoom, d'où un saut)
 
             POIS.forEach(poi => {
                 const el = document.createElement('div');
@@ -3225,7 +3504,7 @@
                 // Icône cristal SVG
                 const _dustIcon = document.createElement('div');
                 _dustIcon.style.cssText = 'flex-shrink:0;';
-                _dustIcon.innerHTML = '<img src="./main/img/icones/powder.webp" style="width:38px;height:38px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(120,40,220,0.5));" draggable="false"/>';
+                _dustIcon.innerHTML = '<img src="./main/img/icones/powder.webp" style="width:38px;height:38px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px var(--poudre-particule));" draggable="false"/>';
                 const _dPid = 'dust_' + dust.id.replace(/[^a-z0-9]/gi,'');
                 const _dustWrap = _buildPoiVisual(_dPid, {
                     top:    'rgba(192,132,252,0.9)',
@@ -3266,7 +3545,7 @@
                 const inner = document.createElement('div');
                 inner.style.cssText = 'position:absolute;transform:translate(-50%,-62%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
                 const _crIcon = document.createElement('div');
-                _crIcon.style.cssText = 'flex-shrink:0;width:40px;height:40px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));';
+                _crIcon.style.cssText = 'flex-shrink:0;width:40px;height:40px;line-height:1;filter:drop-shadow(0 2px 4px var(--poudre-particule));';
                 _crIcon.innerHTML = '<img src="' + encodeURI(type.image) + '" alt="' + T(type.label || 'ressource') + '" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" draggable="false" onerror="this.style.display=\'none\';"/>';
                 const _crPid = 'carnetres_' + pt.id.replace(/[^a-z0-9]/gi,'');
                 const _crWrap = _buildPoiVisual(_crPid, type.color, _crIcon, 36, 28);
@@ -3342,7 +3621,7 @@
                 const inner = document.createElement('div');
                 inner.style.cssText = 'position:absolute;transform:translate(-50%,-62%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
                 const _oIcon = document.createElement('div');
-                _oIcon.style.cssText = 'flex-shrink:0;filter:drop-shadow(0 0 6px rgba(99,102,241,0.8));';
+                _oIcon.style.cssText = 'flex-shrink:0;filter:drop-shadow(0 0 6px var(--poudre-particule));';
                 _oIcon.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"13\" r=\"10\" fill=\"url(#di_o)\"/><ellipse cx=\"12\" cy=\"13\" rx=\"10\" ry=\"10\" stroke=\"rgba(103,232,249,0.6)\" stroke-width=\"1\"/><ellipse cx=\"9\" cy=\"9\" rx=\"3.5\" ry=\"2.5\" fill=\"rgba(255,255,255,0.35)\" transform=\"rotate(-20 9 9)\"/><circle cx=\"15\" cy=\"16\" r=\"1.2\" fill=\"rgba(255,255,255,0.2)\"/><defs><radialGradient id=\"di_o\" cx=\"38%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#cffafe\"/><stop offset=\"55%\" stop-color=\"#06b6d4\"/><stop offset=\"100%\" stop-color=\"#164e63\"/></radialGradient></defs></svg>";
                 const _oPid = 'orb_' + orb.id.replace(/[^a-z0-9]/gi,'');
                 const _oWrap = _buildPoiVisual(_oPid, {
@@ -3381,7 +3660,7 @@
                 inner.style.cssText = 'position:absolute;transform:translate(-50%,-50%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
                 const _sIcon = document.createElement('div');
                 _sIcon.style.cssText = 'flex-shrink:0;';
-                _sIcon.innerHTML = '<img src="./main/img/icones/parchemin.webp" style="width:48px;height:48px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(180,83,9,0.5));" draggable="false"/>';
+                _sIcon.innerHTML = '<img src="./main/img/icones/parchemin.webp" style="width:48px;height:48px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 5px var(--poudre-particule));" draggable="false"/>';
                 const _sPid = 'scroll_' + scroll.id.replace(/[^a-z0-9]/gi,'');
                 const _sWrap = _buildPoiVisual(_sPid, {
                     top:    'rgba(251,191,36,0.9)',
@@ -3419,7 +3698,7 @@
                 inner.style.cssText = 'position:absolute;transform:translate(-50%,-50%);width:54px;pointer-events:all;cursor:pointer;display:flex;align-items:center;justify-content:center;';
                 const _lIcon = document.createElement('div');
                 _lIcon.style.cssText = 'flex-shrink:0;';
-                _lIcon.innerHTML = '<img src="./main/img/icones/looticon.webp" style="width:40px;height:40px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(180,60,0,0.6));" draggable="false"/>';
+                _lIcon.innerHTML = '<img src="./main/img/icones/looticon.webp" style="width:40px;height:40px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 6px var(--poudre-particule));" draggable="false"/>';
                 const _lPid = 'loot_' + loot.id.replace(/[^a-z0-9]/gi,'');
                 const _lWrap = _buildPoiVisual(_lPid, {
                     top:    'rgba(249,168,212,0.9)',
@@ -3459,7 +3738,41 @@
 
         // Décalage caméra vers le nord pour placer le joueur dans le tiers bas de l'écran
         // ~0.0012° ≈ 130m — ajustable selon le pitch
-        const CAM_NORTH_OFFSET = 0.0008;
+        // (CAM_NORTH_OFFSET retiré le 16/11 : remplacé par le padding, cf. _camPadding)
+
+        // ── Caméra façon Pokémon GO (test2, 16/11) ──
+        // Vue proche : toujours centrée sur le joueur (pas de pan). Le zoom se règle
+        // au pincement entre CAM_ZOOM_MIN et CAM_ZOOM_MAX, et l'inclinaison le suit :
+        // de près on regarde vers l'horizon, en s'éloignant la vue se redresse.
+        // La rotation est manuelle (deux doigts, ou un doigt qui tourne autour du
+        // joueur) : la mappe ne suit plus le cap du téléphone, seul le cône le fait.
+        // Réglage n° 2 (16/11, comparaison avec Pokémon GO) : caméra plus couchée
+        // (horizon visible, ciel et brume), départ plus proche. Au plus loin 55°,
+        // au départ 68°, au plus près 72°. Rétabli le 17/11 (David) après un essai
+        // à 25-35° (lot 6.3 de la charte) : la vue couchée est préférée, au prix
+        // d'une hachure des supertypes plus serrée au loin.
+        const CAM_ZOOM_MIN = 15.8, CAM_ZOOM_MAX = 19.2, CAM_ZOOM_DEFAUT = 17.5;   // départ au milieu de la plage (17/11, avant 18)
+        function _camPitch(z) {
+            const p = z <= 18 ? 55 + (z - 15.8) / 2.2 * 13 : 68 + (z - 18) / 1.2 * 4;
+            return Math.max(55, Math.min(72, p));
+        }
+        let _camZoomProche = CAM_ZOOM_DEFAUT;   // zoom retrouvé au retour de la vue d'ensemble
+        // Place du joueur : vue proche, ses pieds à 69 % de la hauteur de l'écran.
+        // Obtenue par le padding MapLibre (le centre de la caméra EST le joueur) :
+        // exacte à tout zoom, toute inclinaison et toute taille d'écran, là où un
+        // décalage en degrés devait être recalé à chaque réglage.
+        const CAM_JOUEUR_Y = 0.69;
+        function _camPadding(mode) {
+            const H = (map && map.getCanvas().clientHeight) || window.innerHeight;
+            const haut = (mode || _mapViewMode) === 'close' ? Math.round(H * (2 * CAM_JOUEUR_Y - 1)) : 0;
+            return { top: haut, bottom: 0, left: 0, right: 0 };
+        }
+        function _camAppliquer(z, b) {
+            z = Math.max(CAM_ZOOM_MIN, Math.min(CAM_ZOOM_MAX, z));
+            const ll = (gpsActive && GeoEngine.getDisplay()) || playerPos;
+            _camZoomProche = z;
+            map.jumpTo({ zoom: z, pitch: _camPitch(z), bearing: b, center: _geoCentreCamera(ll, b, z) });
+        }
 
         let _cameraMoving = false;
         // Bascule de vue (longue-vue) en cours : tant qu'elle vole, personne ne

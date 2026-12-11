@@ -380,7 +380,9 @@
         // de positionnement, que l'échelle déplacerait.
         let _obPulseEl = null;
         function _obRingPlace(el) {
-            const cible = (el.closest('.maplibregl-marker') && el.firstElementChild) || el;
+            let cible = (el.closest('.maplibregl-marker') && el.firstElementChild) || el;
+            // Enveloppe de perspective (16/11) : le visuel est son premier enfant.
+            if (cible.classList.contains('prof-env') && cible.firstElementChild) cible = cible.firstElementChild;
             if (_obPulseEl === cible && cible.classList.contains('ob-guide-pulse')) return;
             _obPulseClear();
             // Les grandes cibles (vignette, image de la carte) pulsent plus discrètement.

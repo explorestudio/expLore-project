@@ -422,8 +422,9 @@
                 try {
                     map.addSource('geo-halo', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
                     map.addLayer({ id: 'geo-halo', type: 'circle', source: 'geo-halo', paint: {
-                        'circle-color': '#4F46E5', 'circle-opacity': 0.12,
-                        'circle-stroke-color': '#4F46E5', 'circle-stroke-opacity': 0.35, 'circle-stroke-width': 1,
+                        // Discret (16/11) : Pokémon GO n'affiche pas la précision GPS.
+                        'circle-color': '#4F46E5', 'circle-opacity': 0.04,
+                        'circle-stroke-color': '#4F46E5', 'circle-stroke-opacity': 0.14, 'circle-stroke-width': 1,
                         'circle-pitch-alignment': 'map', 'circle-radius': 0
                     } });
                 } catch (e) { return; }   // style pas encore prêt : nouvel essai à l'image suivante
@@ -453,19 +454,21 @@
         let _geoMarche = false;        // animation de marche de l'avatar en cours
 
         // Centre de caméra qui place le joueur au bon endroit pour ce cap de carte.
-        function _geoCentreCamera(ll, bearing) {
-            const off = _mapViewMode === 'close' ? CAM_NORTH_OFFSET : 0, r = bearing * Math.PI / 180;
-            return [ll.lng + off * Math.sin(r) / Math.cos(ll.lat * Math.PI / 180), ll.lat + off * Math.cos(r)];
+        // 16/11 : le décalage vers le bas de l'écran vient du padding (cf. _camPadding) ;
+        // le centre de la caméra est désormais le joueur lui-même. Signature gardée
+        // (cap, zoom) pour les appels existants.
+        function _geoCentreCamera(ll, bearing, zoom) {
+            return [ll.lng, ll.lat];
         }
 
         function _geoCamera(ll, now) {
             const C = GeoEngine.CONFIG;
             const dt = _geoCamT ? Math.min(now - _geoCamT, 1000) : 1000;
             _geoCamT = now;
-            const hdg = GeoEngine.getHeading();
             let b = map.getBearing();
-            // Vue d'ensemble : la carte garde sa rotation (David, 03/11) ; seul le cône suit le cap.
-            const cibleCap = _mapViewMode === 'close' ? (hdg == null ? b : hdg) : b;
+            // Rotation manuelle façon Pokémon GO (16/11) : la carte garde la rotation
+            // choisie au doigt, dans les deux vues ; seul le cône suit le cap.
+            const cibleCap = b;
             const ecartCap = ((cibleCap - b + 540) % 360) - 180;
             // Hystérésis : on ne se met à tourner qu'au-delà de la bande morte, et on
             // tourne jusqu'à être calé à 2° près ; entre les deux, la caméra ne bouge pas.
@@ -537,7 +540,7 @@
             const ll = GeoEngine.getDisplay();
             if (!map || !ll) return;
             const duree = GeoEngine.CONFIG.CAMERA_RECENTER_MS;
-            const bearing = _mapViewMode === 'close' ? (GeoEngine.getHeading() ?? map.getBearing()) : map.getBearing();
+            const bearing = map.getBearing();   // rotation manuelle gardée (16/11)
             _viewTransition = true;
             if (_viewTransitionTimer) clearTimeout(_viewTransitionTimer);
             _viewTransitionTimer = setTimeout(() => { _viewTransitionTimer = null; _viewTransition = false; }, duree + 20);
@@ -562,12 +565,12 @@
             // lui sautait à chaque tick — d'où le tremblement. Même principe que
             // _geoTick côté GPS : on pose, on n'anime pas. Le lissage vient de la
             // fréquence d'appel (rAF, cf. startJoystickMovement).
-            const currentPitch = _mapViewMode === 'far' ? MAP_VIEW.far.pitch : ISOMETRIC_TILT;
-            const offset = _mapViewMode === 'close' ? CAM_NORTH_OFFSET : 0;
+            // Zoom, inclinaison et rotation choisis au doigt sont gardés (16/11).
+            const currentPitch = _mapViewMode === 'far' ? MAP_VIEW.far.pitch : _camPitch(map.getZoom());
             map.easeTo({
-                center:  [playerPos.lng, playerPos.lat + offset],
+                center:  _geoCentreCamera(playerPos, map.getBearing()),
                 pitch:   currentPitch,
-                bearing: ISOMETRIC_HEADING,
+                bearing: map.getBearing(),
                 duration: 0,
                 easing: t => t
             });
@@ -582,9 +585,8 @@
                 _dispLat = playerPos.lat;
                 _dispLng = playerPos.lng;
                 playerMarker.setLngLat([playerPos.lng, playerPos.lat]);
-                const offset0 = _mapViewMode === 'close' ? CAM_NORTH_OFFSET : 0;
-                const pitch0 = _mapViewMode === 'far' ? MAP_VIEW.far.pitch : ISOMETRIC_TILT;
-                map.easeTo({ center: [playerPos.lng, playerPos.lat + offset0], pitch: pitch0, bearing: ISOMETRIC_HEADING, duration: 120, easing: t => t });
+                const pitch0 = _mapViewMode === 'far' ? MAP_VIEW.far.pitch : _camPitch(map.getZoom());
+                map.easeTo({ center: _geoCentreCamera(playerPos, map.getBearing()), pitch: pitch0, bearing: map.getBearing(), duration: 120, easing: t => t });
             }
             _geoStartLoop();
         }
@@ -608,20 +610,17 @@
                 document.getElementById('cardPopup').classList.contains('show') ||
                 document.getElementById('cardDetailView').classList.contains('show')) return;
 
-            let newLat = playerPos.lat;
-            let newLng = playerPos.lng;
-
-            switch (e.key) {
-                case 'ArrowUp':    newLat += MOVE_SPEED; break;
-                case 'ArrowDown':  newLat -= MOVE_SPEED; break;
-                case 'ArrowLeft':  newLng -= MOVE_SPEED; break;
-                case 'ArrowRight': newLng += MOVE_SPEED; break;
-                default: return;
-            }
+            // Flèches relatives à l'écran, comme le joystick (16/11) : la carte peut
+            // être tournée, « haut » = cap de la caméra.
+            const rel = { ArrowUp: 0, ArrowRight: 90, ArrowDown: 180, ArrowLeft: 270 }[e.key];
+            if (rel == null) return;
+            const cap = ((map ? map.getBearing() : 0) + rel + 360) % 360;
+            const r = cap * Math.PI / 180;
 
             e.preventDefault();
-            _capJoystick = { ArrowUp: 0, ArrowRight: 90, ArrowDown: 180, ArrowLeft: 270 }[e.key];
-            playerPos = { lat: newLat, lng: newLng };
+            _capJoystick = cap;
+            playerPos = { lat: playerPos.lat + Math.cos(r) * MOVE_SPEED,
+                          lng: playerPos.lng + Math.sin(r) * MOVE_SPEED / Math.cos(playerPos.lat * Math.PI / 180) };
             if (playerMarker && map) {
                 updatePlayerOnMap();
             }

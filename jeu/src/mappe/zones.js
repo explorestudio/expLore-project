@@ -121,7 +121,7 @@
             const st = document.createElement('style');
             st.id = 'zoneBadgeStyle';
             st.textContent =
-                ".zone-badge{font-family:'Crimson Pro','Crimson Text',Georgia,serif;background:rgba(246,242,232,0.94);"
+                ".zone-badge{font-family:var(--font-titre);background:rgba(246,242,232,0.94);"
               + "border:1px solid #9B6D2E;border-radius:9px;padding:4px 9px 5px;max-width:150px;box-shadow:0 2px 9px rgba(0,0,0,0.20);"
               + "pointer-events:auto;cursor:pointer;text-align:center;user-select:none;}"
               + ".zone-badge-name{font-size:10px;font-weight:600;color:#6A5028;text-transform:uppercase;letter-spacing:0.4px;"

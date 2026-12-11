@@ -247,13 +247,40 @@
 
         const DUST_POINTS = CONTENU.DUST_POINTS;
 
+        // Charte graphique (17/11, reprise de test2 le 11/12) : le pigment vient du
+        // token CSS --supertype-*. `color` reste un hex à 6 chiffres, résolu une fois
+        // au démarrage : les appelants y collent un suffixe d'opacité (`${color}20`)
+        // et MapLibre exige une couleur littérale. Pas de changement de thème en session.
+        const _st = (cle, suffixe) => getComputedStyle(document.documentElement)
+            .getPropertyValue('--supertype-' + cle + (suffixe || '')).trim();
         const SUPERTYPES = {
-            histoire: { name: 'Histoire', color: '#8B5CF6', symbol: '📜' },
-            nature:   { name: 'Nature',   color: '#10B981', symbol: '🌿' },
-            science:  { name: 'Science',  color: '#3B82F6', symbol: '⚗️'  },
-            arts:     { name: 'Arts',     color: '#EC4899', symbol: '🎨' },
-            societe:  { name: 'Société',  color: '#F59E0B', symbol: '🏛️' }
+            nature:   { name: 'Nature',   token: '--supertype-nature',   glyphe: 'feuille', color: _st('nature') },
+            societe:  { name: 'Société',  token: '--supertype-societe',  glyphe: 'fronton', color: _st('societe') },
+            histoire: { name: 'Histoire', token: '--supertype-histoire', glyphe: 'rouleau', color: _st('histoire') },
+            science:  { name: 'Science',  token: '--supertype-science',  glyphe: 'fiole',   color: _st('science') },
+            arts:     { name: 'Arts',     token: '--supertype-arts',     glyphe: 'lyre',    color: _st('arts') }
         };
+        const SUPERTYPE_GLYPHES = {
+          feuille: '<path d="M5 19C5 10 11 5 19 5c0 8-6 14-14 14zM5 19L17 7"/>',
+          fronton: '<path d="M3 10l9-6 9 6zM3 20h18M6 10v9M12 10v9M18 10v9"/>',
+          rouleau: '<path d="M8 4h9v16H7M8 4a2 2 0 1 0 0 4h3M17 20a2 2 0 1 0 0-4h-3"/>',
+          fiole:   '<path d="M10 3h4v5l4 9a3 3 0 0 1-3 4H9a3 3 0 0 1-3-4l4-9zM10 8h4"/>',
+          lyre:    '<path d="M8 20C5 14 6 7 9 4M16 20c3-6 2-13-1-16M7 9h10M7 20h10"/>'
+        };
+        function supertypePastille(cle, taille) {
+          const st = SUPERTYPES[cle];
+          if (!st) return '';
+          const d = taille || 32;
+          return `<span class="st-pastille" style="--st-pigment: var(${st.token}); width:${d}px; height:${d}px">`
+               + `<svg viewBox="0 0 24 24" aria-label="${st.name}">${SUPERTYPE_GLYPHES[st.glyphe]}</svg></span>`;
+        }
+        // Glyphe seul, pour un conteneur qui porte déjà le pigment (badge de la
+        // fiche, orbe et emplacement d'écho) : pas de pastille dans la pastille.
+        function supertypeGlyphe(cle) {
+          const st = SUPERTYPES[cle];
+          if (!st) return '';
+          return `<svg class="st-glyphe" viewBox="0 0 24 24" aria-label="${st.name}">${SUPERTYPE_GLYPHES[st.glyphe]}</svg>`;
+        }
 
 
         // Shared echo SVG icon — used on map markers, orbs, panels
