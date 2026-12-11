@@ -212,7 +212,7 @@
         <nav class="nav-principale nav-sections" id="sections" aria-label="Sections de l'éditeur">
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
-            <button data-section="sons">🔊 Sons du jeu <span class="compte-section" id="compteSons"></span></button>
+            <button data-section="sons">🔊 Sons et musiques <span class="compte-section" id="compteSons"></span></button>
         </nav>
         <div class="etat-brouillon" id="etatBrouillon"></div>
         <div class="disposition">
@@ -339,7 +339,7 @@
         // Compteurs des onglets de section
         $('compteCartes').textContent = toutesLesCartes().length;
         $('compteGrappes').textContent = Object.keys(C.GRAPPE_QUESTS || {}).length;
-        $('compteSons').textContent = Object.keys(C.BRUITAGES || {}).length + ' / ' + window.MODELES.bruitagesMoments.length;
+        $('compteSons').textContent = (Object.keys(C.BRUITAGES || {}).length + Object.keys(C.MUSIQUES || {}).length) + ' / ' + (window.MODELES.bruitagesMoments.length + window.MODELES.musiquesMoments.length);
         const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
         let html = '', groupePrec = null;
         if (section === 'cartes') for (const { carte: c, groupe } of toutesLesCartes()) {
@@ -405,22 +405,30 @@
         return false;
     }
 
-    // ══════════ Sons du jeu (BRUITAGES, 11/12/2026) ══════════
-    // Le code du jeu fixe les moments (src/base/bruitages.js) ; ici, le son de
-    // chacun et son volume : BRUITAGES[moment] = { url, volume, source, nom }.
+    // ══════════ Sons et musiques du jeu (BRUITAGES, MUSIQUES — 11/12/2026) ══════════
+    // Le code du jeu fixe les moments : sons (src/base/bruitages.js) et écrans à
+    // musique (src/base/musique.js). Ici, le fichier de chacun et son volume :
+    // BRUITAGES[moment] / MUSIQUES[écran] = { url, volume, source, nom }.
+    // Clés internes préfixées : « b:poussiere » (son), « m:qg » (musique).
     // La bibliothèque (sons Mixkit, catalogue.json) est dans l'espace PRIVÉ
     // « bibliotheque » (licence : pas de redistribution des sons seuls) ; un son
-    // attribué est copié dans l'espace public « images » (dossier bruitages/),
-    // le seul que le jeu lit. « Importer mon son » y dépose un fichier de David.
+    // attribué est copié dans l'espace public « images » (bruitages/), le seul
+    // que le jeu lit. Les musiques sont importées par David (musiques/).
     const MOMENTS_SONS = window.MODELES.bruitagesMoments;
+    const MOMENTS_MUSIQUES = window.MODELES.musiquesMoments;
+    const TAILLE_MAX = { b: 8, m: 15 };          // Mo (espace « images », cf. supabase/09)
     let biblio = null;                    // { sons: [{ id, titre, famille, duree, fichier }] } ; { absente: true } si non importée
     const lecteur = new Audio();
     const BIBLIO_LOCALE = '../ecoute-sons/';   // maquette : le dossier local (hors dépôt)
+    const tableDe = (k) => k.startsWith('m:') ? courant.mus : courant.obj;
+    const idDe = (k) => k.slice(2);
+    const reglageDe = (k) => tableDe(k)[idDe(k)];
 
     function ouvrirSons() {
         avertiQuitter = false;
         fermerApercu();
-        courant = { sorte: 'sons', instantane: A.copie(C.BRUITAGES || {}), obj: A.copie(C.BRUITAGES || {}), modifie: false, erreurs: {},
+        courant = { sorte: 'sons', instantane: A.copie({ b: C.BRUITAGES || {}, m: C.MUSIQUES || {} }),
+                    obj: A.copie(C.BRUITAGES || {}), mus: A.copie(C.MUSIQUES || {}), modifie: false, erreurs: {},
                     choisir: null, filtre: '', famille: '' };
         dessinerFormulaire();
         dessinerListe();
@@ -453,9 +461,14 @@
     }
     const extension = (nom, type) => ((/\.(mp3|m4a|aac|ogg|wav)$/i.exec(nom || '') || [])[1] || (/wav/.test(type) ? 'wav' : /ogg/.test(type) ? 'ogg' : 'mp3')).toLowerCase();
     const typeAudio = (ext) => ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' }[ext] || 'audio/mpeg');
+    function poser(k, r) {
+        const avant = reglageDe(k) || {};
+        tableDe(k)[idDe(k)] = Object.assign(r, { volume: avant.volume == null ? 1 : avant.volume });
+        courant.modifie = true;
+    }
 
     // Copie un son de la bibliothèque dans l'espace public et l'attribue.
-    async function attribuerBiblio(mid, son) {
+    async function attribuerBiblio(k, son) {
         let url;
         if (MAQUETTE) url = BIBLIO_LOCALE + 'sons/' + son.fichier;
         else {
@@ -467,24 +480,21 @@
             if (up.error) throw up.error;
             url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
         }
-        const avant = courant.obj[mid] || {};
-        courant.obj[mid] = { url, volume: avant.volume == null ? 1 : avant.volume, source: son.id, nom: son.titre };
-        courant.modifie = true;
+        poser(k, { url, source: son.id, nom: son.titre });
     }
-    async function importerMonSon(mid, fichier) {
-        if (fichier.size > 8 * 1024 * 1024) throw new Error('fichier trop lourd (8 Mo au plus)');
+    async function importerFichier(k, fichier) {
+        const sorte = k[0], max = TAILLE_MAX[sorte];
+        if (fichier.size > max * 1024 * 1024) throw new Error('fichier trop lourd (' + max + ' Mo au plus)');
         const ext = extension(fichier.name, fichier.type);
         let url;
         if (MAQUETTE) url = URL.createObjectURL(fichier);
         else {
-            const chemin = 'bruitages/perso/' + Date.now() + '.' + ext;
+            const chemin = (sorte === 'm' ? 'musiques/' : 'bruitages/perso/') + Date.now() + '.' + ext;
             const up = await session.client.storage.from('images').upload(chemin, fichier, { contentType: typeAudio(ext), cacheControl: '31536000' });
             if (up.error) throw up.error;
             url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
         }
-        const avant = courant.obj[mid] || {};
-        courant.obj[mid] = { url, volume: avant.volume == null ? 1 : avant.volume, source: 'perso', nom: fichier.name };
-        courant.modifie = true;
+        poser(k, { url, source: 'perso', nom: fichier.name });
     }
     // Import de la bibliothèque : le dossier ecoute-sons (catalogue.json + sons/).
     async function importerBiblio(fichiers) {
@@ -512,40 +522,44 @@
         return { fait, ko, total };
     }
 
+    // Un bloc par moment (son) ou par écran (musique).
+    function htmlMoment(k, titre) {
+        const s = reglageDe(k), musique = k[0] === 'm';
+        const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
+        const vide = musique ? (idDe(k) === 'mappe' ? 'musique d\'origine du jeu' : 'même musique que la mappe') : 'muet';
+        let h = '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(titre) + ' <code>' + esc(idDe(k)) + '</code>' +
+            (s && s.url ? '<span class="etat on">' + (musique ? 'musique choisie' : 'son attribué') + '</span>' : '<span class="etat off">' + vide + '</span>') + '</div>';
+        if (s && s.url) {
+            h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px;flex-wrap:wrap">' +
+                '<button class="bouton second petit" data-sn-ecouter="' + k + '">▶</button>' +
+                '<span>' + esc(s.nom || s.source || 'fichier') + (s.source === 'perso' ? ' <span class="sous">(importé)</span>' : '') + '</span>' +
+                '<label class="sous" style="display:flex;align-items:center;gap:6px">Volume <input type="range" min="0" max="100" step="5" value="' + vol + '" data-sn-vol="' + k + '"> <span data-sn-volval="' + k + '">' + vol + ' %</span></label>' +
+                '</div>';
+        }
+        h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+            (musique ? '' : '<button class="bouton second petit" data-sn-choisir="' + k + '">' + (courant.choisir === k ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>') +
+            '<label class="bouton second petit" style="cursor:pointer">' + (musique ? 'Importer une musique' : 'Importer mon son') +
+            '<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + k + '" style="display:none"></label>' +
+            (s ? '<button class="bouton second petit" data-sn-retirer="' + k + '">Retirer</button>' : '') + '</div>';
+        if (courant.choisir === k) h += htmlChoixBiblio(k);
+        return h + '</div>';
+    }
     function dessinerSons() {
-        const O = courant.obj;
-        let h = '<h2>🔊 Sons du jeu</h2><p class="aide">Chaque moment ci-dessous est déclenché par le code du jeu ; ici, tu choisis son son et son volume. ' +
-            'Un moment sans son reste muet. Les joueurs règlent le volume général dans Paramètres › Son. Un moment nouveau demande du code (et une APK).</p>';
-        // Bibliothèque
-        h += '<div class="sons-biblio"><span class="titre">📚 Bibliothèque</span>';
+        let h = '<h2>🔊 Sons et musiques du jeu</h2><p class="aide">Le code du jeu décide <i>quand</i> un son part ou quelle musique accompagne un écran ; ici, tu choisis <i>quel</i> fichier et à quel volume. ' +
+            'Les joueurs règlent le volume général dans Paramètres › Son. Un moment ou un écran nouveau demande du code (et une APK).</p>';
+        // Musiques
+        h += '<h3>Musiques <span class="sous" style="text-transform:none;letter-spacing:0">· une par écran, en boucle, avec un fondu au changement d\'écran · ' + TAILLE_MAX.m + ' Mo au plus</span></h3>';
+        h += '<div class="moments">' + MOMENTS_MUSIQUES.map(m => htmlMoment('m:' + m.id, m.titre)).join('') + '</div>';
+        // Sons
+        h += '<h3>Sons <span class="sous" style="text-transform:none;letter-spacing:0">· courts, à chaque action</span></h3>';
+        h += '<div class="sons-biblio"><span class="titre">📚 Bibliothèque de sons</span>';
         if (!biblio) h += '<span class="sous">Chargement…</span>';
         else if (biblio.absente) h += '<p class="sous">Pas encore importée' + (MAQUETTE ? ' (maquette : dossier ecoute-sons absent).' : '. Choisis le dossier <code>D:\\ExpLore-project\\jeu\\ecoute-sons</code> : ses sons vont dans l\'espace privé de Supabase (une seule fois).') + '</p>';
         else h += '<span class="sous">' + biblio.sons.length + ' sons' + (biblio.source ? ' · ' + esc(biblio.source) : '') + '</span>';
         if (!MAQUETTE) h += '<label class="bouton second petit" style="display:inline-block;cursor:pointer">' + (biblio && !biblio.absente ? 'Réimporter' : 'Importer') +
             ' la bibliothèque<input type="file" id="snImportBiblio" webkitdirectory directory multiple style="display:none"></label>';
         h += '</div>';
-        h += '<div class="moments">';
-        // Moments
-        for (const m of MOMENTS_SONS) {
-            const s = O[m.id];
-            const vol = s && s.volume != null ? Math.round(s.volume * 100) : 100;
-            h += '<div class="moment-son' + (s && s.url ? '' : ' muet') + '"><div class="moment-titre">' + esc(m.titre) + ' <code>' + esc(m.id) + '</code>' +
-                (s && s.url ? '<span class="etat on">son attribué</span>' : '<span class="etat off">muet</span>') + '</div>';
-            if (s && s.url) {
-                h += '<div class="rangee" style="display:flex;grid-template-columns:none;align-items:center;gap:8px;flex-wrap:wrap">' +
-                    '<button class="bouton second petit" data-sn-ecouter="' + m.id + '">▶</button>' +
-                    '<span>' + esc(s.nom || s.source || 'son') + (s.source === 'perso' ? ' <span class="sous">(importé)</span>' : '') + '</span>' +
-                    '<label class="sous" style="display:flex;align-items:center;gap:6px">Volume <input type="range" min="0" max="100" step="5" value="' + vol + '" data-sn-vol="' + m.id + '"> <span data-sn-volval="' + m.id + '">' + vol + ' %</span></label>' +
-                    '</div>';
-            }
-            h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
-                '<button class="bouton second petit" data-sn-choisir="' + m.id + '">' + (courant.choisir === m.id ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>' +
-                '<label class="bouton second petit" style="cursor:pointer">Importer mon son<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + m.id + '" style="display:none"></label>' +
-                (s ? '<button class="bouton second petit" data-sn-retirer="' + m.id + '">Retirer</button>' : '') + '</div>';
-            if (courant.choisir === m.id) h += htmlChoixBiblio(m.id);
-            h += '</div>';
-        }
-        h += '</div>';
+        h += '<div class="moments">' + MOMENTS_SONS.map(m => htmlMoment('b:' + m.id, m.titre)).join('') + '</div>';
         h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
             '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
         $('formulaire').innerHTML = h;
@@ -553,12 +567,12 @@
         $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirSons(); };
         brancherSons();
     }
-    function htmlChoixBiblio(mid) {
+    function htmlChoixBiblio(k) {
         if (!biblio || biblio.absente) return '<p class="sous">Importe d\'abord la bibliothèque.</p>';
         const familles = [...new Set(biblio.sons.map(s => s.famille))];
         const q = courant.filtre.toLowerCase();
         const sons = biblio.sons.filter(s => (!courant.famille || s.famille === courant.famille) && (!q || (s.titre + ' ' + s.id).toLowerCase().includes(q)));
-        const actuel = (courant.obj[mid] || {}).source;
+        const actuel = (reglageDe(k) || {}).source;
         let h = '<div style="background:#ffffff08;border-radius:10px;padding:10px;margin-top:8px">' +
             '<div class="rangee" style="display:flex;grid-template-columns:none;gap:8px"><input type="text" id="snFiltre" placeholder="Chercher un son…" value="' + esc(courant.filtre) + '">' +
             '<select id="snFamille"><option value="">Toutes les familles</option>' + familles.map(f => '<option' + (f === courant.famille ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></div>' +
@@ -582,16 +596,16 @@
         F.onclick = (e) => {
             const t = e.target.closest('button'); if (!t) return;
             const d = t.dataset;
-            if (d.snEcouter) { const s = courant.obj[d.snEcouter]; if (s) ecouter(s.url, s.volume); }
+            if (d.snEcouter) { const s = reglageDe(d.snEcouter); if (s) ecouter(s.url, s.volume); }
             else if (d.snChoisir) { courant.choisir = courant.choisir === d.snChoisir ? null : d.snChoisir; dessinerSons(); }
-            else if (d.snRetirer) { delete courant.obj[d.snRetirer]; courant.modifie = true; dessinerSons(); }
-            else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (courant.obj[courant.choisir] || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
-            else if (d.snPrendre) { const s = parId(d.snPrendre), mid = courant.choisir; if (s && mid) occupe(async () => { await attribuerBiblio(mid, s); courant.choisir = null; }, 'Son attribué (à enregistrer dans le brouillon).'); }
+            else if (d.snRetirer) { delete tableDe(d.snRetirer)[idDe(d.snRetirer)]; courant.modifie = true; dessinerSons(); }
+            else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (reglageDe(courant.choisir) || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
+            else if (d.snPrendre) { const s = parId(d.snPrendre), k = courant.choisir; if (s && k) occupe(async () => { await attribuerBiblio(k, s); courant.choisir = null; }, 'Son attribué (à enregistrer dans le brouillon).'); }
         };
         F.oninput = (e) => {
             const t = e.target;
             if (t.dataset.snVol) {
-                const s = courant.obj[t.dataset.snVol]; if (!s) return;
+                const s = reglageDe(t.dataset.snVol); if (!s) return;
                 s.volume = Math.round(Number(t.value)) / 100; courant.modifie = true;
                 const v = F.querySelector('[data-sn-volval="' + t.dataset.snVol + '"]'); if (v) v.textContent = t.value + ' %';
             } else if (t.id === 'snFiltre') {
@@ -602,9 +616,9 @@
         };
         F.onchange = (e) => {
             const t = e.target;
-            if (t.dataset.snVol) { const s = courant.obj[t.dataset.snVol]; if (s) ecouter(s.url, s.volume); }
+            if (t.dataset.snVol) { const s = reglageDe(t.dataset.snVol); if (s) ecouter(s.url, s.volume); }
             else if (t.id === 'snFamille') { courant.famille = t.value; dessinerSons(); }
-            else if (t.dataset.snFichier && t.files[0]) { const mid = t.dataset.snFichier, f = t.files[0]; occupe(() => importerMonSon(mid, f), 'Son importé (à enregistrer dans le brouillon).'); }
+            else if (t.dataset.snFichier && t.files[0]) { const k = t.dataset.snFichier, f = t.files[0]; occupe(() => importerFichier(k, f), 'Fichier importé (à enregistrer dans le brouillon).'); }
             else if (t.id === 'snImportBiblio' && t.files.length) occupe(async () => {
                 const r = await importerBiblio(t.files);
                 message('Bibliothèque importée : ' + r.fait + ' / ' + r.total + ' sons' + (r.ko ? ' (' + r.ko + ' en échec : réimporte pour les reprendre)' : '') + '.', r.ko ? 'ko' : 'ok');
@@ -612,15 +626,15 @@
         };
     }
     async function enregistrerSons() {
-        const obj = A.copie(courant.obj);
-        const app = (D) => { D.BRUITAGES = obj; };
+        const obj = A.copie(courant.obj), mus = A.copie(courant.mus);
+        const app = (D) => { D.BRUITAGES = obj; D.MUSIQUES = mus; };
         $('boutonEnregistrer').disabled = true;
         message('Enregistrement…');
         try {
             if (MAQUETTE) app(C);
-            else await enregistrerEnLigne(null, { extraire: (D) => D.BRUITAGES, appliquer: app, verifier: true });
+            else await enregistrerEnLigne(null, { extraire: (D) => ({ b: D.BRUITAGES || {}, m: D.MUSIQUES || {} }), appliquer: app, verifier: true });
             courant.modifie = false;
-            courant.instantane = A.copie(obj);
+            courant.instantane = A.copie({ b: obj, m: mus });
             dessinerSons();
             dessinerListe();
             message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');

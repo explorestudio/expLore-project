@@ -5,6 +5,30 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Musiques par écran ; page Publier en tuiles
+
+**Accord de David** (lot S du plan « Monde », voir mémoire).
+
+- **Jeu** (`src/base/musique.js`) : MUSIQUES_MOMENTS = mappe, qg, explorium,
+  collection, carnet, intro. L'écran au premier plan est relevé toutes les
+  0,6 s (classes `show` des écrans, cinématique) ; changement de piste =
+  fondu (baisse, changement, remontée). Un écran sans musique garde celle
+  de la mappe ; sans musique de mappe, la piste d'origine
+  (`main/audio/ambient_bg_1.m4a`). Volume par écran (facteur), baisse
+  pendant les voix du carnet et pause des médias conservées.
+- **Éditeur** : l'onglet devient « Sons et musiques » (musiques en haut,
+  importées par David ; sons en dessous, bibliothèque ou import). Garde-fou
+  de construction étendu aux musiques (`musiquesMoments` de modeles.js).
+- **Supabase** : `09-musiques.sql` (à exécuter) monte la limite de l'espace
+  « images » à 15 Mo.
+- **Écarté** : deux lecteurs audio en fondu croisé simultané (plus lourd ;
+  le fondu baisse-puis-monte suffit pour des ambiances).
+- **Page Publier** : trois tuiles d'état (chez les joueurs, dans l'éditeur,
+  numéro affiché) et une phrase de circuit, à la place de trois blocs de
+  texte.
+
+---
+
 ## 11/12/2026 — Numéro affiché : v[appli].[contenu]
 
 **Proposé par David.**

@@ -306,5 +306,15 @@ window.MODELES = (function () {
         { id: 'erreur',           titre: 'Impossible / erreur' },
     ];
 
-    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments };
+    // Écrans qui ont une musique. COPIE de MUSIQUES_MOMENTS (src/base/musique.js).
+    const musiquesMoments = [
+        { id: 'mappe',      titre: 'Mappe (musique de base)' },
+        { id: 'qg',         titre: 'QG' },
+        { id: 'explorium',  titre: 'Explorium' },
+        { id: 'collection', titre: 'Collection' },
+        { id: 'carnet',     titre: 'Carnet' },
+        { id: 'intro',      titre: 'Intro (cinématique)' },
+    ];
+
+    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments, musiquesMoments };
 })();

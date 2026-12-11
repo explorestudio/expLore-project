@@ -6,6 +6,22 @@
         // fin de cinématique (start()). Sur une partie déjà entamée, la
         // cinématique ne rejoue pas — on reprend au premier tap.
         // ══════════════════════════════════════════════════════════════
+        // Musiques par écran (11/12/2026) : le CODE dit quel écran est à l'écran,
+        // le CONTENU dit quelle musique et à quel volume : CONTENU.MUSIQUES[moment]
+        // = { url, volume } (éditeur, « Sons et musiques du jeu »). Un écran sans
+        // musique garde celle de la mappe ; sans musique de mappe, la piste
+        // d'origine (main/audio/ambient_bg_1.m4a). Changement d'écran = fondu.
+        // COPIE dans tableau-de-bord/modeles.js (musiquesMoments) : la construction
+        // vérifie qu'elles concordent.
+        const MUSIQUES_MOMENTS = [
+            { id: 'mappe',      titre: 'Mappe (musique de base)' },
+            { id: 'qg',         titre: 'QG' },
+            { id: 'explorium',  titre: 'Explorium' },
+            { id: 'collection', titre: 'Collection' },
+            { id: 'carnet',     titre: 'Carnet' },
+            { id: 'intro',      titre: 'Intro (cinématique)' },
+        ];
+
         const BgMusic = (function () {
             const KEY_ENABLED = 'lyon_cards_music_enabled';
             const KEY_VOLUME  = 'lyon_cards_music_volume';
@@ -45,6 +61,8 @@
 
             function init() {
                 audioEl = document.getElementById('bgMusic');
+                // Piste de la mappe réglée dans l'éditeur, s'il y en a une.
+                if (audioEl && _url('mappe') !== PISTE_ORIGINE) audioEl.src = _url('mappe');
                 btn     = document.getElementById('bgMusicToggle');
                 if (!audioEl || !btn) return;
 
@@ -67,7 +85,8 @@
             // Volume cible du moment : atténué si une entrée du carnet joue.
             function _target() {
                 if (suspendu) return 0;
-                return ducked ? volume * DUCK_RATIO : volume;
+                const v = volume * _facteur();
+                return ducked ? v * DUCK_RATIO : v;
             }
 
             // Réglage depuis le panneau paramètres.
@@ -211,6 +230,51 @@
                     _fadeTo(_target(), FADE_UP);
                 }
             }
+
+            // ── Piste par écran ──
+            const PISTE_ORIGINE = './main/audio/ambient_bg_1.m4a';
+            let ecran = 'mappe';
+            const _musiques = () => (window.CONTENU && CONTENU.MUSIQUES) || {};
+            function _reglage(m) {
+                const M = _musiques();
+                return (M[m] && M[m].url) ? M[m] : (M.mappe && M.mappe.url ? M.mappe : null);
+            }
+            function _url(m) { const r = _reglage(m); return r ? r.url : PISTE_ORIGINE; }
+            function _facteur() {
+                const r = _reglage(ecran);
+                return (r && r.volume != null) ? Math.max(0, Math.min(1, Number(r.volume))) : 1;
+            }
+            // Écran au premier plan, du plus prioritaire au moins prioritaire.
+            function _ecranVisible() {
+                if (_introPlaying()) return 'intro';
+                const montre = (id) => { const el = document.getElementById(id); return !!(el && el.classList.contains('show')); };
+                if (montre('journalScreen')) return 'carnet';
+                if (montre('voutV2Screen')) return 'explorium';
+                if (montre('collectionsPanel')) return 'collection';
+                if (montre('studioScreen')) return 'qg';
+                return 'mappe';
+            }
+            let changeEnCours = false;
+            function _suivreEcran() {
+                if (!audioEl || changeEnCours) return;
+                const m = _ecranVisible();
+                if (m === ecran) return;
+                const avant = _url(ecran), apres = _url(m);
+                ecran = m;
+                if (avant === apres) { if (enabled && !suspendu) _fadeTo(_target(), FADE_UP); return; }
+                const joue = enabled && !suspendu && !audioEl.paused;
+                if (!joue) { audioEl.src = apres; return; }     // reprendra sur la bonne piste
+                changeEnCours = true;
+                _fadeTo(0, FADE_DOWN);
+                setTimeout(function () {
+                    audioEl.src = apres;
+                    audioEl.volume = 0;
+                    audioEl.play().catch(function () {});
+                    _fadeTo(_target(), FADE_UP * 1.5);
+                    changeEnCours = false;
+                }, FADE_DOWN + 60);
+            }
+            setInterval(_suivreEcran, 600);
 
             return { init: init, toggle: toggle, start: start,
                      setVolume: setVolume, syncSettings: syncSettings,
