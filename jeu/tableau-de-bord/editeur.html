@@ -71,6 +71,23 @@
     input.court { width: 70px; display: inline-block; margin: 0 6px; }
 
     /* Onglets Fiche / Carnet */
+    /* Onglet Monde (11/12) : aperçu caméra et carte des zones et points */
+    .apercu-tel { width: 230px; }
+    .tel { position: relative; width: 230px; height: 440px; border-radius: 26px; border: 6px solid #0b0716; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); background: #0b0716; }
+    .tel-ecran { position: absolute; inset: 0; }
+    .tel-joueur { position: absolute; left: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #c08a1e; border: 2px solid #fff; box-shadow: 0 0 0 4px rgba(192,138,30,.3); pointer-events: none; }
+    .monde-outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .seg-monde { display: inline-flex; background: var(--surface-1); border: 1px solid var(--surface-3); border-radius: 10px; padding: 3px; gap: 2px; }
+    .seg-monde button { background: none; border: 1px solid transparent; color: var(--text-secondary); border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+    .seg-monde button.actif { background: rgba(192,138,30,.16); color: #e0b25a; border-color: rgba(192,138,30,.45); font-weight: 600; }
+    #mondeTypeAjout { width: auto; }
+    .monde-calques { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 8px; font-size: 13px; }
+    .monde-calques label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .pastille-couleur { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #0006; margin-right: 4px; vertical-align: middle; }
+    .monde-carte-cadre { position: relative; }
+    #mondeCarte { height: 600px; border-radius: 10px; overflow: hidden; }
+    .monde-panneau { position: absolute; top: 10px; left: 10px; width: 250px; background: rgba(28,20,48,.94); border: 1px solid var(--surface-3); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+    .monde-panneau .champ input, .monde-panneau .champ select { width: 100%; }
     /* Onglet Sons (11/12) : un bloc par moment, la bibliothèque à part. */
     .sons-biblio { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
     .sons-biblio .titre { font-weight: 600; }
@@ -659,13 +676,14 @@
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
     }
 
-    // ══════════ Monde (MONDE — 11/12/2026, lot M1) ══════════
-    // Réglages du terrain : caméra, collecte, réapparition des ressources.
+    // ══════════ Monde (MONDE — 11/12/2026, lots M1 et M2) ══════════
+    // Réglages du terrain : caméra (avec aperçu), collecte, réapparition, zones
+    // (dense / intermédiaire / périphérique) et points des ressources sur la carte.
     // Valeurs par défaut : ../config/monde-defaut.json (la même source que le jeu).
     // Le jeu remplace toute valeur incohérente par la valeur par défaut.
     let MONDE_DEFAUT = null;
     const CHAMPS_MONDE = {
-        camera: { titre: '🎥 Caméra', aide: 'Vue proche de la mappe, façon Pokémon GO. Le joueur pince pour zoomer entre le minimum et le maximum ; l\'inclinaison suit le zoom, en deux segments (loin → milieu → près).', champs: [
+        camera: { titre: '🎥 Caméra', aide: 'Vue proche de la mappe, façon Pokémon GO. Le joueur pince pour zoomer entre le plus loin et le plus près ; l\'inclinaison suit le zoom, en deux segments (loin → milieu → près).', champs: [
             ['zoomMin', 'Zoom le plus loin', '', 10, 22, 0.1], ['zoomMax', 'Zoom le plus près', '', 10, 22, 0.1],
             ['zoomDepart', 'Zoom au lancement', '', 10, 22, 0.1], ['zoomMilieu', 'Zoom « milieu »', 'où l\'inclinaison vaut sa valeur du milieu', 10, 22, 0.1],
             ['inclinaisonLoin', 'Inclinaison au plus loin', '°', 0, 85, 1], ['inclinaisonMilieu', 'Inclinaison au milieu', '°', 0, 85, 1],
@@ -674,6 +692,19 @@
             ['rayonCarte', 'Rayon de collecte d\'une carte', 'm', 10, 300, 1], ['poudreMin', 'Poudre gagnée : minimum', '', 0, 10000, 1], ['poudreMax', 'Poudre gagnée : maximum', '', 0, 10000, 1]] },
     };
     const TYPES_REAPPARITION = [['poudre', 'Poudre'], ['orbe', 'Orbes'], ['parchemin', 'Parchemins'], ['butin', 'Butin mystère'], ['ressource', 'Encre, pellicule, cassette']];
+    // Points de la carte. « modifiable » : déplacer, ajouter, retirer ici ; sinon affichés seulement.
+    const TYPES_POINTS = [
+        { cle: 'DUST_POINTS', nom: 'Poudre', couleur: '#b37cf5', prefixe: 'dust', modifiable: true },
+        { cle: 'ORB_POINTS', nom: 'Orbes', couleur: '#6c8cff', prefixe: 'orb', modifiable: true },
+        { cle: 'SCROLL_POINTS', nom: 'Parchemins', couleur: '#e0a63a', prefixe: 'scroll', modifiable: true, neuf: { name: 'Parchemin' } },
+        { cle: 'LOOT_POINTS', nom: 'Butin mystère', couleur: '#f07aa8', prefixe: 'loot', modifiable: true },
+        { cle: 'CARNET_RESOURCE_POINTS', nom: 'Ressources (encre…)', couleur: '#5fb98b', prefixe: 'carnet_r', modifiable: true },
+        { cle: 'POIS', nom: 'Cartes (lieux)', couleur: '#ffffff', modifiable: false, aide: 'se déplace dans la fiche de la carte' },
+        { cle: 'INFO_POINTS', nom: 'Points d\'information', couleur: '#9fd3ff', modifiable: false },
+        { cle: 'PANNEAU_POINTS', nom: 'Panneaux', couleur: '#c9a45c', modifiable: false },
+    ];
+    const TYPES_ZONES = { dense: { nom: 'Dense', couleur: '#eb6263' }, intermediaire: { nom: 'Intermédiaire', couleur: '#e0a63a' }, peripherique: { nom: 'Périphérique', couleur: '#5fb98b' } };
+    let carteMonde = null, apercuCam = null;
 
     async function ouvrirMonde() {
         avertiQuitter = false;
@@ -682,10 +713,25 @@
             try { const r = await fetch('../config/monde-defaut.json', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); MONDE_DEFAUT = await r.json(); }
             catch (e) { $('formulaire').innerHTML = '<p class="etat ko">Valeurs par défaut illisibles : ' + esc(e.message || e) + '</p>'; return; }
         }
-        const fusion = (d, c) => { const o = A.copie(d); for (const k of Object.keys(o)) if (c && c[k] != null) o[k] = (typeof o[k] === 'object') ? fusion(o[k], c[k]) : c[k]; return o; };
-        courant = { sorte: 'monde', instantane: A.copie(C.MONDE || null), obj: fusion(MONDE_DEFAUT, C.MONDE || {}), modifie: false, erreurs: {} };
+        const fusion = (d, c) => {
+            if (Array.isArray(d)) return Array.isArray(c) ? A.copie(c) : A.copie(d);
+            const o = A.copie(d);
+            for (const k of Object.keys(o)) if (c && c[k] != null) o[k] = (typeof o[k] === 'object') ? fusion(o[k], c[k]) : c[k];
+            return o;
+        };
+        const points = {};
+        for (const t of TYPES_POINTS) if (t.modifiable) points[t.cle] = A.copie(C[t.cle] || []);
+        courant = { sorte: 'monde', instantane: A.copie(instantaneMonde(C)), obj: fusion(MONDE_DEFAUT, C.MONDE || {}), points, modifie: false, erreurs: {},
+                    calques: Object.fromEntries(TYPES_POINTS.map(t => [t.cle, true])), quartiers: false,
+                    mode: 'choisir', typeAjout: 'DUST_POINTS', selection: null, trace: null };
         dessinerFormulaire();
         dessinerListe();
+    }
+    // Ce que l'onglet modifie dans le contenu (pour détecter un autre enregistrement entre-temps).
+    function instantaneMonde(D) {
+        const o = { MONDE: D.MONDE || null };
+        for (const t of TYPES_POINTS) if (t.modifiable) o[t.cle] = D[t.cle] || [];
+        return o;
     }
     const enHeures = (min) => min >= 60 ? (Math.round(min / 6) / 10).toString().replace('.', ',') + ' h' : min + ' min';
     function champNombre(chemin, valeur, defaut, min, max, pas, unite) {
@@ -695,16 +741,25 @@
             (diff ? ' <span class="sous" title="valeur par défaut">· défaut ' + defaut + '</span>' : '');
     }
     function dessinerMonde() {
+        if (carteMonde) { carteMonde.remove(); carteMonde = null; }
+        if (apercuCam) { apercuCam.remove(); apercuCam = null; }
         const O = courant.obj, D = MONDE_DEFAUT;
         let h = '<h2>🌍 Monde</h2><p class="aide">Les règles du terrain de jeu. Chaque valeur modifiée est enregistrée dans le brouillon, puis publiée ; ' +
             'une valeur incohérente est ignorée par le jeu, qui garde alors sa valeur par défaut.</p>';
         if (courant.erreurs.monde) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.monde) + '</div></div>';
         for (const [cle, g] of Object.entries(CHAMPS_MONDE)) {
-            h += '<div class="moment-son"><div class="moment-titre">' + g.titre + '</div><p class="aide" style="margin:0 0 10px">' + esc(g.aide) + '</p>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px">';
+            h += '<div class="moment-son"><div class="moment-titre">' + g.titre + '</div><p class="aide" style="margin:0 0 10px">' + esc(g.aide) + '</p>';
+            if (cle === 'camera') h += '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:300px">';
+            h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px">';
             for (const [k, lib, unite, min, max, pas] of g.champs)
                 h += '<label class="champ" style="margin:0"><span class="lib">' + esc(lib) + '</span>' + champNombre(cle + '.' + k, O[cle][k], D[cle][k], min, max, pas, unite) + '</label>';
-            h += '</div></div>';
+            h += '</div>';
+            if (cle === 'camera') h += '</div>' +
+                '<div class="apercu-tel"><div class="sous" style="margin-bottom:6px">Aperçu (Place Bellecour)</div>' +
+                '<div class="tel"><div id="apercuCamera" class="tel-ecran"></div><div class="tel-joueur" id="apercuJoueur"></div></div>' +
+                '<label class="sous" style="display:block;margin-top:8px">Pincer : <input type="range" id="apercuZoom" step="0.05" style="width:100%"></label>' +
+                '<div class="sous" id="apercuInfo"></div></div></div>';
+            h += '</div>';
         }
         // Réapparition
         h += '<div class="moment-son"><div class="moment-titre">♻️ Réapparition des ressources</div><p class="aide" style="margin:0 0 10px">' +
@@ -719,15 +774,31 @@
                 '<td>' + champNombre('reapparition.' + t + '.distance', r.distance, d.distance, 0, 5000, 10, 'm') + '</td></tr>';
         }
         h += '</tbody></table></div>';
-        h += '<div class="moment-son muet"><div class="moment-titre">🗺️ Zones, points et densité <span class="etat off">à venir</span></div>' +
-            '<p class="aide" style="margin:0">Prochains lots : dessiner les zones (dense, intermédiaire, périphérique), voir et déplacer tous les points, régler les règles de densité et faire proposer des points.</p></div>';
+        // Zones et points (M2)
+        h += '<div class="moment-son"><div class="moment-titre">🗺️ Zones et points</div><p class="aide" style="margin:0 0 10px">' +
+            'Les zones disent ce que chaque territoire promet (dense : les découvertes viennent au joueur ; intermédiaire : il trouve toujours quelque chose devant lui ; périphérique : une destination). ' +
+            'Glisse un point ou un sommet pour le déplacer. Les cartes, points d\'information et panneaux sont affichés en repère seulement.</p>' +
+            '<div class="monde-outils">' +
+            '<div class="seg-monde" id="mondeModes">' +
+            '<button data-mode="choisir">✋ Choisir / déplacer</button><button data-mode="ajouter">➕ Ajouter un point</button><button data-mode="zone">⬠ Dessiner une zone</button></div>' +
+            '<select id="mondeTypeAjout">' + TYPES_POINTS.filter(t => t.modifiable).map(t => '<option value="' + t.cle + '">' + esc(t.nom) + '</option>').join('') + '</select>' +
+            '</div>' +
+            '<div class="monde-calques" id="mondeCalques"></div>' +
+            '<div class="monde-carte-cadre"><div id="mondeCarte"></div><div class="monde-panneau" id="mondePanneau"></div></div>' +
+            '</div>';
+        h += '<div class="moment-son muet"><div class="moment-titre">📐 Règles de densité <span class="etat off">à venir</span></div>' +
+            '<p class="aide" style="margin:0">Prochain lot : ton tableau d\'espacement par zone et par type, et « Proposer des points pour cette zone ».</p></div>';
         h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
             '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button>' +
-            '<button class="bouton discret" id="boutonDefautMonde">Revenir aux valeurs par défaut</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+            '<button class="bouton discret" id="boutonDefautMonde">Revenir aux réglages par défaut</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
         $('formulaire').innerHTML = h;
         $('boutonEnregistrer').onclick = enregistrer;
         $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirMonde(); };
-        $('boutonDefautMonde').onclick = () => { courant.obj = A.copie(MONDE_DEFAUT); courant.modifie = true; dessinerMonde(); message('Valeurs par défaut remises (à enregistrer dans le brouillon).', 'ok'); };
+        $('boutonDefautMonde').onclick = () => {
+            const zones = courant.obj.zones;
+            courant.obj = A.copie(MONDE_DEFAUT); courant.obj.zones = zones;   // les zones dessinées restent
+            courant.modifie = true; dessinerMonde(); message('Réglages par défaut remis (les zones et les points ne changent pas ; à enregistrer).', 'ok');
+        };
         $('formulaire').oninput = (e) => {
             const t = e.target; if (!t.dataset.monde) return;
             const parts = t.dataset.monde.split('.'); let o = courant.obj;
@@ -735,8 +806,268 @@
             const v = Number(t.value); if (t.value === '' || !isFinite(v)) return;
             o[parts[parts.length - 1]] = v; courant.modifie = true;
             const hz = document.querySelector('[data-heures="' + t.dataset.monde + '"]'); if (hz) hz.textContent = v >= 60 ? '= ' + enHeures(v) : '';
+            if (parts[0] === 'camera') majApercuCamera(true);
         };
+        creerApercuCamera();
+        creerCarteMonde();
     }
+
+    // ── Aperçu de la caméra ──
+    // Même calcul que le jeu (src/tutoriel/sections-12-18.js : _camPitch,
+    // _camPadding) : centre de caméra = joueur, placé par un padding haut.
+    function pitchApercu(c, z) {
+        const p = z <= c.zoomMilieu
+            ? c.inclinaisonLoin + (z - c.zoomMin) / (c.zoomMilieu - c.zoomMin) * (c.inclinaisonMilieu - c.inclinaisonLoin)
+            : c.inclinaisonMilieu + (z - c.zoomMilieu) / (c.zoomMax - c.zoomMilieu) * (c.inclinaisonPres - c.inclinaisonMilieu);
+        const lo = Math.min(c.inclinaisonLoin, c.inclinaisonPres), hi = Math.max(c.inclinaisonLoin, c.inclinaisonPres, c.inclinaisonMilieu);
+        return Math.max(lo, Math.min(hi, isFinite(p) ? p : c.inclinaisonMilieu));
+    }
+    const BELLECOUR = [4.832, 45.7578];
+    function creerApercuCamera() {
+        apercuCam = new maplibregl.Map({ container: 'apercuCamera', style: STYLE_CARTE, center: BELLECOUR, zoom: courant.obj.camera.zoomDepart,
+                                         interactive: false, attributionControl: false, maxPitch: 85 });
+        const z = $('apercuZoom');
+        z.oninput = () => majApercuCamera(false);
+        apercuCam.on('load', () => {
+            // Repères : la poudre et les lieux des cartes, comme sur la mappe.
+            const f = [];
+            for (const p of C.DUST_POINTS || []) f.push({ type: 'Feature', properties: { c: '#b37cf5' }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+            for (const p of C.POIS || []) f.push({ type: 'Feature', properties: { c: '#ffffff' }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+            apercuCam.addSource('reperes', { type: 'geojson', data: { type: 'FeatureCollection', features: f } });
+            apercuCam.addLayer({ id: 'reperes', type: 'circle', source: 'reperes', paint: { 'circle-color': ['get', 'c'], 'circle-radius': 5, 'circle-stroke-width': 1, 'circle-stroke-color': '#1a0f2e' } });
+        });
+        majApercuCamera(true);
+    }
+    function majApercuCamera(recaler) {
+        if (!apercuCam) return;
+        const c = courant.obj.camera, z = $('apercuZoom');
+        if (!(c.zoomMin < c.zoomMilieu && c.zoomMilieu < c.zoomMax)) { $('apercuInfo').textContent = 'Réglage incohérent : aperçu figé.'; return; }
+        z.min = c.zoomMin; z.max = c.zoomMax;
+        if (recaler) z.value = Math.max(c.zoomMin, Math.min(c.zoomMax, c.zoomDepart));
+        const zoom = Number(z.value), H = $('apercuCamera').clientHeight || 440;
+        const haut = Math.round(H * (2 * c.joueurHauteur / 100 - 1));
+        apercuCam.jumpTo({ center: BELLECOUR, zoom, pitch: pitchApercu(c, zoom), bearing: 0, padding: { top: haut, bottom: 0, left: 0, right: 0 } });
+        $('apercuJoueur').style.top = c.joueurHauteur + '%';
+        $('apercuInfo').textContent = 'zoom ' + zoom.toFixed(1) + ' · inclinaison ' + Math.round(pitchApercu(c, zoom)) + '°' + (Math.abs(zoom - c.zoomDepart) < 0.03 ? ' (lancement)' : '');
+    }
+
+    // ── Carte des zones et des points ──
+    function geojsonPoints() {
+        const f = [];
+        for (const t of TYPES_POINTS) {
+            if (!courant.calques[t.cle]) continue;
+            const liste = t.modifiable ? courant.points[t.cle] : (C[t.cle] || []);
+            for (const p of liste) if (typeof p.lat === 'number')
+                f.push({ type: 'Feature', properties: { id: p.id, cle: t.cle, c: t.couleur, mod: t.modifiable ? 1 : 0,
+                    sel: courant.selection && courant.selection.sorte === 'point' && courant.selection.id === p.id && courant.selection.cle === t.cle ? 1 : 0 },
+                    geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+        }
+        return { type: 'FeatureCollection', features: f };
+    }
+    function geojsonZones() {
+        return { type: 'FeatureCollection', features: (courant.obj.zones || []).map((z, i) => ({ type: 'Feature',
+            properties: { i, c: (TYPES_ZONES[z.type] || TYPES_ZONES.intermediaire).couleur, sel: courant.selection && courant.selection.sorte === 'zone' && courant.selection.i === i ? 1 : 0, nom: z.nom || '' },
+            geometry: { type: 'Polygon', coordinates: [[...z.polygon.map(p => [p.lng, p.lat]), [z.polygon[0].lng, z.polygon[0].lat]]] } })) };
+    }
+    // Sommets de la zone choisie, et milieux des côtés (glisser un milieu = nouveau sommet).
+    function geojsonSommets() {
+        const f = [];
+        const s = courant.selection;
+        if (s && s.sorte === 'zone') {
+            const poly = courant.obj.zones[s.i].polygon;
+            poly.forEach((p, k) => {
+                f.push({ type: 'Feature', properties: { k, mil: 0 }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+                const q = poly[(k + 1) % poly.length];
+                f.push({ type: 'Feature', properties: { k, mil: 1 }, geometry: { type: 'Point', coordinates: [(p.lng + q.lng) / 2, (p.lat + q.lat) / 2] } });
+            });
+        }
+        if (courant.trace) courant.trace.forEach((p, k) => f.push({ type: 'Feature', properties: { k, mil: 0 }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }));
+        return { type: 'FeatureCollection', features: f };
+    }
+    function geojsonQuartiers() {
+        return { type: 'FeatureCollection', features: courant.quartiers ? (C.TEST_ZONES || []).map(z => ({ type: 'Feature', properties: { nom: z.name },
+            geometry: { type: 'Polygon', coordinates: [[...z.polygon.map(p => [p.lng, p.lat]), [z.polygon[0].lng, z.polygon[0].lat]]] } })) : [] };
+    }
+    function majCarteMonde() {
+        if (!carteMonde || !carteMonde.getSource('points')) return;
+        carteMonde.getSource('zones').setData(geojsonZones());
+        carteMonde.getSource('points').setData(geojsonPoints());
+        carteMonde.getSource('sommets').setData(geojsonSommets());
+        carteMonde.getSource('quartiers').setData(geojsonQuartiers());
+        dessinerPanneauMonde();
+    }
+    function dessinerCalques() {
+        $('mondeCalques').innerHTML = TYPES_POINTS.map(t => {
+            const n = (t.modifiable ? courant.points[t.cle] : (C[t.cle] || [])).length;
+            return '<label><input type="checkbox" data-calque="' + t.cle + '"' + (courant.calques[t.cle] ? ' checked' : '') + '><span class="pastille-couleur" style="background:' + t.couleur + '"></span>' + esc(t.nom) + ' <span class="sous">' + n + '</span></label>';
+        }).join('') + '<label><input type="checkbox" data-calque="_quartiers"' + (courant.quartiers ? ' checked' : '') + '>Quartiers (repère)</label>';
+        document.querySelectorAll('#mondeModes [data-mode]').forEach(b => b.classList.toggle('actif', b.dataset.mode === courant.mode));
+        $('mondeTypeAjout').style.display = courant.mode === 'ajouter' ? '' : 'none';
+        $('mondeTypeAjout').value = courant.typeAjout;
+    }
+    function dessinerPanneauMonde() {
+        const s = courant.selection, P = $('mondePanneau');
+        let h = '';
+        if (courant.mode === 'zone') h = '<b>Dessiner une zone</b><p class="sous">Clique pour poser les sommets ; double-clique pour terminer (3 sommets au moins). Échap pour annuler.</p>' +
+            (courant.trace ? '<p class="sous">' + courant.trace.length + ' sommet(s) posé(s).</p>' : '');
+        else if (courant.mode === 'ajouter') {
+            const t = TYPES_POINTS.find(x => x.cle === courant.typeAjout);
+            h = '<b>Ajouter : ' + esc(t.nom) + '</b><p class="sous">Clique sur la carte à l\'endroit voulu. Change le type dans la liste au-dessus.</p>';
+        } else if (s && s.sorte === 'point') {
+            const t = TYPES_POINTS.find(x => x.cle === s.cle), liste = t.modifiable ? courant.points[s.cle] : (C[s.cle] || []);
+            const p = liste.find(x => x.id === s.id);
+            if (!p) { courant.selection = null; return dessinerPanneauMonde(); }
+            h = '<b>' + esc(t.nom) + '</b> <code>' + esc(p.id) + '</code>' + (p.name || p.title ? '<p class="sous">' + esc(p.name || p.title) + '</p>' : '') +
+                '<p class="sous">' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</p>' +
+                (s.eau ? '<p class="etat ko" style="font-size:12px">⚠ Dans l\'eau (ponts tolérés).</p>' : '') +
+                (t.modifiable ? '<button class="bouton second petit" id="mondeRetirerPoint">Retirer ce point</button>' : '<p class="sous">' + esc(t.aide || 'affiché en repère') + '</p>');
+        } else if (s && s.sorte === 'zone') {
+            const z = courant.obj.zones[s.i];
+            h = '<b>Zone</b><label class="champ" style="margin:6px 0"><span class="lib">Nom</span><input type="text" id="mondeZoneNom" value="' + esc(z.nom || '') + '"></label>' +
+                '<label class="champ" style="margin:6px 0"><span class="lib">Type</span><select id="mondeZoneType">' +
+                Object.entries(TYPES_ZONES).map(([k, v]) => '<option value="' + k + '"' + (z.type === k ? ' selected' : '') + '>' + v.nom + '</option>').join('') + '</select></label>' +
+                '<p class="sous">Glisse un sommet pour le déplacer, un petit point pour en ajouter un. Clic droit sur un sommet : le retirer.</p>' +
+                '<button class="bouton second petit" id="mondeRetirerZone">Supprimer la zone</button>';
+        } else {
+            const nz = (courant.obj.zones || []).length;
+            h = '<b>' + nz + ' zone(s)</b><div class="sous" style="margin-top:6px">' + Object.entries(TYPES_ZONES).map(([k, v]) =>
+                '<div><span class="pastille-couleur" style="background:' + v.couleur + '"></span>' + v.nom + ' : ' + (courant.obj.zones || []).filter(z => z.type === k).length + '</div>').join('') +
+                '</div><p class="sous">Clique sur une zone ou un point pour le modifier.</p>';
+        }
+        P.innerHTML = h;
+        const brancher = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
+        brancher('mondeRetirerPoint', 'onclick', () => {
+            const l = courant.points[s.cle]; const k = l.findIndex(x => x.id === s.id); if (k >= 0) l.splice(k, 1);
+            courant.selection = null; courant.modifie = true; dessinerCalques(); majCarteMonde();
+        });
+        brancher('mondeRetirerZone', 'onclick', () => { courant.obj.zones.splice(s.i, 1); courant.selection = null; courant.modifie = true; majCarteMonde(); });
+        brancher('mondeZoneNom', 'oninput', (e) => { courant.obj.zones[s.i].nom = e.target.value; courant.modifie = true; });
+        brancher('mondeZoneType', 'onchange', (e) => { courant.obj.zones[s.i].type = e.target.value; courant.modifie = true; majCarteMonde(); });
+    }
+    function eauSous(lngLat) {
+        const pt = carteMonde.project(lngLat);
+        const f = carteMonde.queryRenderedFeatures(pt);
+        return f.some(x => x.sourceLayer === 'water') && !f.some(x => x.sourceLayer === 'transportation' && x.properties && x.properties.brunnel === 'bridge');
+    }
+    function idLibre(t) {
+        const pris = new Set(courant.points[t.cle].map(p => p.id));
+        let n = courant.points[t.cle].length + 1;
+        while (pris.has(t.prefixe + n)) n++;
+        return t.prefixe + n;
+    }
+    function creerCarteMonde() {
+        carteMonde = new maplibregl.Map({ container: 'mondeCarte', style: STYLE_CARTE, center: [4.835, 45.759], zoom: 13.3, attributionControl: { compact: true }, doubleClickZoom: false });
+        dessinerCalques();
+        dessinerPanneauMonde();
+        $('mondeModes').onclick = (e) => {
+            const b = e.target.closest('[data-mode]'); if (!b) return;
+            courant.mode = b.dataset.mode; courant.trace = null; courant.selection = null;
+            carteMonde.getCanvas().style.cursor = courant.mode === 'choisir' ? '' : 'crosshair';
+            dessinerCalques(); majCarteMonde();
+        };
+        $('mondeTypeAjout').onchange = (e) => { courant.typeAjout = e.target.value; courant.calques[courant.typeAjout] = true; dessinerCalques(); majCarteMonde(); };
+        $('mondeCalques').onchange = (e) => {
+            const c = e.target.dataset.calque; if (!c) return;
+            if (c === '_quartiers') courant.quartiers = e.target.checked; else courant.calques[c] = e.target.checked;
+            majCarteMonde();
+        };
+        carteMonde.on('load', () => {
+            carteMonde.addSource('quartiers', { type: 'geojson', data: geojsonQuartiers() });
+            carteMonde.addLayer({ id: 'quartiers-trait', type: 'line', source: 'quartiers', paint: { 'line-color': '#8a7fb0', 'line-width': 1.5, 'line-dasharray': [3, 2] } });
+            carteMonde.addSource('zones', { type: 'geojson', data: geojsonZones() });
+            carteMonde.addLayer({ id: 'zones-fond', type: 'fill', source: 'zones', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['case', ['==', ['get', 'sel'], 1], 0.28, 0.14] } });
+            carteMonde.addLayer({ id: 'zones-trait', type: 'line', source: 'zones', paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 3, 1.6] } });
+            carteMonde.addLayer({ id: 'zones-nom', type: 'symbol', source: 'zones', layout: { 'text-field': ['get', 'nom'], 'text-size': 12, 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#2a1c40', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+            carteMonde.addSource('points', { type: 'geojson', data: geojsonPoints() });
+            carteMonde.addLayer({ id: 'points', type: 'circle', source: 'points', paint: {
+                'circle-color': ['get', 'c'], 'circle-radius': ['case', ['==', ['get', 'sel'], 1], 8, ['==', ['get', 'mod'], 1], 5, 6],
+                'circle-stroke-width': ['case', ['==', ['get', 'sel'], 1], 3, 1], 'circle-stroke-color': ['case', ['==', ['get', 'mod'], 1], '#1a0f2e', '#000000'],
+                'circle-opacity': ['case', ['==', ['get', 'mod'], 1], 1, 0.75] } });
+            carteMonde.addSource('sommets', { type: 'geojson', data: geojsonSommets() });
+            carteMonde.addLayer({ id: 'sommets', type: 'circle', source: 'sommets', paint: {
+                'circle-color': ['case', ['==', ['get', 'mil'], 1], '#ffffff', '#c08a1e'], 'circle-radius': ['case', ['==', ['get', 'mil'], 1], 4, 6],
+                'circle-stroke-width': 1.5, 'circle-stroke-color': '#1a0f2e', 'circle-opacity': ['case', ['==', ['get', 'mil'], 1], 0.7, 1] } });
+        });
+        // Glisser : un point modifiable, un sommet ou un milieu de côté.
+        let glisse = null;
+        carteMonde.on('mousedown', (e) => {
+            if (courant.mode !== 'choisir' || e.originalEvent.button !== 0) return;
+            const som = carteMonde.queryRenderedFeatures(e.point, { layers: ['sommets'] })[0];
+            if (som && courant.selection && courant.selection.sorte === 'zone') {
+                const poly = courant.obj.zones[courant.selection.i].polygon;
+                let k = som.properties.k;
+                if (som.properties.mil === 1) { poly.splice(k + 1, 0, { lat: e.lngLat.lat, lng: e.lngLat.lng }); k = k + 1; }
+                glisse = { sorte: 'sommet', k };
+            } else {
+                const pt = carteMonde.queryRenderedFeatures(e.point, { layers: ['points'] }).find(f => f.properties.mod === 1);
+                if (!pt) return;
+                courant.selection = { sorte: 'point', cle: pt.properties.cle, id: pt.properties.id };
+                glisse = { sorte: 'point' };
+            }
+            e.preventDefault();
+            carteMonde.dragPan.disable();
+        });
+        carteMonde.on('mousemove', (e) => {
+            if (!glisse) return;
+            const ll = { lat: Math.round(e.lngLat.lat * 1e5) / 1e5, lng: Math.round(e.lngLat.lng * 1e5) / 1e5 };
+            if (glisse.sorte === 'sommet') Object.assign(courant.obj.zones[courant.selection.i].polygon[glisse.k], ll);
+            else { const p = courant.points[courant.selection.cle].find(x => x.id === courant.selection.id); if (p) Object.assign(p, ll); }
+            glisse.bouge = true; courant.modifie = true;
+            majCarteMonde();
+        });
+        carteMonde.on('mouseup', (e) => {
+            if (!glisse) return;
+            carteMonde.dragPan.enable();
+            if (glisse.sorte === 'point') courant.selection.eau = eauSous(e.lngLat);
+            glisse = null;
+            majCarteMonde();
+        });
+        carteMonde.on('click', (e) => {
+            if (courant.mode === 'ajouter') {
+                const t = TYPES_POINTS.find(x => x.cle === courant.typeAjout);
+                const p = Object.assign({ id: idLibre(t), lat: Math.round(e.lngLat.lat * 1e5) / 1e5, lng: Math.round(e.lngLat.lng * 1e5) / 1e5 }, A.copie(t.neuf || {}));
+                courant.points[t.cle].push(p);
+                courant.selection = { sorte: 'point', cle: t.cle, id: p.id, eau: eauSous(e.lngLat) };
+                courant.modifie = true; dessinerCalques(); majCarteMonde();
+                if (courant.selection.eau) message('⚠ Ce point tombe dans l\'eau : déplace-le (ponts tolérés).', 'ko');
+                return;
+            }
+            if (courant.mode === 'zone') { courant.trace = (courant.trace || []).concat([{ lat: e.lngLat.lat, lng: e.lngLat.lng }]); majCarteMonde(); return; }
+            const pt = carteMonde.queryRenderedFeatures(e.point, { layers: ['points'] })[0];
+            if (pt) { courant.selection = { sorte: 'point', cle: pt.properties.cle, id: pt.properties.id }; majCarteMonde(); return; }
+            if (carteMonde.queryRenderedFeatures(e.point, { layers: ['sommets'] }).length) return;
+            const z = carteMonde.queryRenderedFeatures(e.point, { layers: ['zones-fond'] })[0];
+            courant.selection = z ? { sorte: 'zone', i: z.properties.i } : null;
+            majCarteMonde();
+        });
+        carteMonde.on('dblclick', (e) => {
+            if (courant.mode !== 'zone' || !courant.trace) return;
+            e.preventDefault();
+            // Le double-clic a aussi posé deux sommets au même endroit : on n'en garde qu'un.
+            const t = courant.trace.filter((p, k, a) => k === 0 || Math.hypot(p.lat - a[k - 1].lat, p.lng - a[k - 1].lng) > 1e-6);
+            if (t.length < 3) { message('Une zone a besoin d\'au moins 3 sommets.', 'ko'); return; }
+            const pris = new Set((courant.obj.zones || []).map(z => z.id)); let n = 1; while (pris.has('zone_' + n)) n++;
+            courant.obj.zones = courant.obj.zones || [];
+            courant.obj.zones.push({ id: 'zone_' + n, nom: 'Nouvelle zone', type: 'intermediaire', polygon: t.map(p => ({ lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5 })) });
+            courant.trace = null; courant.mode = 'choisir'; courant.selection = { sorte: 'zone', i: courant.obj.zones.length - 1 };
+            carteMonde.getCanvas().style.cursor = '';
+            courant.modifie = true; dessinerCalques(); majCarteMonde();
+        });
+        carteMonde.on('contextmenu', (e) => {
+            const som = carteMonde.queryRenderedFeatures(e.point, { layers: ['sommets'] })[0];
+            if (!som || som.properties.mil === 1 || !courant.selection || courant.selection.sorte !== 'zone') return;
+            const poly = courant.obj.zones[courant.selection.i].polygon;
+            if (poly.length <= 3) { message('Une zone garde au moins 3 sommets.', 'ko'); return; }
+            poly.splice(som.properties.k, 1); courant.modifie = true; majCarteMonde();
+        });
+        carteMonde.on('mouseenter', 'points', (e) => { if (courant.mode === 'choisir') carteMonde.getCanvas().style.cursor = 'pointer'; });
+        carteMonde.on('mouseleave', 'points', () => { if (courant.mode === 'choisir') carteMonde.getCanvas().style.cursor = ''; });
+        document.addEventListener('keydown', function echap(e) {
+            if (!carteMonde) { document.removeEventListener('keydown', echap); return; }
+            if (e.key === 'Escape' && courant && courant.trace) { courant.trace = null; majCarteMonde(); }
+        });
+    }
+
     function validerMonde() {
         const O = courant.obj, pb = [];
         const c = O.camera;
@@ -745,22 +1076,23 @@
         if (O.collecte.poudreMax < O.collecte.poudreMin) pb.push('collecte : la poudre maximum est plus petite que le minimum');
         for (const [t, nom] of TYPES_REAPPARITION) if (O.reapparition[t].delaiMax < O.reapparition[t].delaiMin) pb.push(nom.toLowerCase() + ' : le délai maximum est plus petit que le minimum');
         for (const [cle, g] of Object.entries(CHAMPS_MONDE)) for (const [k, lib, , min, max] of g.champs) { const v = O[cle][k]; if (!(v >= min && v <= max)) pb.push(lib.toLowerCase() + ' : entre ' + min + ' et ' + max); }
+        (O.zones || []).forEach(z => { if (!String(z.nom || '').trim()) pb.push('une zone n\'a pas de nom'); });
         return pb;
     }
     async function enregistrerMonde() {
         const pb = validerMonde();
         courant.erreurs = pb.length ? { monde: 'À corriger : ' + pb.join(' ; ') + '.' } : {};
         if (pb.length) { dessinerMonde(); message(pb.length + ' point(s) à corriger.', 'ko'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-        const obj = A.copie(courant.obj);
-        const app = (D) => { D.MONDE = obj; };
+        const obj = A.copie(courant.obj), points = A.copie(courant.points);
+        const app = (D) => { D.MONDE = obj; for (const k of Object.keys(points)) D[k] = points[k]; };
         $('boutonEnregistrer').disabled = true;
         message('Enregistrement…');
         try {
             if (MAQUETTE) app(C);
-            else await enregistrerEnLigne(null, { extraire: (D) => D.MONDE || null, appliquer: app, verifier: true });
+            else await enregistrerEnLigne(null, { extraire: (D) => instantaneMonde(D), appliquer: app, verifier: true });
             courant.modifie = false;
-            courant.instantane = A.copie(obj);
-            dessinerMonde();
+            courant.instantane = A.copie(instantaneMonde(Object.assign({}, C, { MONDE: obj }, points)));
+            $('boutonEnregistrer').disabled = false;
             message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
             dessinerEtat();
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
@@ -947,6 +1279,7 @@
 
     function dessinerFormulaire() {
         if (carto) { carto.remove(); carto = null; }
+        if (courant.sorte !== 'monde') { if (carteMonde) { carteMonde.remove(); carteMonde = null; } if (apercuCam) { apercuCam.remove(); apercuCam = null; } }
         RACINES = [];
         if (courant.sorte === 'grappe') return dessinerGrappe();
         if (courant.sorte === 'sons') return dessinerSons();

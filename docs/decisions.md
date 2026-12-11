@@ -5,6 +5,37 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Monde, lot M2 : zones et points sur la carte ; aperçu de la caméra
+
+**Accord de David.**
+
+- **Aperçu de la caméra** (section Caméra) : écran de téléphone sur la place
+  Bellecour, même calcul que le jeu (inclinaison en deux segments, joueur
+  placé par un padding haut), curseur « Pincer » entre les zooms extrêmes,
+  mis à jour à chaque saisie. Le fond est le style OpenFreeMap « bright »
+  de l'éditeur, pas les couches propres au jeu : l'aperçu juge le cadrage,
+  pas les couleurs.
+- **Zones** : `MONDE.zones` = [{ id, nom, type (dense | intermediaire |
+  peripherique), polygon: [{lat, lng}] }] — même forme que `TEST_ZONES`.
+  Première proposition pour Lyon (8 zones, d'après la note de David) dans
+  `config/monde-defaut.json`, à corriger dans l'éditeur. Le jeu ne s'en
+  sert pas encore (lots M3-M4).
+- **Points** : la carte affiche tous les types par calques. Poudre, orbes,
+  parchemins, butin et ressources se déplacent (glisser), s'ajoutent (mode
+  « Ajouter un point ») et se retirent ; alerte si le point tombe dans
+  l'eau. Cartes, points d'information et panneaux : repères seulement
+  (leurs textes et lieux se règlent ailleurs). Quartiers (`TEST_ZONES`)
+  en repère pointillé.
+- **Zones à la souris** : clic = choisir ; glisser un sommet ; glisser un
+  milieu de côté = nouveau sommet ; clic droit = retirer un sommet ; mode
+  « Dessiner une zone » (clics, double-clic pour finir).
+- **Écarté** : un greffon de dessin MapLibre (mapbox-gl-draw…) — une
+  dépendance de plus pour trois gestes simples.
+- **Constat** : la poudre actuelle (527 points) forme une grille régulière ;
+  c'est ce que les règles de densité (M3) remplaceront.
+
+---
+
 ## 11/12/2026 — Monde, lot M1 : caméra, collecte, réapparition ; musique d'origine sortie de l'appli
 
 **Accord de David** (plan « Monde », voir mémoire `project_monde_densite`).
