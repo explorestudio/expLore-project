@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>ExpLore · Contenu du jeu</title>
+<title>ExpLore · Publier</title>
 <!--
     Publication du contenu du jeu (étape 3a, 07/12/2026).
     Publie le BROUILLON de l'éditeur (table « brouillon », étape 3b) vers la
@@ -65,6 +65,16 @@
     .msg.ok { color: var(--good); }
     .msg.ko { color: var(--critical); }
     ul.erreurs { margin: 6px 0 0; padding-left: 18px; color: var(--critical); font-size: 13px; }
+    /* Tuiles d'état (11/12) */
+    .tuiles-etat { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 10px; }
+    .tuile-etat { margin: 0; }
+    .tuile-etat .etiquette { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin-bottom: 6px; }
+    .tuile-etat .chiffre { margin: 0; }
+    .tuile-etat .sous { margin: 4px 0 0; }
+    .pastille { display: inline-block; margin-top: 8px; font-size: 12px; border-radius: 20px; padding: 2px 10px; }
+    .pastille.a-publier { background: rgba(224, 166, 58, .18); color: #e0a63a; }
+    .pastille.a-jour { background: rgba(95, 185, 139, .18); color: #5fb98b; }
+    .circuit { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; }
 </style>
 <link rel="stylesheet" href="commun.css">
 </head>
@@ -83,25 +93,29 @@
     </div>
 
     <div id="page" style="display:none">
-        <div class="carte" id="carteVersion">
-            <h2>Numéro affiché dans le jeu</h2>
-            <p class="sous">En haut de l'écran du jeu : <b>v[appli].[contenu]</b>. Le premier nombre change à chaque nouvelle appli de test, le second à chaque publication ci-dessous. Avec l'interrupteur « brouillon » du menu test : v[appli].b[révision].</p>
-            <div id="numeroJeu" class="chiffre">…</div>
-            <p class="sous" id="numeroDetail" style="margin:2px 0 0"></p>
+        <div class="tuiles-etat">
+            <div class="carte tuile-etat">
+                <div class="etiquette">👥 Chez les joueurs</div>
+                <div id="enLigne"></div>
+            </div>
+            <div class="carte tuile-etat">
+                <div class="etiquette">✏️ Dans l'éditeur</div>
+                <div id="tuileBrouillon"></div>
+            </div>
+            <div class="carte tuile-etat">
+                <div class="etiquette">🔢 Numéro affiché en jeu</div>
+                <div id="numeroJeu" class="chiffre">…</div>
+                <p class="sous" id="numeroDetail"></p>
+            </div>
         </div>
+        <p class="circuit">On modifie dans l'<a href="editeur.html">Éditeur</a> (le brouillon, invisible des joueurs), puis on publie ici. Les applis reçoivent la nouvelle version à leur lancement suivant, et leur numéro passe au contenu suivant.</p>
 
         <div class="carte">
-            <h2>En ligne</h2>
-            <p class="sous">Ce que les applis téléchargent (format <b id="format">?</b>). Elles l'appliquent à leur lancement suivant.</p>
-            <div id="enLigne"></div>
-        </div>
-
-        <div class="carte">
-            <h2 id="titreSource">À publier</h2>
+            <h2 id="titreSource">Publier le brouillon</h2>
             <p class="sous" id="sousSource"></p>
             <div id="source">Chargement…</div>
             <div id="zonePublier" style="display:none; margin-top:14px">
-                <label class="sous" for="note">Ce qui change, en une phrase (gardé dans l'historique) :</label>
+                <label class="sous" for="note">En une phrase, ce qui change (gardé dans l'historique) :</label>
                 <textarea id="note" maxlength="500" placeholder="ex. Nouvelle carte : la Ficelle de la Croix-Rousse"></textarea>
                 <button class="bouton" id="boutonPublier">Publier cette version</button>
                 <button class="bouton discret" id="boutonAnnuler" style="display:none">Annuler</button>
@@ -194,10 +208,10 @@
 
     function dessinerSource() {
         const d = aPublier();
-        $('titreSource').textContent = brouillon ? 'Brouillon de l\'éditeur' : 'Contenu du dépôt';
+        $('titreSource').textContent = brouillon ? 'Publier le brouillon' : 'Publier le contenu du dépôt';
         $('sousSource').innerHTML = brouillon
-            ? 'Révision ' + brouillon.revision + (brouillon.modifie_le ? ', enregistrée le ' + dateLisible(brouillon.modifie_le) : '') + ', comparée à la version en ligne. Elle se modifie dans l\'<a href="editeur.html">éditeur</a>.'
-            : 'Les fichiers jeu/contenu/*.jsonc tels que poussés sur GitHub, comparés à la version en ligne. (Pas encore de brouillon : ouvre l\'<a href="editeur.html">éditeur</a> pour le créer.)';
+            ? 'Ce qui partira chez les joueurs, comparé au contenu en ligne.'
+            : 'Pas encore de brouillon : ce sont les fichiers du dépôt GitHub qui seraient publiés. Ouvre l\'<a href="editeur.html">Éditeur</a> pour en créer un.';
         const erreurs = brouillon ? A.erreursContenu(d) : [...depot.erreurs, ...A.erreursContenu(d)];
         const t = tableauDifferences(dernier && dernier.donnees, d, !dernier);
         const retraits = dernier ? Object.keys(dernier.donnees).filter(c => d[c] === undefined) : [];
@@ -207,6 +221,14 @@
         html += '<p class="sous" style="margin-top:8px">' + Object.keys(d).length + ' blocs, ' + ko(JSON.stringify(d).length) + ' · ' +
             (!dernier ? 'rien n\'est encore publié.' : t.n ? t.n + ' bloc(s) diffèrent de la version ' + dernier.version + '.' : 'identique à la version ' + dernier.version + ' en ligne.') + '</p>' + t.html;
         $('source').innerHTML = html;
+        // Tuile « Dans l'éditeur »
+        const aPub = !erreurs.length && (t.n || !dernier);
+        $('tuileBrouillon').innerHTML = (brouillon
+            ? '<div class="chiffre">Révision ' + brouillon.revision + '</div><p class="sous">' + (brouillon.modifie_le ? 'enregistrée le ' + dateLisible(brouillon.modifie_le) : '') + '</p>'
+            : '<div class="chiffre">—</div><p class="sous">pas encore de brouillon</p>') +
+            (erreurs.length ? '<span class="pastille a-publier">à corriger avant de publier</span>'
+             : aPub ? '<span class="pastille a-publier">' + (t.n ? t.n + ' changement(s) à publier' : 'à publier') + '</span>'
+             : '<span class="pastille a-jour">identique à ce qu\'ont les joueurs</span>');
         $('zonePublier').style.display = (!erreurs.length && (t.n || !dernier)) ? '' : 'none';
         annulerConfirmation();
     }
@@ -282,17 +304,16 @@
     function dessinerNumero() {
         const c = dernier ? dernier.version : 0;
         if (!appli) { $('numeroJeu').textContent = '…'; return; }
-        if (appli.erreur) { $('numeroJeu').textContent = 'v?.' + c; $('numeroDetail').textContent = 'Numéro de l’appli indisponible (GitHub : ' + appli.erreur + ').'; return; }
+        if (appli.erreur) { $('numeroJeu').textContent = 'v?.' + c; $('numeroDetail').textContent = 'Numéro de l’appli indisponible (GitHub ne répond pas).'; return; }
         $('numeroJeu').textContent = 'v' + appli.n + '.' + c;
-        $('numeroDetail').textContent = 'Appli de test n° ' + appli.n + ' (publiée le ' + dateLisible(appli.date) + ') · contenu n° ' + c + '. Une appli plus ancienne propose d’elle-même la mise à jour.';
+        $('numeroDetail').textContent = 'appli de test n° ' + appli.n + ' (' + dateLisible(appli.date) + ') · contenu n° ' + c;
     }
 
     function dessinerEnLigne() {
         dessinerNumero();
-        $('format').textContent = format;
-        $('enLigne').innerHTML = !dernier ? '<p class="sous">Aucune version publiée pour ce format : les applis gardent le contenu qu\'elles embarquent.</p>' :
-            '<div class="chiffre">Version ' + dernier.version + '</div><p class="sous" style="margin:2px 0 0">Publiée le ' + dateLisible(dernier.publie_le) +
-            (dernier.note ? ' · « ' + echapper(dernier.note) + ' »' : '') + '</p>';
+        $('enLigne').innerHTML = !dernier ? '<div class="chiffre">—</div><p class="sous">Rien de publié : les applis jouent le contenu qu\'elles embarquent.</p>' :
+            '<div class="chiffre">Contenu n° ' + dernier.version + '</div><p class="sous">publié le ' + dateLisible(dernier.publie_le) + '</p>' +
+            (dernier.note ? '<p class="sous">« ' + echapper(dernier.note) + ' »</p>' : '');
     }
 
     function dessinerHistorique() {
