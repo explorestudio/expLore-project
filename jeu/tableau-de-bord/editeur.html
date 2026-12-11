@@ -236,6 +236,7 @@
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
             <button data-section="sons">🔊 Sons et musiques <span class="compte-section" id="compteSons"></span></button>
+            <button data-section="qg">🏠 QG</button>
             <button data-section="monde">🌍 Monde</button>
         </nav>
         <div class="etat-brouillon" id="etatBrouillon"></div>
@@ -398,16 +399,17 @@
     $('boutonNouvelle').onclick = () => { if (quitterSiPossible()) ouvrir(null); };
 
     // ══════════ Sections ══════════
-    const SECTIONS = ['cartes', 'grappes', 'sons', 'monde'];
+    const SECTIONS = ['cartes', 'grappes', 'sons', 'qg', 'monde'];
     let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
     function appliquerSection() {
         document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-        $('page').classList.toggle('pleine', section === 'sons' || section === 'monde');
+        $('page').classList.toggle('pleine', section === 'sons' || section === 'monde' || section === 'qg');
         $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
         $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
         $('recherche').placeholder = section === 'grappes' ? 'Chercher une quête…' : 'Chercher une carte…';
         if (section === 'sons') { ouvrirSons(); return; }
         if (section === 'monde') { ouvrirMonde(); return; }
+        if (section === 'qg') { ouvrirQG(); return; }
         fermerApercu();
         courant = null;
         $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
@@ -562,7 +564,6 @@
                 '</div>';
         }
         h += '<div class="rangee" style="display:flex;grid-template-columns:none;gap:6px;flex-wrap:wrap;margin-top:6px">' +
-            (k === 'm:mappe' && !s ? '<button class="bouton petit" data-sn-origine="' + k + '">Reprendre la musique d\'origine</button>' : '') +
             (musique ? '' : '<button class="bouton second petit" data-sn-choisir="' + k + '">' + (courant.choisir === k ? 'Fermer la bibliothèque' : 'Choisir dans la bibliothèque') + '</button>') +
             '<label class="bouton second petit" style="cursor:pointer">' + (musique ? 'Importer une musique' : 'Importer mon son') +
             '<input type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" data-sn-fichier="' + k + '" style="display:none"></label>' +
@@ -623,20 +624,6 @@
             const t = e.target.closest('button'); if (!t) return;
             const d = t.dataset;
             if (d.snEcouter) { const s = reglageDe(d.snEcouter); if (s) ecouter(s.url, s.volume); }
-            else if (d.snOrigine) occupe(async () => {
-                // La musique d'ambiance livrée avec l'appli jusqu'au 11/12 (jeu/medias/audio) :
-                // copiée dans l'espace public, elle devient un réglage comme les autres.
-                const SRC = '../medias/audio/ambient_bg_1.m4a';
-                let url = SRC;
-                if (!MAQUETTE) {
-                    const r = await fetch(SRC); if (!r.ok) throw new Error('musique d\'origine introuvable (HTTP ' + r.status + ')');
-                    const chemin = 'musiques/origine-ambient_bg_1.m4a';
-                    const up = await session.client.storage.from('images').upload(chemin, await r.blob(), { contentType: 'audio/mp4', cacheControl: '31536000', upsert: true });
-                    if (up.error) throw up.error;
-                    url = session.client.storage.from('images').getPublicUrl(chemin).data.publicUrl;
-                }
-                poser(d.snOrigine, { url, source: 'origine', nom: 'Musique d\'origine du jeu' });
-            }, 'Musique d\'origine reprise (à enregistrer dans le brouillon).');
             else if (d.snChoisir) { courant.choisir = courant.choisir === d.snChoisir ? null : d.snChoisir; dessinerSons(); }
             else if (d.snRetirer) { delete tableDe(d.snRetirer)[idDe(d.snRetirer)]; courant.modifie = true; dessinerSons(); }
             else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (reglageDe(courant.choisir) || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
@@ -1317,6 +1304,64 @@
         } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
     }
 
+    // ══════════ QG : PNJ et dialogues (PNJ, DIALOGUES_QG — 11/12/2026, lot Q2) ══════════
+    // Les dialogues sont rangés avec ce qui les déclenche : ceux du QG ici, ceux
+    // d'une quête dans la quête. Le catalogue des PNJ est commun ; leur fiche
+    // dit aussi dans quelles quêtes ils parlent.
+    function ouvrirQG() {
+        avertiQuitter = false;
+        fermerApercu();
+        const obj = { PNJ: A.copie(C.PNJ || {}), DIALOGUES_QG: A.copie(C.DIALOGUES_QG || {}) };
+        courant = { sorte: 'qg', instantane: A.copie(obj), obj, en: {}, modifie: false, erreurs: {} };
+        dessinerFormulaire();
+        dessinerListe();
+    }
+    // Où chaque PNJ parle dans les quêtes (lecture seule).
+    function pnjDansLesQuetes() {
+        const o = {};
+        const noter = (liste, ou) => (liste || []).forEach(r => { if (r && r.pnj) (o[r.pnj] = o[r.pnj] || new Set()).add(ou); });
+        for (const [id, q] of Object.entries(C.LOCAL_QUESTS || {})) { noter(q.dialogueDebut, 'quête locale ' + id); noter(q.dialogueFin, 'quête locale ' + id); }
+        for (const [gid, g] of Object.entries(C.GRAPPE_QUESTS || {})) for (const e of ((g.quete || {}).etapes || [])) { noter(e.dialogueDebut, (g.title || gid) + ' · ' + (e.titre || e.id)); noter(e.dialogueFin, (g.title || gid) + ' · ' + (e.titre || e.id)); }
+        return o;
+    }
+    function dessinerQG() {
+        let h = '<h2>🏠 QG</h2><p class="aide">Les personnages du QG et ce qu\'ils disent. Chaque jeu de répliques est joué à un moment fixé par le code (indiqué sous son titre). ' +
+            'Les dialogues liés à une quête se règlent dans la quête elle-même (« Qui parle » y choisit l\'un de ces personnages).</p>';
+        if (!C.PNJ || !C.DIALOGUES_QG) {
+            $('formulaire').innerHTML = h + '<p class="etat ko">Le brouillon n\'a pas encore les PNJ ni les dialogues du QG : ils ont été ajoutés au dépôt. Va sur la page <a href="contenu.html">Publier</a> et clique sur « Importer dans le brouillon », puis reviens ici.</p>';
+            return;
+        }
+        const ou = pnjDansLesQuetes();
+        const resume = Object.entries(courant.obj.PNJ).map(([id, p]) => '<li><b>' + esc(p.nom || id) + '</b> : ' + (ou[id] ? [...ou[id]].map(esc).join(', ') : '<span class="sous">aucune quête</span>') + '</li>').join('');
+        h += '<div class="moment-son"><div class="moment-titre">💬 Où parlent-ils dans les quêtes ?</div><ul class="sous" style="margin:0;padding-left:18px">' + resume + '</ul></div>';
+        const n = racine({ obj: courant.obj, champs: window.MODELES.qg.champs, en: courant.en, dossier: 'pnj', sousDossier: 'qg', modif: () => { courant.modifie = true; } });
+        h += '<div class="formulaire-grappe">' + htmlChampsMep(window.MODELES.qg.champs, n, '') + '</div>';
+        h += '<div class="barre"><button class="bouton" id="boutonEnregistrer">Enregistrer dans le brouillon</button>' +
+            '<button class="bouton second" id="boutonAbandonner">Abandonner les modifications</button><span class="msg" id="msgForm"></span></div><div id="bilan"></div>';
+        $('formulaire').innerHTML = h;
+        $('boutonEnregistrer').onclick = enregistrer;
+        $('boutonAbandonner').onclick = () => { courant.modifie = false; ouvrirQG(); };
+    }
+    async function enregistrerQG() {
+        const obj = A.copie(courant.obj), en = A.copie(courant.en);
+        const pb = [];
+        for (const [id, p] of Object.entries(obj.PNJ)) if (!String(p.nom || '').trim()) pb.push('un personnage (' + id + ') n\'a pas de nom');
+        for (const [m, l] of Object.entries(obj.DIALOGUES_QG)) (l || []).forEach((r, k) => { if (!obj.PNJ[r.pnj]) pb.push(m + ', réplique ' + (k + 1) + ' : personnage inconnu'); });
+        if (pb.length) { message('À corriger : ' + pb.join(' ; ') + '.', 'ko'); return; }
+        const app = (D) => { D.PNJ = obj.PNJ; D.DIALOGUES_QG = obj.DIALOGUES_QG; poserTraductions(D, en); };
+        $('boutonEnregistrer').disabled = true;
+        message('Enregistrement…');
+        try {
+            if (MAQUETTE) app(C);
+            else await enregistrerEnLigne(null, { extraire: (D) => ({ PNJ: D.PNJ || {}, DIALOGUES_QG: D.DIALOGUES_QG || {} }), appliquer: app, verifier: true });
+            courant.modifie = false;
+            courant.instantane = A.copie(obj);
+            ouvrirQG();
+            message('Enregistré dans le brouillon. Pour l\'envoyer aux joueurs : page Publier.', 'ok');
+            dessinerEtat();
+        } catch (e) { message(e.message || String(e), 'ko'); $('boutonEnregistrer').disabled = false; }
+    }
+
     // ══════════ Quête de grappe (GRAPPE_QUESTS[id]) ══════════
     // Écrite telle quelle (sans nettoyage) : les valeurs vides des données
     // existantes (texte "", audio null) gardent leur forme.
@@ -1503,6 +1548,7 @@
         if (courant.sorte === 'grappe') return dessinerGrappe();
         if (courant.sorte === 'sons') return dessinerSons();
         if (courant.sorte === 'monde') return dessinerMonde();
+        if (courant.sorte === 'qg') return dessinerQG();
         const c = courant.carte;
         let html = '<h2>' + (courant.nouveau ? 'Nouvelle carte' : esc(c.name || c.id)) + '</h2>';
         const nPages = courant.carnet.lignes.filter(l => l.heart).length;
@@ -2382,6 +2428,7 @@
         if (courant.sorte === 'grappe') return enregistrerGrappe();
         if (courant.sorte === 'sons') return enregistrerSons();
         if (courant.sorte === 'monde') return enregistrerMonde();
+        if (courant.sorte === 'qg') return enregistrerQG();
         const { err, alertes } = valider();
         courant.erreurs = err;
         const nErr = Object.keys(err).length;

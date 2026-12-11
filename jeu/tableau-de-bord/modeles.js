@@ -214,11 +214,23 @@ window.MODELES = (function () {
 
     // Quête locale d'une carte (LOCAL_QUESTS[id]) : des reliques à trouver sur
     // place, chacune validée par une question à choix.
+    // ── Dialogues (QG, quêtes) — 11/12/2026 ──
+    // Une réplique = { pnj, texte }. Mots-clés colorés : [[clé|mot]] ou
+    // [[clé|mot|icone]] (clés de VN_MOTS_CLES).
+    const AIDE_MOTS = 'Mot-clé coloré : [[qg|QG]] (avec son icône : [[qg|QG|icone]]). Clés : poussiere, echoppe, nebuleuse, panorama, info, parchemin, carnet, encre, pellicule, cassette, orbe, sac, qg, explorium.';
+    const optionsPnj = (C) => Object.entries(C.PNJ || {}).map(([id, p]) => [id, p.nom || id]);
+    const REPLIQUES = (cle, libelle, aide) => ({ cle, libelle, sorte: 'liste', unite: 'Réplique', aide,
+        titreElement: (e) => e.texte, nouveau: (racine) => ({ pnj: (racine && racine.PNJ && Object.keys(racine.PNJ)[0]) || 'jeune_fille', texte: '' }), champs: [
+            { cle: 'pnj', libelle: 'Qui parle', sorte: 'choix', options: optionsPnj },
+            { cle: 'texte', libelle: 'Réplique', sorte: 'texteLong', traduire: true, aide: AIDE_MOTS }] });
+
     const queteLocale = {
         nouveau: () => ({ title: '', intro: '', steps: [] }),
         champs: [
             { cle: 'title', libelle: 'Titre de la quête', sorte: 'texte', traduire: true },
             { cle: 'intro', libelle: 'Introduction', sorte: 'texteLong', traduire: true },
+            REPLIQUES('dialogueDebut', 'Dialogue au départ', 'Joué quand le joueur lance la quête, avant l\'écran des reliques. Vide : pas de dialogue.'),
+            REPLIQUES('dialogueFin', 'Dialogue à la réussite', 'Joué quand toutes les reliques sont trouvées, avant la cristallisation de la carte.'),
             { cle: 'steps', libelle: 'Reliques à trouver', sorte: 'liste', unite: 'Relique', titreElement: (e) => e.label,
               nouveau: () => ({ id: ident('rel'), label: '', clue: '', relicIcon: '', question: '', choix: ['', '', ''], bonne: 0 }),
               champs: [
@@ -245,6 +257,8 @@ window.MODELES = (function () {
                     { cle: 'id', libelle: 'Identifiant', sorte: 'fige' },
                     { cle: 'titre', libelle: 'Titre', sorte: 'texte', traduire: true },
                     { cle: 'indice', libelle: 'Indice donné au joueur', sorte: 'texteLong', traduire: true },
+                    REPLIQUES('dialogueDebut', 'Dialogue quand l\'étape est acceptée', 'Vide : pas de dialogue.'),
+                    REPLIQUES('dialogueFin', 'Dialogue à la réussite de l\'étape', 'Joué une fois l\'étape validée.'),
                     { cle: 'objectifGeo', libelle: 'Où aller', sorte: 'point', aide: 'Sans lieu, le jeu affiche « Lieu à découvrir » (étapes en chantier).' },
                     { cle: 'prerequis', libelle: 'Cartes à posséder avant', sorte: 'liste', unite: 'Carte',
                       nouveau: () => ({ cardId: '', minLevel: 0 }), champs: [
@@ -316,5 +330,37 @@ window.MODELES = (function () {
         { id: 'intro',      titre: 'Intro (cinématique)' },
     ];
 
-    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments, musiquesMoments };
+    // PNJ du QG : leur place dans le QG est dans le code (un PNJ nouveau demande du code).
+    const PNJ_IDS = [['odile', 'Archiviste (Mélanie)'], ['samir', 'Naturaliste (Samir)'], ['aurele', 'Opérateur (Aurèle)'],
+        ['scientifique', 'Professeur Ricardo'], ['jeune_fille', 'La jeune fille (Clara)']];
+    const FICHE_PNJ = (id, libelle) => ({ cle: id, libelle, sorte: 'objet', champs: [
+        { cle: 'nom', libelle: 'Nom affiché', sorte: 'texte', traduire: true, aide: 'Renommer ne renomme pas ses répliques du tutoriel (encore dans le code).' },
+        { cle: 'role', libelle: 'Rôle (plaque)', sorte: 'texte', traduire: true },
+        { cle: 'couleur', libelle: 'Couleur (plaque, fond et bordure du dialogue)', sorte: 'couleur' },
+        { cle: 'couleurDialogue', libelle: 'Couleur du nom dans le dialogue', sorte: 'couleur' },
+        { cle: 'portrait', libelle: 'Portrait', sorte: 'image', largeur: 1200, hauteur: 1600,
+          aide: id === 'jeune_fille' ? 'Vide : ses expressions du tutoriel (dans le code) sont utilisées.' : 'Portrait en pied, fond transparent (WebP).' }] });
+    // Moments du QG : quand chaque jeu de répliques est joué (décidé par le code).
+    const MOMENTS_QG = [
+        ['accueil', 'Accueil', 'Au premier passage au QG, d\'un seul tenant.'],
+        ['odile', 'En parlant à Mélanie', 'Une réplique à chaque fois, dans l\'ordre, en boucle.'],
+        ['samir', 'En parlant à Samir', 'Une réplique à chaque fois, en boucle.'],
+        ['scientifique', 'En parlant au Professeur Ricardo', 'Une réplique à chaque fois, en boucle.'],
+        ['aureleSansCle', 'Aurèle, avant la clé', 'Une réplique à chaque fois, en boucle.'],
+        ['aureleCle', 'Aurèle, quand le joueur a la clé', 'D\'un seul tenant.'],
+        ['aureleOuverture', 'Aurèle, à l\'ouverture de l\'Explorium', 'Quand la porte s\'ouvre (si Clara n\'est pas là).'],
+        ['aureleApres', 'Aurèle, après l\'ouverture', 'Une réplique à chaque fois, en boucle.'],
+        ['fauteuilVerrou', 'Fauteuils, encore verrouillés', 'En touchant un fauteuil de l\'Explorium avant d\'y avoir accès.'],
+        ['dormeur', 'En touchant un dormeur', 'D\'un seul tenant.'],
+        ['sphere', 'En touchant l\'objet du guéridon', 'D\'un seul tenant.'],
+        ['sphereApresClara', '… après que Clara en a parlé', 'Ajoutées à la suite des précédentes.'],
+        ['claraQG', 'Clara au QG', 'Quand le joueur lui parle au QG.'],
+        ['claraNebuleuse', 'La jeune fille devant la nébuleuse', 'À l\'ouverture de l\'Explorium, si elle est là.'],
+    ];
+    const qg = { champs: [
+        { cle: 'PNJ', libelle: 'Personnages', sorte: 'objet', champs: PNJ_IDS.map(([id, l]) => FICHE_PNJ(id, l)) },
+        { cle: 'DIALOGUES_QG', libelle: 'Dialogues du QG', sorte: 'objet', champs: MOMENTS_QG.map(([cle, l, aide]) => REPLIQUES(cle, l, aide)) },
+    ] };
+
+    return { carte, UNIVERS, pages, queteLocale, queteGrappe, bruitagesMoments, musiquesMoments, qg, REPLIQUES };
 })();

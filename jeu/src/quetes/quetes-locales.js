@@ -22,11 +22,15 @@
                 return;
             }
             currentQuestCard = card;
-            if (!activeQuests[card.id]) {
+            const premiereFois = !activeQuests[card.id];
+            if (premiereFois) {
                 activeQuests[card.id] = { steps: {}, started: Date.now() };
                 journalEvenement('quest_started', { quete_locale: card.id });
             }
             saveProgress();
+            // Dialogue de départ (éditeur, 11/12) : la première fois seulement.
+            const debut = premiereFois ? lignesDialogue(quest.dialogueDebut) : [];
+            if (debut.length) { vnShow(debut, () => openQuestScreen(card)); return; }
             openQuestScreen(card);
         }
 
@@ -133,9 +137,14 @@
             Bruitages.jouer('recompense');
             document.getElementById('questScreen').classList.remove('show');
             currentQuestCard = null;
-            collectCardDirect(card);
-            // Libéré APRÈS l'ouverture du rituel : la console ne réapparaît pas entre les deux.
-            _showNearbyConsoles('chasse');
+            // Dialogue de réussite (éditeur, 11/12), puis la cristallisation.
+            const fin = lignesDialogue((LOCAL_QUESTS[card.id] || {}).dialogueFin);
+            const suite = () => {
+                collectCardDirect(card);
+                // Libéré APRÈS l'ouverture du rituel : la console ne réapparaît pas entre les deux.
+                _showNearbyConsoles('chasse');
+            };
+            if (fin.length) vnShow(fin, suite); else suite();
         }
 
         function closeQuestScreen() {

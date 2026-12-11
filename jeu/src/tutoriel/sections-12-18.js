@@ -1386,27 +1386,19 @@
         // Portraits en pied des PNJ (1086×1448, fond transparent, une seule
         // expression pour l'instant) : même gabarit que Clara, donc `full`.
         const _VN_PNJ_DIR = './main/img/visual%20novel/';
-        const HUB_NPCS = {
-            odile:  { nom: 'Mélanie', role: 'archiviste',  couleur: '#8B5CF6',   // Histoire
-                      vn: { img: _VN_PNJ_DIR + 'Odile/Odile.webp', full: true,
-                            color: '#a78bfa', bg: 'rgba(139,92,246,0.15)', border: 'rgba(139,92,246,0.5)' } },
-            samir:  { nom: 'Samir',  role: 'naturaliste', couleur: '#10B981',   // Nature
-                      vn: { img: _VN_PNJ_DIR + 'Samir/Samir.webp', full: true,
-                            color: '#34d399', bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.5)' } },
-            aurele: { nom: 'Aurèle', role: 'opérateur',   couleur: '#3B82F6',   // Science
-                      vn: { img: _VN_PNJ_DIR + 'Aurel/Aurel.webp', full: true,
-                            color: '#60a5fa', bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.5)' } },
-            // Sans supertype : la plaque porte « Professeur Ricardo » (renommé le
-            // 18/10, ancien « Le scientifique ») ; l'accent reprend le bleu de l'Explorium.
-            scientifique: { nom: 'Professeur Ricardo', role: '', couleur: '#38BDF8',
-                      vn: { img: _VN_PNJ_DIR + 'Ricardo/Ricardo.webp', full: true,
-                            color: '#7dd3fc', bg: 'rgba(56,189,248,0.15)', border: 'rgba(56,189,248,0.5)' } },
-            // Présente au QG entre la remise de la clé et l'ouverture de la porte.
-            // Même fiche de dialogue que dans VN_SPEAKERS (qui est réécrit depuis ici).
-            jeune_fille: { nom: 'La jeune fille', role: '', couleur: '#f0b8c8',
-                      vn: { img: _VN_JEUNEFILLE_IMG, exprs: VN_CLARA_EXPR, full: true,
-                            color: '#f0b8c8', bg: 'rgba(240,184,200,0.15)', border: 'rgba(240,184,200,0.5)' } },
-        };
+        // PNJ : dans le contenu depuis le 11/12 (CONTENU.PNJ, éditeur › QG). Couleur de
+        // la plaque (couleur), du nom dans le dialogue (couleurDialogue) ; fond et
+        // bordure du dialogue en découlent. La jeune fille garde ses expressions
+        // (VN_CLARA_EXPR, dans le code).
+        const _rgbaPnj = (hex, a) => { const h = String(hex || '#888888').replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+            return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+        const HUB_NPCS = {};
+        for (const [id, p] of Object.entries(CONTENU.PNJ || {})) {
+            const fille = id === 'jeune_fille';
+            HUB_NPCS[id] = { nom: p.nom, role: p.role || '', couleur: p.couleur,
+                vn: { img: fille ? (p.portrait || _VN_JEUNEFILLE_IMG) : p.portrait, exprs: fille ? VN_CLARA_EXPR : undefined, full: true,
+                      color: p.couleurDialogue || p.couleur, bg: _rgbaPnj(p.couleur, 0.15), border: _rgbaPnj(p.couleur, 0.5) } };
+        }
 
         // Locuteurs du visual novel. Absent de la table : style neutre, sans buste.
         // Sans img : buste masqué. full : grand portrait à gauche (vn-bust--full).

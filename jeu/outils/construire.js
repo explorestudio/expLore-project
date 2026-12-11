@@ -111,9 +111,7 @@ copier('config', 'main/config');
 copier('medias/img', 'main/img');
 copier('medias/audio', 'main/audio');
 // La musique d'ambiance n'est plus livrée avec l'appli (11/12/2026) : elle est dans
-// le contenu (MUSIQUES.mappe, éditeur). Le fichier reste dans le dépôt pour que
-// l'éditeur puisse la reprendre (« Reprendre la musique d'origine »).
-try { fs.unlinkSync(path.join(DIST, 'main', 'audio', 'ambient_bg_1.m4a')); } catch (e) {}
+// le contenu (MUSIQUES.mappe, éditeur › Sons et musiques).
 copier('medias/icones-app', 'icons');
 // Client Supabase (sauvegarde en ligne), chargé à la demande par src/base/en-ligne.js.
 copier('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'main/supabase.js');

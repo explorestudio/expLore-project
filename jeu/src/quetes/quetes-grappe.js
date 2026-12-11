@@ -150,6 +150,9 @@
             renderGrappeQuestModal(grappeId);
             updateQuestMarkers();
             try { updateQuestCompass(); } catch (e) {}
+            // Dialogue à l'acceptation de l'étape (éditeur, 11/12).
+            const debut = lignesDialogue((cible.find(e => e.id === etapeId) || {}).dialogueDebut);
+            if (debut.length) setTimeout(() => vnShow(debut), 300);
             if (opts.surPlace) return;
             showToast('🗺️ Quête acceptée — direction le terrain');
         }
@@ -166,7 +169,11 @@
             Bruitages.jouer('recompense');
             if (!etape) return;
             if (!grappeQuestState[grappeId]) grappeQuestState[grappeId] = {};
+            const dejaFaite = grappeQuestState[grappeId][etapeId] === 'completed';
             grappeQuestState[grappeId][etapeId] = 'completed';
+            // Dialogue de réussite de l'étape (éditeur, 11/12), une seule fois.
+            const fin = dejaFaite ? [] : lignesDialogue(etape.dialogueFin);
+            if (fin.length) setTimeout(() => vnShow(fin), 400);
 
             // Validation du rendez-vous Bellecour → ouverture du parcours "Lyon, ville
             // du livre" : les POI du parcours deviennent visibles et collectables.

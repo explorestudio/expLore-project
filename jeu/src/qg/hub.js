@@ -3,73 +3,9 @@
         // L'état (clé, porte, accueil) est déclaré près de _villeDuLivreUnlocked
         // et sauvegardé ; HUB_NPCS est déclaré avant VN_SPEAKERS.
         // ══════════════════════════════════════════════════════════════
-        // Réplique contenant du html (mots-clés de VN_MOTS_CLES) : rendu `html`.
-        const _hubSay = (id, line) => /</.test(line) ? { speaker: HUB_NPCS[id].nom, html: line } : { speaker: HUB_NPCS[id].nom, line };
-        // Répliques à mots-clés (couleur) : la chaîne sert aussi de clé de traduction.
-        const _HUB_HTML = {
-            qg:        "Ne me demande pas où se trouve le " + vnMot('qg', 'QG') + ". Le Professeur Ricardo t'expliquera, si tu as une heure devant toi.",
-            explorium: "À gauche, tes quartiers. Ici, le hall. Au fond, la salle de l'" + vnMot('explorium', 'Explorium') + ". On ne l'ouvre pas à tout le monde.",
-            nebuleuses: 'Ce que sont les ' + vnMot('nebuleuse', 'nébuleuses') + ' ? Va en parler au Professeur Ricardo, c’est le spécialiste en la matière',
-            porte:     "Derrière cette porte, l'" + vnMot('explorium', 'Explorium') + ". Toutes les mémoires extraites, remises à leur place d'origine.",
-            dedans:    "Tu te demandes où tu es ? À l'intérieur d'une " + vnMot('nebuleuse', 'nébuleuse') + ". Le " + vnMot('qg', 'QG') + " tout entier n'existe que là-dedans.",
-            // David, 24/10 : le QG n'est pas dans une nébuleuse, on n'apprend pas à y entrer.
-            science:   "Longtemps, on s'est contentés d'étudier les " + vnMot('nebuleuse', 'nébuleuses') + " de loin. Puis on a appris à les cristalliser. Ici, tout le monde s'y entraîne, des mois durant.",
-            fauteuil:  "Ces fauteuils ne sont pas pour les visiteurs. Il faut d'abord savoir se concentrer… Tu es encore Novice. Ça viendra.",
-            dormeur:   "Chut… Ne les réveille pas. Ils sont dans l'" + vnMot('explorium', 'Explorium') + ", ils reviendront d'eux-mêmes.",
-            clara:     'J’en reviens pas, tu étais si rapide quand tu cristallisais les ' + vnMot('nebuleuse', 'nébuleuses') + ' ! Ça m’a pris un temps fou d’y arriver sur un artefact lors de ma préparation.',
-        };
-        const HUB_LINES = {
-            accueil: [
-                _hubSay('odile', 'Ah, te voilà. La nouvelle recrue.'),
-                _hubSay('odile', _HUB_HTML.qg),
-                _hubSay('odile', _HUB_HTML.explorium),
-            ],
-            odile: [
-                // Annexe B du document de dialogues v0.83 (Odile, l'Archiviste)
-                _hubSay('odile', _HUB_HTML.nebuleuses),
-                _hubSay('odile', "Chaque carte que tu rapportes, je la classe. Personnage, lieu ou objet, puis un domaine. C'est comme ça qu'on s'y retrouve."),
-                _hubSay('odile', "Samir te dira qu'on range trop. Samir n'a jamais retrouvé un dossier de sa vie."),
-            ],
-            samir: [
-                _hubSay('samir', "J'aime traîner sur les berges parfois. J'espère que je t'y croiserai."),
-                _hubSay('samir', "Les parcs, les jardins, les quais. La ville a une mémoire verte, et on la collecte trop peu."),
-                _hubSay('samir', "Mélanie veut tout mettre en tiroirs. Moi je dis qu'un arbre ne tient pas dans un tiroir."),
-            ],
-            aureleSansCle: [
-                // [AJOUT] 20/10, à valider par David : la porte a disparu, les fauteuils la remplacent.
-                _hubSay('aurele', "Ces fauteuils, c'est moi qui les entretiens. On y part plus loin que n'importe quelle porte, sans bouger d'un pouce."),
-                _hubSay('aurele', "Comment il marche ? Il tourne. C'est tout ce qu'on a besoin de savoir, ici."),
-            ],
-            aureleCle: [
-                _hubSay('aurele', "Tu as la clé. Pose la main sur le sceau, il te reconnaîtra."),
-            ],
-            aureleOuverture: [
-                _hubSay('aurele', "Voilà. Il est à toi, maintenant. Enfin, à nous tous."),
-            ],
-            aureleApres: [
-                _hubSay('aurele', "Il tourne bien, aujourd'hui."),
-                _hubSay('aurele', "Il y a des jours où on l'entend presque. Comme un murmure. Ne fais pas attention."),
-            ],
-            // Fauteuils de l'Explorium (David, 20/10). « dormeur » : [AJOUT] à valider.
-            fauteuilVerrou: [
-                _hubSay('scientifique', _HUB_HTML.fauteuil),
-            ],
-            dormeur: [
-                _hubSay('scientifique', _HUB_HTML.dormeur),
-            ],
-            // L'objet du guéridon (David, 24/10) : jamais nommé. La 2e réplique
-            // attend que Clara ait parlé du « ça » (section 18).
-            sphere: [
-                _hubSay('scientifique', "Ne touche pas à ça ! … Enfin. Il aide à se concentrer, à lâcher prise. Les novices en ont tous besoin, au début."),
-            ],
-            sphereApresClara: [
-                _hubSay('scientifique', "Toujours pas besoin de ça ? Les autres vont finir par être jaloux."),
-            ],
-            scientifique: [
-                // David, 20/10 : « Tu te demandes où tu es ?… » et « Celle-ci, on l'a stabilisée… » retirées.
-                _hubSay('scientifique', _HUB_HTML.science),
-            ],
-        };
+        // Répliques du QG : dans le contenu depuis le 11/12 (CONTENU.DIALOGUES_QG,
+        // éditeur › QG), lues au moment de les jouer (src/base/dialogues.js).
+        const HUB_LINES = new Proxy({}, { get: (o, cle) => lignesDialogue((CONTENU.DIALOGUES_QG || {})[cle]) });
 
         // Index cyclique par jeu de répliques : mémoire de session, non sauvegardé.
         const _hubLineIdx = {};
@@ -184,14 +120,8 @@
         // de la section 15 (_hubJfPresente) ; ses répliques sont celles de
         // l'Annexe B du document de dialogues v0.83.
         const HUB_JF_LIGNES = {
-            qg: () => [
-                { speaker: nomClara(), line: 'Ça y est, tu as fait le tour ? N’hésite pas à retourner parler à tout le monde quand tu le souhaites !' },
-                { speaker: nomClara(), html: _HUB_HTML.clara },
-            ],
-            nebuleuse: [
-                { speaker: 'La jeune fille', line: 'Ferme les yeux. Concentre-toi, et pense à tes cartes.' },
-                { speaker: 'La jeune fille', line: 'Certaines permettent d\'en apprendre encore plus dans l\'Explorium.' },
-            ],
+            qg: () => HUB_LINES.claraQG,
+            get nebuleuse() { return HUB_LINES.claraNebuleuse; },
         };
         // Présente au QG dès que le joueur y arrive avec elle (section 15).
         function _hubJfPresente() {

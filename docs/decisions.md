@@ -5,6 +5,40 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — QG, lots Q1 à Q3 : PNJ et dialogues dans le contenu et l'éditeur
+
+**Demandé par David** (les trois lots d'un coup).
+
+- **Rangement** (proposé par Claude) : un dialogue est rangé avec ce qui le
+  déclenche — ceux du QG dans la section QG, ceux d'une quête dans la
+  quête ; le catalogue des PNJ est commun, et la fiche QG dit dans quelles
+  quêtes chacun parle (lecture seule). Jamais deux copies d'un texte.
+- **Q1** : `CONTENU.PNJ` (nom, rôle, couleur, couleurDialogue, portrait ;
+  fond et bordure du dialogue calculés depuis la couleur) et
+  `CONTENU.DIALOGUES_QG` (14 moments, 24 répliques { pnj, texte }) sortis de
+  `src/qg/hub.js` et `sections-12-18.js`. Mots-clés colorés : notation
+  `[[clé|mot]]` / `[[clé|mot|icone]]`, rendue par `vnMot` au moment de jouer
+  (`src/base/dialogues.js`). Les traductions de ces répliques, écrites dans
+  le code de l'Explorium sur le html rendu, sont passées dans
+  `contenu/en.jsonc` sur la notation ; le jeu fait le pont vers le html.
+  « Clara » / « La jeune fille » reste calculé au moment de jouer.
+- **Q2** : section « 🏠 QG » de l'éditeur (fiches des 5 PNJ, 14 jeux de
+  répliques avec le moment où ils sont joués, traductions). Un PNJ ou un
+  moment nouveau demande du code.
+- **Q3** : `dialogueDebut` / `dialogueFin` dans les quêtes locales (avant
+  l'écran des reliques ; avant la cristallisation) et dans les étapes de
+  quête de grappe (à l'acceptation ; à la réussite, une seule fois).
+- **Pas encore** (lot à part, proposé) : les ~140 répliques du tutoriel et
+  les 9 de l'Explorium (arrivée, fresque), mêlées à leur logique (sections,
+  expressions de Clara, noms calculés).
+- **Musique d'origine** : publiée par David (contenu n° 7) ; le fichier
+  `jeu/medias/audio/ambient_bg_1.m4a` et le bouton de reprise sont retirés.
+- **À faire par David** : « Importer dans le brouillon » (page Publier) pour
+  que l'éditeur ait les PNJ, les dialogues du QG et leurs traductions, puis
+  publier.
+
+---
+
 ## 11/12/2026 — Monde, lot M4 : ancres, échoppes dans le contenu, stock rechargé ; « poussière »
 
 **Accord de David.**
