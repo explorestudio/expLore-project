@@ -34,6 +34,14 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
     réelle est la règle Supabase (est_admin) sur le brouillon.
   - **Limite** : le brouillon n'est pas vérifié contre le format du code
     (le dépôt et l'éditeur l'écrivent dans le format courant).
+  - **Connexion admin à part** (même jour, après l'essai de David) : son
+    adresse admin avait un compte (créé par le tableau de bord) mais pas
+    de partie, donc « Retrouver » la refusait et « Protéger » aussi
+    (adresse déjà prise). Le menu test ouvre désormais une connexion
+    admin séparée (second client Supabase, session `explore_admin`) qui
+    ne sert qu'à lire le brouillon : compte et partie du joueur
+    inchangés. **Écarté** : laisser « Retrouver » se connecter à un compte
+    sans partie (change le parcours des joueurs pour un besoin d'admin).
 
 ---
 

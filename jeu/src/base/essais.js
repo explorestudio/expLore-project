@@ -13,19 +13,55 @@
                 id: 'contenuBrouillon',
                 titre: 'Contenu : brouillon de l\'éditeur',
                 detail: 'Le jeu charge le brouillon de l\'éditeur au lieu de la version publiée, sur ce téléphone seulement. '
-                      + 'Demande d\'être connecté avec une adresse d\'administrateur (Paramètres › Ma partie › Retrouver une partie).',
+                      + 'Demande une connexion administrateur, ci-dessous (elle ne change ni ton compte ni ta partie).',
                 relancer: true,
-                // Ligne d'état et bouton propres à cet essai (src/base/en-ligne.js).
-                complement: function (zone) {
+                // Connexion admin, état et bouton propres à cet essai (src/base/en-ligne.js).
+                complement: async function (zone) {
+                    if (!window.EnLigne) { zone.innerHTML = '<div class="essai-etat">Supabase indisponible.</div>'; return; }
+                    zone.innerHTML = '<div class="essai-etat">…</div>';
+                    try { await EnLigne.adminPreparer(); } catch (e) {}
                     const info = window.CONTENU_INFO || {};
-                    const email = window.EnLigne && EnLigne.emailProtege;
+                    const admin = EnLigne.adminEmail;
                     const lignes = [];
-                    lignes.push(email ? 'Connecté : ' + email : 'Pas connecté avec un e-mail : le brouillon restera illisible.');
                     if (info.source === 'brouillon') lignes.push('En cours : brouillon, révision ' + info.brouillon + '.');
                     else lignes.push('En cours : ' + (info.source === 'en ligne' ? 'version publiée v' + info.version : 'contenu de l\'appli v' + (info.version || 0)) + '.');
                     if (info.brouillonRefuse) lignes.push('⚠️ Révision ' + info.brouillonRefuse + ' écartée : le jeu n\'a pas démarré avec.');
+                    if (!admin) {
+                        // Étape 1 : e-mail ; étape 2 : code reçu.
+                        zone.innerHTML = '<div class="essai-etat">' + lignes.map(echapperEssai).join('<br>') + '<br>Administrateur : non connecté.</div>'
+                            + '<input type="email" id="essaiAdminEmail" class="essai-champ" placeholder="adresse administrateur" autocomplete="email">'
+                            + '<button class="test-action-btn" id="btnEssaiAdminCode">✉️ Recevoir un code</button>'
+                            + '<input type="text" id="essaiAdminCode" class="essai-champ" placeholder="code reçu" inputmode="numeric" autocomplete="one-time-code" style="display:none">'
+                            + '<button class="test-action-btn" id="btnEssaiAdminValider" style="display:none">🔑 Valider le code</button>';
+                        const champ = document.getElementById('essaiAdminEmail'), champCode = document.getElementById('essaiAdminCode');
+                        const bCode = document.getElementById('btnEssaiAdminCode'), bValider = document.getElementById('btnEssaiAdminValider');
+                        bCode.onclick = async function () {
+                            const adr = (champ.value || '').trim().toLowerCase();
+                            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adr)) { showToast('Adresse invalide'); return; }
+                            bCode.disabled = true;
+                            const r = await EnLigne.adminEnvoyerCode(adr);
+                            bCode.disabled = false;
+                            if (!r.ok) { showToast('Code non envoyé : ' + r.raison, 5000); return; }
+                            bCode.textContent = '✉️ Renvoyer un code';
+                            champCode.style.display = ''; bValider.style.display = '';
+                            showToast('Code envoyé à ' + adr);
+                        };
+                        bValider.onclick = async function () {
+                            bValider.disabled = true;
+                            const r = await EnLigne.adminValiderCode((champ.value || '').trim().toLowerCase(), champCode.value);
+                            bValider.disabled = false;
+                            if (!r.ok) { showToast('Connexion refusée : ' + r.raison, 5000); return; }
+                            essaisAfficher();
+                        };
+                        return;
+                    }
+                    lignes.push('Administrateur : ' + admin + '.');
                     zone.innerHTML = '<div class="essai-etat">' + lignes.map(echapperEssai).join('<br>') + '</div>'
-                        + '<button class="test-action-btn" id="btnEssaiBrouillon">⟳ Charger le brouillon et relancer</button>';
+                        + '<button class="test-action-btn" id="btnEssaiBrouillon">⟳ Charger le brouillon et relancer</button>'
+                        + '<button class="test-action-btn" id="btnEssaiAdminSortir">Déconnecter l\'administrateur</button>';
+                    document.getElementById('btnEssaiAdminSortir').onclick = async function () {
+                        await EnLigne.adminDeconnecter(); essaisAfficher();
+                    };
                     const b = document.getElementById('btnEssaiBrouillon');
                     b.onclick = async function () {
                         if (!window.EnLigne) return;

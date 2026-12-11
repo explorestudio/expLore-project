@@ -149,11 +149,53 @@
             // les seuls admins) ; index.html l'applique au lancement suivant, à la
             // place de la version publiée. Ne retélécharge que si la révision a
             // changé (sauf « force », bouton du menu test).
+            // Connexion ADMINISTRATEUR séparée (11/12/2026) : un second client
+            // Supabase, avec sa propre session (clé « explore_admin »), ouvert
+            // depuis le menu test. Il ne sert qu'à lire le brouillon : le compte
+            // du joueur et sa partie ne changent pas, et l'adresse admin n'a pas
+            // besoin d'avoir une partie (« Retrouver » l'exigerait).
+            let adminClient = null, adminEmail = null;
+            async function adminPreparer() {
+                if (adminClient) return adminClient;
+                const cfg = CONFIG.supabase;
+                if (!cfg || !cfg.url || !cfg.cle) throw new Error('Supabase non configuré');
+                await chargerClient();
+                adminClient = window.supabase.createClient(cfg.url, cfg.cle, {
+                    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'explore_admin' }
+                });
+                const { data } = await adminClient.auth.getSession();
+                adminEmail = (data && data.session && data.session.user && data.session.user.email) || null;
+                return adminClient;
+            }
+            async function adminEnvoyerCode(adr) {
+                try {
+                    const c = await adminPreparer();
+                    const r = await c.auth.signInWithOtp({ email: adr, options: { shouldCreateUser: false } });
+                    if (r.error) return { ok: false, raison: messageErreur(r.error, r.error.message) };
+                    return { ok: true };
+                } catch (e) { return { ok: false, raison: messageErreur(e, e && e.message) }; }
+            }
+            async function adminValiderCode(adr, code) {
+                try {
+                    const c = await adminPreparer();
+                    const r = await c.auth.verifyOtp({ email: adr, token: String(code).replace(/\D/g, ''), type: 'email' });
+                    if (r.error) return { ok: false, raison: messageErreur(r.error, 'code incorrect ou expiré') };
+                    adminEmail = r.data.user.email;
+                    journal('connexion admin', adminEmail);
+                    return { ok: true };
+                } catch (e) { return { ok: false, raison: messageErreur(e, e && e.message) }; }
+            }
+            async function adminDeconnecter() {
+                try { if (adminClient) await adminClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+                adminEmail = null;
+            }
+
             let brouillonEnCours = false;
             async function chargerBrouillon(force) {
                 if (brouillonEnCours) return { ok: false, raison: 'chargement déjà en cours' };
-                if (!client) return { ok: false, raison: 'pas de connexion à Supabase (réseau ?)' };
-                if (!emailProtege) return { ok: false, raison: 'connecte-toi avec ton e-mail d\'administrateur (Paramètres › Ma partie)' };
+                try { await adminPreparer(); } catch (e) { return { ok: false, raison: 'pas de connexion à Supabase (réseau ?)' }; }
+                if (!adminEmail) return { ok: false, raison: 'connecte-toi d\'abord comme administrateur (ci-dessus)' };
+                const client = adminClient;
                 brouillonEnCours = true;
                 try {
                     let enCache = null;
@@ -393,8 +435,8 @@
             }
 
             return { demarrer, envoyer, syncReglages, ouvrir, envoyerCode, validerCode, remplacer, annuler, fermer,
-                     chargerBrouillon,
-                     get userId() { return userId; }, get emailProtege() { return emailProtege; } };
+                     chargerBrouillon, adminPreparer, adminEnvoyerCode, adminValiderCode, adminDeconnecter,
+                     get userId() { return userId; }, get adminEmail() { return adminEmail; } };
         })();
         window.EnLigne = EnLigne;
         if (document.readyState === 'complete') EnLigne.demarrer();
