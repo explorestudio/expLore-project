@@ -7,6 +7,10 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ## 11/12/2026 — QG, lots Q1 à Q3 : PNJ et dialogues dans le contenu et l'éditeur
 
+- **Placement (David)** : le QG est un lieu du Monde. Section « Monde » de
+  l'éditeur = sous-onglets « 🏙️ Ville » (terrain : caméra, collecte, zones,
+  points…) et « 🏠 QG » ; d'autres lieux pourront s'y ajouter.
+
 **Demandé par David** (les trois lots d'un coup).
 
 - **Rangement** (proposé par Claude) : un dialogue est rangé avec ce qui le

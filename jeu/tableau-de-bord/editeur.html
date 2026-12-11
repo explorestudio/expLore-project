@@ -236,7 +236,6 @@
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
             <button data-section="sons">🔊 Sons et musiques <span class="compte-section" id="compteSons"></span></button>
-            <button data-section="qg">🏠 QG</button>
             <button data-section="monde">🌍 Monde</button>
         </nav>
         <div class="etat-brouillon" id="etatBrouillon"></div>
@@ -402,7 +401,8 @@
     const SECTIONS = ['cartes', 'grappes', 'sons', 'qg', 'monde'];
     let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
     function appliquerSection() {
-        document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        const actif = section === 'qg' ? 'monde' : section;   // le QG est un lieu du Monde
+        document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === actif) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
         $('page').classList.toggle('pleine', section === 'sons' || section === 'monde' || section === 'qg');
         $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
         $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
@@ -415,6 +415,17 @@
         $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
         dessinerListe();
     }
+    // Sous-onglets du Monde : un lieu par onglet (Ville, QG ; d'autres lieux viendront).
+    const htmlSousMonde = () => '<div class="onglets" style="margin-top:0">' +
+        '<button data-sous="monde"' + (section === 'monde' ? ' class="actif"' : '') + '>🏙️ Ville</button>' +
+        '<button data-sous="qg"' + (section === 'qg' ? ' class="actif"' : '') + '>🏠 QG</button></div>';
+    $('formulaire').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sous]');
+        if (!b || b.dataset.sous === section || !quitterSiPossible()) return;
+        section = b.dataset.sous;
+        history.replaceState(null, '', '#' + section);
+        appliquerSection();
+    });
     $('sections').addEventListener('click', (e) => {
         const b = e.target.closest('[data-section]');
         if (!b || b.dataset.section === section || !quitterSiPossible()) return;
@@ -742,7 +753,7 @@
         if (carteMonde) { carteMonde.remove(); carteMonde = null; }
         if (apercuCam) { apercuCam.remove(); apercuCam = null; }
         const O = courant.obj, D = MONDE_DEFAUT;
-        let h = '<h2>🌍 Monde</h2><p class="aide">Les règles du terrain de jeu. Chaque valeur modifiée est enregistrée dans le brouillon, puis publiée ; ' +
+        let h = htmlSousMonde() + '<h2>🏙️ Ville</h2><p class="aide">Les règles du terrain de jeu. Chaque valeur modifiée est enregistrée dans le brouillon, puis publiée ; ' +
             'une valeur incohérente est ignorée par le jeu, qui garde alors sa valeur par défaut.</p>';
         if (courant.erreurs.monde) h += '<div class="champ ko"><div class="err">' + esc(courant.erreurs.monde) + '</div></div>';
         for (const [cle, g] of Object.entries(CHAMPS_MONDE)) {
@@ -1325,7 +1336,7 @@
         return o;
     }
     function dessinerQG() {
-        let h = '<h2>🏠 QG</h2><p class="aide">Les personnages du QG et ce qu\'ils disent. Chaque jeu de répliques est joué à un moment fixé par le code (indiqué sous son titre). ' +
+        let h = htmlSousMonde() + '<h2>🏠 QG</h2><p class="aide">Les personnages du QG et ce qu\'ils disent. Chaque jeu de répliques est joué à un moment fixé par le code (indiqué sous son titre). ' +
             'Les dialogues liés à une quête se règlent dans la quête elle-même (« Qui parle » y choisit l\'un de ces personnages).</p>';
         if (!C.PNJ || !C.DIALOGUES_QG) {
             $('formulaire').innerHTML = h + '<p class="etat ko">Le brouillon n\'a pas encore les PNJ ni les dialogues du QG : ils ont été ajoutés au dépôt. Va sur la page <a href="contenu.html">Publier</a> et clique sur « Importer dans le brouillon », puis reviens ici.</p>';
