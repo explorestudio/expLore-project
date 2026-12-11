@@ -144,6 +144,39 @@
                 }
             }
 
+            // ── Essai « Contenu : brouillon » (11/12/2026, src/base/essais.js) ──
+            // Télécharge le brouillon de l'éditeur (table « brouillon », lisible par
+            // les seuls admins) ; index.html l'applique au lancement suivant, à la
+            // place de la version publiée. Ne retélécharge que si la révision a
+            // changé (sauf « force », bouton du menu test).
+            let brouillonEnCours = false;
+            async function chargerBrouillon(force) {
+                if (brouillonEnCours) return { ok: false, raison: 'chargement déjà en cours' };
+                if (!client) return { ok: false, raison: 'pas de connexion à Supabase (réseau ?)' };
+                if (!emailProtege) return { ok: false, raison: 'connecte-toi avec ton e-mail d\'administrateur (Paramètres › Ma partie)' };
+                brouillonEnCours = true;
+                try {
+                    let enCache = null;
+                    try { enCache = JSON.parse(localStorage.getItem('contenuBrouillon') || 'null'); } catch (e) {}
+                    const r = await client.from('brouillon').select('revision').eq('id', 1).maybeSingle();
+                    if (r.error) throw r.error;
+                    if (!r.data) return { ok: false, raison: 'brouillon illisible (cette adresse n\'est pas administratrice) ou inexistant' };
+                    if (!force && enCache && enCache.revision === r.data.revision) return { ok: true, revision: r.data.revision };
+                    const c = await client.from('brouillon').select('donnees,revision,modifie_le').eq('id', 1).single();
+                    if (c.error) throw c.error;
+                    localStorage.setItem('contenuBrouillon', JSON.stringify(c.data));
+                    // Un nouveau téléchargement efface l'éventuel refus d'une révision précédente.
+                    localStorage.removeItem('brouillonRefuse');
+                    journal('brouillon r' + c.data.revision + ' téléchargé, appliqué au prochain lancement');
+                    return { ok: true, revision: c.data.revision };
+                } catch (e) {
+                    journal('brouillon non chargé', e);
+                    return { ok: false, raison: (e && e.message) || String(e) };
+                } finally {
+                    brouillonEnCours = false;
+                }
+            }
+
             async function demarrer() {
                 const cfg = CONFIG.supabase;
                 if (!cfg || !cfg.url || !cfg.cle) return;
@@ -156,6 +189,7 @@
                         auth: { persistSession: true, autoRefreshToken: true, storageKey: 'explore_compte' }
                     });
                     await connecter();
+                    if (essaiActif('contenuBrouillon')) chargerBrouillon();
                 } catch (e) {
                     // Hors ligne au lancement : on retentera au prochain tour.
                     journal('connexion reportée : ' + (e && e.message || e));
@@ -165,6 +199,7 @@
                     envoyer();
                     envoyerEvenements();
                     verifierContenu();
+                    if (essaiActif('contenuBrouillon')) chargerBrouillon();
                 }, INTERVALLE_MS);
                 document.addEventListener('visibilitychange', () => { if (document.hidden) { envoyer(); envoyerEvenements(); } });
                 window.addEventListener('pagehide', () => { envoyer(); envoyerEvenements(); });
@@ -358,7 +393,8 @@
             }
 
             return { demarrer, envoyer, syncReglages, ouvrir, envoyerCode, validerCode, remplacer, annuler, fermer,
-                     get userId() { return userId; } };
+                     chargerBrouillon,
+                     get userId() { return userId; }, get emailProtege() { return emailProtege; } };
         })();
         window.EnLigne = EnLigne;
         if (document.readyState === 'complete') EnLigne.demarrer();

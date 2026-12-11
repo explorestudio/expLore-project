@@ -5,6 +5,38 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — test2.html figé ; interrupteurs d'essai dans le menu test
+
+**Accord de David.**
+
+- **test2.html figé** : il est construit sur l'ancien fichier unique, rien
+  de ce qu'on y change ne passe dans la nouvelle base. Il reste en place,
+  jouable, comme réserve d'idées (comme test.html). Une idée retenue est
+  recodée dans `jeu/`. Première : la mappe de test2 (parties à préciser
+  par David).
+- **Interrupteurs d'essai** (`src/base/essais.js`) : un changement incertain
+  entre dans le code éteint et s'allume dans le menu test, section
+  « Essais » (réglage par appareil, clé `essais`). Un essai tranché sort
+  de la liste : son code devient la règle ou disparaît.
+  - **Écarté** : une APK « essai » à part (autre identifiant, branche git)
+    pour chaque essai. Gardée pour un gros chantier qui touche tout.
+- **Premier essai : « Contenu : brouillon de l'éditeur »**. L'appli
+  télécharge le brouillon (table `brouillon`, lisible par les seuls
+  admins : il faut être connecté dans l'appli avec une adresse admin) et
+  l'applique au lancement suivant, à la place de la version publiée. Le
+  bouton « Charger le brouillon et relancer » fait les deux d'un coup.
+  Un repère « BROUILLON rN » s'affiche en haut de l'écran. Même garde-fou
+  que le contenu publié : une révision avec laquelle le jeu n'a pas
+  démarré est écartée.
+  - **Pourquoi** : publier envoie à tous les joueurs ; David doit pouvoir
+    voir un changement sur son téléphone avant.
+  - **Sécurité** : le code équipe est lisible dans l'appli ; la protection
+    réelle est la règle Supabase (est_admin) sur le brouillon.
+  - **Limite** : le brouillon n'est pas vérifié contre le format du code
+    (le dépôt et l'éditeur l'écrivent dans le format courant).
+
+---
+
 ## 07/12/2026 — Éditeur : zones à toucher, puis les quêtes
 
 **Zones à toucher.** Une liste qui porte l'option `zones` (bulles de

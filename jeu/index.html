@@ -326,6 +326,12 @@
                 <span style="font-size:16px;font-weight:800;">🧪 Mode test</span>
             </div>
 
+            <!-- Interrupteurs d'essai (src/base/essais.js) -->
+            <div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Essais</div>
+                <div id="testEssais"></div>
+            </div>
+
             <!-- Heure simulée -->
             <div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.08);">
                 <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Heure simulée</div>
@@ -2674,6 +2680,35 @@
                 } catch (e) { console.warn('[main] contenu en ligne ignoré', e); }
                 return info;
             }
+            // Essai « Contenu : brouillon » (11/12/2026, src/base/essais.js) :
+            // le brouillon de l'éditeur, téléchargé par src/base/en-ligne.js,
+            // remplace le contenu sur cet appareil. Même garde-fou : une révision
+            // avec laquelle le jeu n'a pas démarré est écartée ensuite.
+            function appliquerBrouillon(info) {
+                try {
+                    const essai = localStorage.getItem('brouillonEssai');
+                    if (essai) { localStorage.setItem('brouillonRefuse', essai); localStorage.removeItem('brouillonEssai'); }
+                    const refuse = localStorage.getItem('brouillonRefuse');
+                    if (refuse) info.brouillonRefuse = Number(refuse);
+                    if (!(JSON.parse(localStorage.getItem('essais') || '{}') || {}).contenuBrouillon) return info;
+                    const b = JSON.parse(localStorage.getItem('contenuBrouillon') || 'null');
+                    if (!b || !b.donnees || String(b.revision) === refuse) return info;
+                    const d = Object.assign({}, b.donnees);
+                    delete d.CONFIG;
+                    Object.assign(window.CONTENU, d);
+                    localStorage.setItem('brouillonEssai', String(b.revision));
+                    info.source = 'brouillon'; info.brouillon = b.revision;
+                    let erreur = false;
+                    window.addEventListener('error', () => { erreur = true; });
+                    setTimeout(() => { if (!erreur) localStorage.removeItem('brouillonEssai'); }, 8000);
+                    // Repère visible : ce téléphone ne joue pas le contenu des joueurs.
+                    const badge = document.createElement('div');
+                    badge.id = 'essaiBadge';
+                    badge.textContent = 'BROUILLON r' + b.revision;
+                    document.body.appendChild(badge);
+                } catch (e) { console.warn('[main] brouillon ignoré', e); }
+                return info;
+            }
             const EMBARQUE = fetch('./main/contenu/embarque.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
             Promise.all([EMBARQUE, ...FICHIERS.map(f => fetch(f).then(r => {
                 if (!r.ok) throw new Error(f + ' : ' + r.status);
@@ -2681,7 +2716,7 @@
             }).then(t => JSON.parse(sansCommentaires(t))))])
                 .then(([emb, ...parts]) => {
                     window.CONTENU = Object.assign({}, ...parts);
-                    window.CONTENU_INFO = appliquerContenuEnLigne(emb);
+                    window.CONTENU_INFO = appliquerBrouillon(appliquerContenuEnLigne(emb));
                     console.log('[main] contenu', window.CONTENU_INFO);
                     const s = document.createElement('script');
                     s.src = './main/jeu.js';

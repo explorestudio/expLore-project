@@ -57,6 +57,7 @@
             document.getElementById('testPanel').style.display = 'flex';
             updateTestHour(document.getElementById('testHourSlider').value);
             refreshTestState();
+            essaisAfficher();
         }
 
         function closeTestPanel() {
