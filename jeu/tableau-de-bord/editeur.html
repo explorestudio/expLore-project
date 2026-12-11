@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>ExpLore · Éditeur de cartes</title>
+<title>ExpLore · Éditeur</title>
 <!--
     Éditeur du contenu d'ExpLore (étape 3b, 07/12/2026) : les cartes.
     Écrit dans le BROUILLON (table « brouillon » de Supabase), commun à tous
@@ -71,6 +71,11 @@
     input.court { width: 70px; display: inline-block; margin: 0 6px; }
 
     /* Onglets Fiche / Carnet */
+    /* Sections de l'éditeur (11/12) : chacune a sa liste ; les sons prennent toute la largeur. */
+    .sections { margin: 0 0 14px; }
+    .sections button { font-size: 15px; }
+    #page.pleine .liste { display: none; }
+    #page.pleine .disposition { grid-template-columns: 1fr; }
     .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--surface-3); margin: 4px 0 14px; }
     .onglets button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); font: inherit; padding: 8px 14px; cursor: pointer; }
     .onglets button.actif { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
@@ -173,7 +178,7 @@
 <body>
 <div class="racine">
     <div class="entete">
-        <h1>Exp<em>Lore</em> · Éditeur de cartes</h1>
+        <h1>Exp<em>Lore</em> · Éditeur</h1>
         <div class="compte"><a href="./">Tableau de bord</a> · <a href="contenu.html">Publier →</a> · <span id="compteEmail"></span></div>
     </div>
     <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : le contenu du dépôt, <b>rien n'est enregistré</b> ni envoyé.</div>
@@ -190,6 +195,11 @@
 
     <div id="page" style="display:none">
         <div class="etat-brouillon" id="etatBrouillon"></div>
+        <div class="onglets sections" id="sections">
+            <button data-section="cartes">🃏 Cartes</button>
+            <button data-section="grappes">◆ Quêtes de grappe</button>
+            <button data-section="sons">🔊 Sons du jeu</button>
+        </div>
         <div class="disposition">
             <div class="carte liste">
                 <input type="text" id="recherche" placeholder="Chercher une carte…">
@@ -313,13 +323,7 @@
     function dessinerListe() {
         const q = $('recherche').value.trim().toLowerCase(), g = $('filtreGroupe').value;
         let html = '', groupePrec = null;
-        // Les sons du jeu, en tête de liste.
-        if (!g && (!q || 'sons du jeu bruitages'.includes(q))) {
-            const n = Object.keys(C.BRUITAGES || {}).length;
-            html += '<div class="element' + (courant && courant.sorte === 'sons' ? ' actif' : '') + '" data-sons="1"><span class="ic">🔊</span>' +
-                '<span class="nm">Sons du jeu<div class="pt">' + n + ' / ' + window.MODELES.bruitagesMoments.length + ' moment(s) sonorisé(s)</div></span></div>';
-        }
-        for (const { carte: c, groupe } of toutesLesCartes()) {
+        if (section === 'cartes') for (const { carte: c, groupe } of toutesLesCartes()) {
             if (g && groupe !== g) continue;
             if (q && !((c.name || '') + ' ' + c.id).toLowerCase().includes(q)) continue;
             if (groupe !== groupePrec) { html += '<div class="groupe-titre">' + esc((C.COLLECTIONS[groupe] || {}).name || groupe) + '</div>'; groupePrec = groupe; }
@@ -328,22 +332,20 @@
             html += '<div class="element' + (courant && !courant.sorte && courant.idAvant === c.id ? ' actif' : '') + '" data-id="' + esc(c.id) + '"><span class="ic">' + esc(c.clueIcon || '❖') +
                 '</span><span class="nm">' + esc(c.name || c.id) + (notes ? '<div class="pt">' + esc(notes) + '</div>' : '') + '</span></div>';
         }
-        // Les quêtes de grappe, sous les cartes.
-        if (!g) {
+        // Les quêtes de grappe : leur section.
+        if (section === 'grappes') {
             const gs = Object.entries(C.GRAPPE_QUESTS || {}).filter(([id, gr]) => !q || ((gr.title || '') + ' ' + id).toLowerCase().includes(q));
-            if (gs.length) html += '<div class="groupe-titre">Quêtes de grappe</div>';
             for (const [id, gr] of gs) {
                 const n = ((gr.quete || {}).etapes || []).length;
                 html += '<div class="element' + (courant && courant.sorte === 'grappe' && courant.idAvant === id ? ' actif' : '') + '" data-grappe="' + esc(id) + '"><span class="ic" style="color:' + esc(gr.color || '#888') + '">◆</span>' +
                     '<span class="nm">' + esc(gr.title || id) + '<div class="pt">' + n + ' étape(s)</div></span></div>';
             }
         }
-        $('elements').innerHTML = html || '<p class="sous" style="padding:6px">Aucune carte.</p>';
+        $('elements').innerHTML = html || '<p class="sous" style="padding:6px">' + (section === 'grappes' ? 'Aucune quête.' : 'Aucune carte.') + '</p>';
     }
     $('recherche').oninput = dessinerListe;
     $('filtreGroupe').onchange = dessinerListe;
     $('elements').addEventListener('click', (e) => {
-        if (e.target.closest('[data-sons]')) { if (quitterSiPossible()) ouvrirSons(); return; }
         const gr = e.target.closest('[data-grappe]');
         if (gr) { if (quitterSiPossible()) ouvrirGrappe(gr.dataset.grappe); return; }
         const el = e.target.closest('[data-id]'); if (!el) return;
@@ -351,6 +353,29 @@
         ouvrir(el.dataset.id);
     });
     $('boutonNouvelle').onclick = () => { if (quitterSiPossible()) ouvrir(null); };
+
+    // ══════════ Sections ══════════
+    const SECTIONS = ['cartes', 'grappes', 'sons'];
+    let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
+    function appliquerSection() {
+        document.querySelectorAll('[data-section]').forEach(b => b.classList.toggle('actif', b.dataset.section === section));
+        $('page').classList.toggle('pleine', section === 'sons');
+        $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
+        $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
+        $('recherche').placeholder = section === 'grappes' ? 'Chercher une quête…' : 'Chercher une carte…';
+        if (section === 'sons') { ouvrirSons(); return; }
+        fermerApercu();
+        courant = null;
+        $('formulaire').innerHTML = '<div class="vide">' + (section === 'grappes' ? 'Choisis une quête de grappe à gauche.' : 'Choisis une carte à gauche, ou crée-en une.') + '</div>';
+        dessinerListe();
+    }
+    $('sections').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-section]');
+        if (!b || b.dataset.section === section || !quitterSiPossible()) return;
+        section = b.dataset.section;
+        history.replaceState(null, '', '#' + section);
+        appliquerSection();
+    });
 
     // Modifications non enregistrées : un premier clic prévient, le second abandonne.
     let avertiQuitter = false;
@@ -1763,7 +1788,7 @@
         $('filtreGroupe').innerHTML = '<option value="">Tous les paquets</option>' +
             Object.entries(C.COLLECTIONS || {}).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v.name || k) + '</option>').join('');
         dessinerEtat();
-        dessinerListe();
+        appliquerSection();
     }
     window.addEventListener('beforeunload', (e) => { if (courant && courant.modifie) { e.preventDefault(); e.returnValue = ''; } });
 
