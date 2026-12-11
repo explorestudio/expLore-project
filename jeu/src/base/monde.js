@@ -19,10 +19,12 @@
             cam.zoomDepart = Math.max(cam.zoomMin, Math.min(cam.zoomMax, cam.zoomDepart));
             const col = Object.assign({}, d.collecte), cl = c.collecte || {};
             col.rayonCarte = nombre(cl.rayonCarte, d.collecte.rayonCarte, 10, 300);
-            col.poudreMin = nombre(cl.poudreMin, d.collecte.poudreMin, 0, 10000);
-            col.poudreMax = nombre(cl.poudreMax, d.collecte.poudreMax, 0, 10000);
-            if (col.poudreMax < col.poudreMin) { col.poudreMin = d.collecte.poudreMin; col.poudreMax = d.collecte.poudreMax; }
-            const rea = {}, cr = c.reapparition || {};
+            // Anciens noms (« poudre », avant le 11/12) encore lus.
+            col.poussiereMin = nombre(cl.poussiereMin != null ? cl.poussiereMin : cl.poudreMin, d.collecte.poussiereMin, 0, 10000);
+            col.poussiereMax = nombre(cl.poussiereMax != null ? cl.poussiereMax : cl.poudreMax, d.collecte.poussiereMax, 0, 10000);
+            if (col.poussiereMax < col.poussiereMin) { col.poussiereMin = d.collecte.poussiereMin; col.poussiereMax = d.collecte.poussiereMax; }
+            const rea = {}, cr = Object.assign({}, c.reapparition || {});
+            if (cr.poudre && !cr.poussiere) cr.poussiere = cr.poudre;
             for (const t of Object.keys(d.reapparition)) {
                 const def = d.reapparition[t], v = cr[t] || {};
                 const r = {
@@ -33,5 +35,26 @@
                 if (r.delaiMax < r.delaiMin) r.delaiMax = r.delaiMin;
                 rea[t] = r;
             }
-            return { camera: cam, collecte: col, reapparition: rea };
+            const anc = {}, ca = c.ancres || {};
+            for (const t of Object.keys(d.ancres)) anc[t] = { rayon: nombre((ca[t] || {}).rayon, d.ancres[t].rayon, 0, 500) };
+            const ech = { rechargeHeures: nombre((c.echoppes || {}).rechargeHeures, d.echoppes.rechargeHeures, 0, 24 * 30) };
+            return { camera: cam, collecte: col, reapparition: rea, ancres: anc, echoppes: ech };
         })();
+
+        // Position autour d'une ancre (lot M4) : le point garde sa position
+        // d'origine dans p.ancre ; sa position de jeu (p.lat, p.lng) est tirée dans
+        // un disque de rayon MONDE.ancres[type].rayon (m), à partir d'une graine :
+        // un nouveau tirage à chaque lancement et à chaque réapparition.
+        const _GRAINE_LANCEMENT = Math.floor(Math.random() * 1e9);
+        function ancrerPoint(p, type, graine) {
+            if (!p || typeof p.lat !== 'number') return;
+            if (!p.ancre) p.ancre = { lat: p.lat, lng: p.lng };
+            const r = (MONDE.ancres[type] || {}).rayon || 0;
+            if (!r) { p.lat = p.ancre.lat; p.lng = p.ancre.lng; return; }
+            let h = 2166136261; const cle = p.id + ':' + graine;
+            for (let i = 0; i < cle.length; i++) { h ^= cle.charCodeAt(i); h = Math.imul(h, 16777619); }
+            const u = ((h >>> 0) % 10007) / 10007, v = ((Math.imul(h, 2654435761) >>> 0) % 10009) / 10009;
+            const dist = r * Math.sqrt(u), ang = 2 * Math.PI * v;   // uniforme dans le disque
+            p.lat = p.ancre.lat + dist * Math.cos(ang) / 111320;
+            p.lng = p.ancre.lng + dist * Math.sin(ang) / (111320 * Math.cos(p.ancre.lat * Math.PI / 180));
+        }

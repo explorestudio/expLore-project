@@ -239,15 +239,13 @@
         const POIS = CONTENU.POIS;
 
         // ── Bazars — points d'obtention de fournitures ──
-        const BAZAR_POINTS = [
-            // Un seul nom pour toutes les échoppes : « Échoppe » (brief Bellecour, section 10).
-            { id: 'bazar_terreaux',    name: 'Échoppe', lat: 45.7680, lng: 4.8330, icon: '🛖', stock: { pellicules: 3, encre: 3, cassettes: 3 } },
-            { id: 'bazar_vieux_lyon',  name: 'Échoppe', lat: 45.7635, lng: 4.8275, icon: '🛖', stock: { pellicules: 3, encre: 3, cassettes: 3 } },
-            { id: 'bazar_croix_rousse',name: 'Échoppe', lat: 45.7730, lng: 4.8280, icon: '🛖', stock: { pellicules: 3, encre: 3, cassettes: 3 } },
-            { id: 'bazar_confluence',  name: 'Échoppe', lat: 45.7330, lng: 4.8188, icon: '🛖', stock: { pellicules: 3, encre: 3, cassettes: 3 } },
-        ];
+        // Échoppes : dans le contenu depuis le 11/12 (éditeur › Monde, carte).
+        // Copie de travail : le stock et l'échoppe du tutoriel la modifient en partie.
+        const BAZAR_POINTS = (CONTENU.BAZAR_POINTS || []).map(b => JSON.parse(JSON.stringify(b)));
+        const _BAZAR_STOCK_BASE = Object.fromEntries(BAZAR_POINTS.map(b => [b.id, Object.assign({}, b.stock || {})]));
 
         const DUST_POINTS = CONTENU.DUST_POINTS;
+        DUST_POINTS.forEach(p => ancrerPoint(p, 'poussiere', _GRAINE_LANCEMENT));   // position autour de l'ancre (M4)
 
         // Charte graphique (17/11, reprise de test2 le 11/12) : le pigment vient du
         // token CSS --supertype-*. `color` reste un hex à 6 chiffres, résolu une fois
@@ -297,6 +295,7 @@
             </svg>`;
         }
         const ORB_POINTS = CONTENU.ORB_POINTS;
+        ORB_POINTS.forEach(p => ancrerPoint(p, 'orbe', _GRAINE_LANCEMENT));
 
         // ── Points ressources carnet (cassette / pellicule / encre) ──
         // Le type est attribué à la collecte (aléatoire à chaque respawn)
@@ -324,6 +323,7 @@
 
         // ── Points mystère — contenu révélé à la collecte ──
         const LOOT_POINTS = CONTENU.LOOT_POINTS;
+        LOOT_POINTS.forEach(p => ancrerPoint(p, 'butin', _GRAINE_LANCEMENT));
 
         const ECHO_POINTS = CONTENU.ECHO_POINTS;
 

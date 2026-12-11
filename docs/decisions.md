@@ -5,6 +5,31 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Monde, lot M4 : ancres, échoppes dans le contenu, stock rechargé ; « poussière »
+
+**Accord de David.**
+
+- **« Poudre » → « poussière »** partout (éditeur, clés du Monde :
+  `collecte.poussiereMin/Max`, `reapparition.poussiere`, `densite.poussiere`).
+  Les anciens noms d'un brouillon déjà enregistré restent lus. Gardés :
+  « poudre à canon » (texte d'un média) et le jeton de charte
+  `--poudre-particule` (nom interne, invisible).
+- **Ancres** (`MONDE.ancres`, rayon en m ; défauts 25 / 40 / 60) : poussière,
+  orbes et butin gardent leur point d'origine (`p.ancre`) et le jeu tire
+  leur position dans le disque à chaque lancement et à chaque réapparition
+  (hachage id + graine) ; le marqueur est déplacé. Rayons modestes : le
+  tirage ne vérifie ni l'eau ni les rues (l'éditeur, lui, place les
+  ancres sur des emplacements valides).
+- **Échoppes dans le contenu** (`BAZAR_POINTS`, contenu/carte.jsonc) : sur la
+  carte du Monde, déplaçables et ajoutables. L'échoppe du tutoriel reste
+  dans le code.
+- **Stock** : il n'était pas sauvegardé (remis à 3 à chaque lancement). Les
+  achats sont désormais mémorisés (`bazarAchats` dans la sauvegarde) et le
+  stock revient à sa valeur du contenu `MONDE.echoppes.rechargeHeures`
+  (24 h) après le premier achat de la période.
+
+---
+
 ## 11/12/2026 — Monde, lot M3 : règles de densité et « Proposer des points »
 
 **Accord de David** (règles de sa note Notion, indicatives, modifiables).

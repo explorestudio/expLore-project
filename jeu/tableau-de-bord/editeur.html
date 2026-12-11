@@ -694,17 +694,18 @@
             ['zoomDepart', 'Zoom au lancement', '', 10, 22, 0.1], ['zoomMilieu', 'Zoom « milieu »', 'où l\'inclinaison vaut sa valeur du milieu', 10, 22, 0.1],
             ['inclinaisonLoin', 'Inclinaison au plus loin', '°', 0, 85, 1], ['inclinaisonMilieu', 'Inclinaison au milieu', '°', 0, 85, 1],
             ['inclinaisonPres', 'Inclinaison au plus près', '°', 0, 85, 1], ['joueurHauteur', 'Place du joueur à l\'écran', '% de la hauteur, depuis le haut', 50, 90, 1]] },
-        collecte: { titre: '✋ Collecte', aide: 'Distance à laquelle une carte peut être collectée, et poudre gagnée à chaque point de poudre (tirée entre le minimum et le maximum).', champs: [
-            ['rayonCarte', 'Rayon de collecte d\'une carte', 'm', 10, 300, 1], ['poudreMin', 'Poudre gagnée : minimum', '', 0, 10000, 1], ['poudreMax', 'Poudre gagnée : maximum', '', 0, 10000, 1]] },
+        collecte: { titre: '✋ Collecte', aide: 'Distance à laquelle une carte peut être collectée, et poussière gagnée à chaque point de poussière (tirée entre le minimum et le maximum).', champs: [
+            ['rayonCarte', 'Rayon de collecte d\'une carte', 'm', 10, 300, 1], ['poussiereMin', 'Poussière gagnée : minimum', '', 0, 10000, 1], ['poussiereMax', 'Poussière gagnée : maximum', '', 0, 10000, 1]] },
     };
-    const TYPES_REAPPARITION = [['poudre', 'Poudre'], ['orbe', 'Orbes'], ['parchemin', 'Parchemins'], ['butin', 'Butin mystère'], ['ressource', 'Encre, pellicule, cassette']];
+    const TYPES_REAPPARITION = [['poussiere', 'Poussière'], ['orbe', 'Orbes'], ['parchemin', 'Parchemins'], ['butin', 'Butin mystère'], ['ressource', 'Encre, pellicule, cassette']];
     // Points de la carte. « modifiable » : déplacer, ajouter, retirer ici ; sinon affichés seulement.
     const TYPES_POINTS = [
-        { cle: 'DUST_POINTS', nom: 'Poudre', couleur: '#b37cf5', prefixe: 'dust', modifiable: true },
+        { cle: 'DUST_POINTS', nom: 'Poussière', couleur: '#b37cf5', prefixe: 'dust', modifiable: true },
         { cle: 'ORB_POINTS', nom: 'Orbes', couleur: '#6c8cff', prefixe: 'orb', modifiable: true },
         { cle: 'SCROLL_POINTS', nom: 'Parchemins', couleur: '#e0a63a', prefixe: 'scroll', modifiable: true, neuf: { name: 'Parchemin' } },
         { cle: 'LOOT_POINTS', nom: 'Butin mystère', couleur: '#f07aa8', prefixe: 'loot', modifiable: true },
         { cle: 'CARNET_RESOURCE_POINTS', nom: 'Ressources (encre…)', couleur: '#5fb98b', prefixe: 'carnet_r', modifiable: true },
+        { cle: 'BAZAR_POINTS', nom: 'Échoppes', couleur: '#d98b3a', prefixe: 'bazar_', modifiable: true, neuf: { name: 'Échoppe', icon: '🛖', stock: { pellicules: 3, encre: 3, cassettes: 3 } } },
         { cle: 'POIS', nom: 'Cartes (lieux)', couleur: '#ffffff', modifiable: false, aide: 'se déplace dans la fiche de la carte' },
         { cle: 'INFO_POINTS', nom: 'Points d\'information', couleur: '#9fd3ff', modifiable: false },
         { cle: 'PANNEAU_POINTS', nom: 'Panneaux', couleur: '#c9a45c', modifiable: false },
@@ -727,9 +728,13 @@
         };
         const points = {};
         for (const t of TYPES_POINTS) if (t.modifiable) points[t.cle] = A.copie(C[t.cle] || []);
-        courant = { sorte: 'monde', instantane: A.copie(instantaneMonde(C)), obj: fusion(MONDE_DEFAUT, C.MONDE || {}), points, modifie: false, erreurs: {},
+        const lu = A.copie(C.MONDE || {});
+        // Anciens noms (« poudre », avant le 11/12) : relus sous « poussière ».
+        if (lu.collecte) { if (lu.collecte.poudreMin != null && lu.collecte.poussiereMin == null) lu.collecte.poussiereMin = lu.collecte.poudreMin; if (lu.collecte.poudreMax != null && lu.collecte.poussiereMax == null) lu.collecte.poussiereMax = lu.collecte.poudreMax; delete lu.collecte.poudreMin; delete lu.collecte.poudreMax; }
+        for (const g of ['reapparition', 'densite']) if (lu[g] && lu[g].poudre) { if (!lu[g].poussiere) lu[g].poussiere = lu[g].poudre; delete lu[g].poudre; }
+        courant = { sorte: 'monde', instantane: A.copie(instantaneMonde(C)), obj: fusion(MONDE_DEFAUT, lu), points, modifie: false, erreurs: {},
                     calques: Object.fromEntries(TYPES_POINTS.map(t => [t.cle, true])), quartiers: false,
-                    mode: 'choisir', typeAjout: 'DUST_POINTS', selection: null, trace: null, typesProposes: ['poudre'], proposition: null };
+                    mode: 'choisir', typeAjout: 'DUST_POINTS', selection: null, trace: null, typesProposes: ['poussiere'], proposition: null };
         dessinerFormulaire();
         dessinerListe();
     }
@@ -780,6 +785,16 @@
                 '<td>' + champNombre('reapparition.' + t + '.distance', r.distance, d.distance, 0, 5000, 10, 'm') + '</td></tr>';
         }
         h += '</tbody></table></div>';
+        // Ancres et échoppes (M4)
+        const nb = (chemin, v, def, min, max, pas, unite) => champNombre(chemin, v, def, min, max, pas, unite);
+        h += '<div class="moment-son"><div class="moment-titre">🎲 Ancres et échoppes</div><p class="aide" style="margin:0 0 10px">' +
+            'Poussière, orbes et butin ne sont pas toujours au même endroit : leur point sur la carte est une <i>ancre</i>, et le jeu tire leur position dans ce rayon à chaque lancement et à chaque réapparition (0 = toujours sur l\'ancre). ' +
+            'Le stock d\'une échoppe revient à sa valeur au bout du délai, compté depuis le premier achat.</p>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px">' +
+            [['poussiere', 'Rayon : poussière'], ['orbe', 'Rayon : orbes'], ['butin', 'Rayon : butin mystère']].map(([t, lib]) =>
+                '<label class="champ" style="margin:0"><span class="lib">' + lib + '</span>' + nb('ancres.' + t + '.rayon', O.ancres[t].rayon, D.ancres[t].rayon, 0, 500, 5, 'm') + '</label>').join('') +
+            '<label class="champ" style="margin:0"><span class="lib">Rechargement des échoppes</span>' + nb('echoppes.rechargeHeures', O.echoppes.rechargeHeures, D.echoppes.rechargeHeures, 0, 720, 1, 'h') + '</label>' +
+            '</div></div>';
         h += htmlDensite();
         // Zones et points (M2)
         h += '<div class="moment-son"><div class="moment-titre">🗺️ Zones et points</div><p class="aide" style="margin:0 0 10px">' +
@@ -840,7 +855,7 @@
         const z = $('apercuZoom');
         z.oninput = () => majApercuCamera(false);
         apercuCam.on('load', () => {
-            // Repères : la poudre et les lieux des cartes, comme sur la mappe.
+            // Repères : la poussière et les lieux des cartes, comme sur la mappe.
             const f = [];
             for (const p of C.DUST_POINTS || []) f.push({ type: 'Feature', properties: { c: '#b37cf5' }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
             for (const p of C.POIS || []) f.push({ type: 'Feature', properties: { c: '#ffffff' }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
@@ -1095,7 +1110,7 @@
     // « quartier » (un point par quartier, TEST_ZONES). loinDesCartes : distance
     // minimale à un lieu de carte. L'éditeur PROPOSE ; David accepte ou annule.
     const TYPES_DENSITE = [
-        { t: 'poudre', cle: 'DUST_POINTS', nom: 'Poudre' }, { t: 'orbe', cle: 'ORB_POINTS', nom: 'Orbes' },
+        { t: 'poussiere', cle: 'DUST_POINTS', nom: 'Poussière' }, { t: 'orbe', cle: 'ORB_POINTS', nom: 'Orbes' },
         { t: 'parchemin', cle: 'SCROLL_POINTS', nom: 'Parchemins' }, { t: 'butin', cle: 'LOOT_POINTS', nom: 'Butin mystère' },
         { t: 'ressource', cle: 'CARNET_RESOURCE_POINTS', nom: 'Ressources (encre…)' },
     ];
@@ -1278,6 +1293,8 @@
         for (const [t, nom] of TYPES_REAPPARITION) if (O.reapparition[t].delaiMax < O.reapparition[t].delaiMin) pb.push(nom.toLowerCase() + ' : le délai maximum est plus petit que le minimum');
         for (const [cle, g] of Object.entries(CHAMPS_MONDE)) for (const [k, lib, , min, max] of g.champs) { const v = O[cle][k]; if (!(v >= min && v <= max)) pb.push(lib.toLowerCase() + ' : entre ' + min + ' et ' + max); }
         (O.zones || []).forEach(z => { if (!String(z.nom || '').trim()) pb.push('une zone n\'a pas de nom'); });
+        for (const t of ['poussiere', 'orbe', 'butin']) if (!(O.ancres[t].rayon >= 0 && O.ancres[t].rayon <= 500)) pb.push('rayon d\'ancre : entre 0 et 500 m');
+        if (!(O.echoppes.rechargeHeures >= 0 && O.echoppes.rechargeHeures <= 720)) pb.push('rechargement des échoppes : entre 0 et 720 h');
         for (const d of TYPES_DENSITE) { const r = O.densite[d.t]; if (r.mode === 'espacement') for (const z of ZT) if (r[z][1] < r[z][0]) pb.push('densité ' + d.nom.toLowerCase() + ' : maximum plus petit que le minimum'); }
         return pb;
     }

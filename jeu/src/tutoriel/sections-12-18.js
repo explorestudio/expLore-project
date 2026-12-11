@@ -1666,8 +1666,8 @@
             "C'est flou, mais ça revient...",
             "Encore un peu... je sens que c'est important...",
         ];
-        const MIN_DUST_DROP = MONDE.collecte.poudreMin;   // éditeur › Monde
-        const MAX_DUST_DROP = MONDE.collecte.poudreMax;
+        const MIN_DUST_DROP = MONDE.collecte.poussiereMin;   // éditeur › Monde
+        const MAX_DUST_DROP = MONDE.collecte.poussiereMax;
         const MAX_LEVEL = 3;
 
         const RARITY_CONFIG = CONTENU.RARITY_CONFIG;
@@ -2027,6 +2027,7 @@
                     poiCollectedAt,
                     poiCollectedKind,
                     poiCooldownTest: poiCooldownMs,   // délai imposé par le menu test (null = réglages du Monde)
+                    bazarAchats,   // achats aux échoppes depuis leur dernier rechargement (M4)
                     // Photos des panoramas : métadonnées seulement (lieu, date,
                     // météo, humeur, note, photoId). Les images sont dans IndexedDB.
                     museumCollection: museumCollection.map(m => Object.assign({}, m, { photoData: null })),
@@ -2176,6 +2177,7 @@
                 // L'ancien « poiCooldownMs » (3 min partout) est ignoré : depuis le 11/12, le
                 // délai vient des réglages du Monde, sauf s'il a été imposé au menu test.
                 if (typeof d.poiCooldownTest === 'number' && d.poiCooldownTest > 0) poiCooldownMs = d.poiCooldownTest;
+                if (d.bazarAchats && typeof d.bazarAchats === 'object') bazarAchats = d.bazarAchats;
                 if (Array.isArray(d.museumCollection)) museumCollection = d.museumCollection;
                 console.log('[expLore] loadProgress _obDone après:', _obDone);
                 _progressLoaded = true;
@@ -2319,6 +2321,7 @@
         // imposer un délai unique à tous (poiCooldownMs non nul).
         let poiCooldownMs = null;
         let poiCollectedAt = {};  // { [poiId]: timestamp }
+        let bazarAchats = {};     // échoppes : { [id]: { t0, n: { pellicules, encre, cassettes } } } (M4, cf. panneaux-information.js)
         // Mapping id -> nom du tableau collected* à scruter pour le respawn.
         // Permet de retirer l'id du bon tableau quand le cooldown expire.
         // Rempli dynamiquement à chaque collecte (cf. markPoiCollected).
@@ -2341,7 +2344,7 @@
 
         // Type de ressource → réglage de réapparition (MONDE.reapparition) et liste
         // de ses points (pour la condition de distance).
-        const POI_KIND_REGLAGE = { dust: 'poudre', orbs: 'orbe', scrolls: 'parchemin', loots: 'butin', carnet: 'ressource' };
+        const POI_KIND_REGLAGE = { dust: 'poussiere', orbs: 'orbe', scrolls: 'parchemin', loots: 'butin', carnet: 'ressource' };
         const POI_KIND_POINTS = {
             dust: () => DUST_POINTS, orbs: () => ORB_POINTS, scrolls: () => SCROLL_POINTS,
             loots: () => LOOT_POINTS, carnet: () => CARNET_RESOURCE_POINTS,
@@ -2393,6 +2396,17 @@
                     while ((idx = arr.indexOf(poiId)) >= 0) {
                         arr.splice(idx, 1);
                         changed = true;
+                    }
+                }
+                // Poussière, orbes, butin : nouvelle position autour de l'ancre (M4).
+                const typeAncre = { dust: 'poussiere', orbs: 'orbe', loots: 'butin' }[kind];
+                if (typeAncre && POI_KIND_POINTS[kind]) {
+                    const p = (POI_KIND_POINTS[kind]() || []).find(x => x.id === poiId);
+                    if (p) {
+                        ancrerPoint(p, typeAncre, now);
+                        const liste = { dust: typeof dustMarkers !== 'undefined' ? dustMarkers : [], orbs: typeof orbMarkers !== 'undefined' ? orbMarkers : [], loots: typeof lootMarkers !== 'undefined' ? lootMarkers : [] }[kind];
+                        const m = liste.find(x => (x.dust || x.orb || x.loot) === p);
+                        if (m && m.marker) { try { m.marker.setLngLat([p.lng, p.lat]); } catch (e) {} }
                     }
                 }
                 delete poiCollectedAt[poiId];

@@ -417,11 +417,26 @@
             }, 800);
         }
 
+        // Stock des échoppes (M4, 11/12) : les achats sont mémorisés (sauvegarde) et
+        // le stock revient à sa valeur du contenu au bout de MONDE.echoppes.rechargeHeures
+        // après le premier achat de la période. Avant : stock remis à 3 à chaque lancement.
+        // L'échoppe du tutoriel garde sa propre règle.
+        // (bazarAchats : déclaré avec les états de réapparition, src/tutoriel/sections-12-18.js)
+        function _bazarStockActuel(bazar) {
+            const base = _BAZAR_STOCK_BASE[bazar.id];
+            if (!base || bazar.id === 'bazar_tuto') return;
+            const a = bazarAchats[bazar.id];
+            if (a && Date.now() - a.t0 >= MONDE.echoppes.rechargeHeures * 3600 * 1000) delete bazarAchats[bazar.id];
+            const n = (bazarAchats[bazar.id] || {}).n || {};
+            bazar.stock = {};
+            for (const k of Object.keys(base)) bazar.stock[k] = Math.max(0, base[k] - (n[k] || 0));
+        }
         function openBazarScreen(bazar) {
             currentNearbyBazar = bazar || currentNearbyBazar;
             if (!currentNearbyBazar) return;
             // Verrou posé APRÈS la garde : sinon un écran jamais ouvert le gardait.
             _hideAllNearbyConsoles('echoppe');
+            _bazarStockActuel(currentNearbyBazar);
             if (!currentNearbyBazar.stock) currentNearbyBazar.stock = { pellicules: 3, encre: 3, cassettes: 3 };
             document.getElementById('bazarScreenTitle').textContent = currentNearbyBazar.name;
             // Pièce de tenue (David, 23/10) : une chance sur trois, tirée une fois par
@@ -498,6 +513,10 @@
             if (!currentNearbyBazar || !currentNearbyBazar.stock) return;
             if ((currentNearbyBazar.stock[item] || 0) <= 0) { showToast('Stock épuisé'); return; }
             currentNearbyBazar.stock[item]--;
+            if (_BAZAR_STOCK_BASE[currentNearbyBazar.id] && currentNearbyBazar.id !== 'bazar_tuto') {
+                const a = bazarAchats[currentNearbyBazar.id] || (bazarAchats[currentNearbyBazar.id] = { t0: Date.now(), n: {} });
+                a.n[item] = (a.n[item] || 0) + 1;
+            }
             bagInv[item] = (bagInv[item] || 0) + 1;
             if (item === 'pellicules') updateCameraHUD();
             saveProgress();

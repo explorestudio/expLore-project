@@ -14,7 +14,7 @@
         // Pièce de tenue réservée au battle pass (AV_PIECES_BP, David 23/10).
         // Le toast « Récupéré : … » de _bpRecuperer suffit.
         function _bpPiece(id) { avDonnerPiece(id); }
-        // 31/10 : l'icône de la poudre remplace le cœur 💜 sur les récompenses de
+        // 31/10 : l'icône de la poussière remplace le cœur 💜 sur les récompenses de
         // poussière (paliers, succès, coffre de panneau). Taille relative à la
         // pastille qui l'accueille.
         const ICONE_POUSSIERE = '<img class="ico-poussiere" src="./main/img/icones/powder.webp" alt="" draggable="false">';
