@@ -5,6 +5,22 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
+## 11/12/2026 — Bruitages : page d'écoute locale (sons Kenney, CC0)
+
+- **Quoi** : `jeu/ecoute-sons/index.html` (hors dépôt, dans `.gitignore`) :
+  533 sons de 7 packs Kenney (licence CC0, aucune attribution exigée),
+  présélectionnés par moment du jeu (ramasser, poussière gagnée/versée,
+  cristallisation, niveau, récompense, bouton, panneau, carnet, erreur)
+  d'après leur nom ; David écoute, choisit, copie ses choix.
+- **Pourquoi hors dépôt** : 6 Mo de sons non triés. Seuls les sons
+  retenus entreront dans le jeu (`jeu/`), avec la licence.
+- **Écarté** : Freesound (compte requis, licences avec attribution
+  fréquentes) ; services payants de génération (décision de David).
+- **Limite** : Claude ne peut pas écouter ; la présélection est faite
+  sur les noms.
+
+---
+
 ## 11/12/2026 — Mappe : caméra et charte graphique de test2 portées dans la nouvelle base
 
 **Décidé par David** (charte + caméra, lots 1 à 4 ; bâtiments, éveil, modèle
