@@ -195,6 +195,7 @@
         <nav class="nav-principale" aria-label="Pages"><a href="./"><span class="ic">📊</span>Tableau de bord</a><a href="editeur.html" aria-current="page"><span class="ic">✏️</span>Éditeur</a><a href="contenu.html"><span class="ic">🚀</span>Publier</a></nav>
         <div class="compte"><span id="compteEmail"></span></div>
     </div>
+    <div class="page-role"><b>Éditeur</b><span>modifier le contenu du jeu. Tout est enregistré dans le brouillon, invisible des joueurs.</span></div>
     <div id="bandeauMaquette" class="bandeau" style="display:none">Maquette : le contenu du dépôt, <b>rien n'est enregistré</b> ni envoyé.</div>
     <div id="nonConnecte" class="carte" style="display:none">
         <p id="msgAcces">Connecte-toi d'abord au tableau de bord.</p>
@@ -208,12 +209,12 @@
     </div>
 
     <div id="page" style="display:none">
-        <div class="etat-brouillon" id="etatBrouillon"></div>
-        <div class="onglets sections" id="sections">
+        <nav class="nav-principale nav-sections" id="sections" aria-label="Sections de l'éditeur">
             <button data-section="cartes">🃏 Cartes <span class="compte-section" id="compteCartes"></span></button>
             <button data-section="grappes">◆ Quêtes de grappe <span class="compte-section" id="compteGrappes"></span></button>
             <button data-section="sons">🔊 Sons du jeu <span class="compte-section" id="compteSons"></span></button>
-        </div>
+        </nav>
+        <div class="etat-brouillon" id="etatBrouillon"></div>
         <div class="disposition">
             <div class="carte liste">
                 <input type="text" id="recherche" placeholder="Chercher une carte…">
@@ -376,7 +377,7 @@
     const SECTIONS = ['cartes', 'grappes', 'sons'];
     let section = SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cartes';
     function appliquerSection() {
-        document.querySelectorAll('[data-section]').forEach(b => b.classList.toggle('actif', b.dataset.section === section));
+        document.querySelectorAll('[data-section]').forEach(b => { if (b.dataset.section === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
         $('page').classList.toggle('pleine', section === 'sons');
         $('filtreGroupe').style.display = section === 'cartes' ? '' : 'none';
         $('boutonNouvelle').style.display = section === 'cartes' ? '' : 'none';
@@ -412,15 +413,6 @@
     // attribué est copié dans l'espace public « images » (dossier bruitages/),
     // le seul que le jeu lit. « Importer mon son » y dépose un fichier de David.
     const MOMENTS_SONS = window.MODELES.bruitagesMoments;
-    // Titres de la page d'écoute (« Copier mes choix ») → moments.
-    const TITRES_ECOUTE = {
-        'carte cristallisée': 'cristallisation', 'montée de niveau d\'une carte': 'niveau', 'ramasser : poussière': 'poussiere',
-        'ramasser : orbe': 'orbe', 'ramasser : parchemin': 'parchemin', 'ramasser : butin': 'butin',
-        'ramasser : encre, pellicule, cassette': 'ressource', 'poussière gagnée': 'poussiere_gain', 'verser la poussière': 'poussiere_verser',
-        'récompense': 'recompense', 'ouvrir un panneau': 'ouvrir', 'fermer un panneau': 'fermer', 'bouton': 'bouton',
-        'carnet : page tournée': 'carnet', 'impossible / erreur': 'erreur'
-    };
-    MOMENTS_SONS.forEach(m => { TITRES_ECOUTE[m.titre.toLowerCase()] = m.id; });
     let biblio = null;                    // { sons: [{ id, titre, famille, duree, fichier }] } ; { absente: true } si non importée
     const lecteur = new Audio();
     const BIBLIO_LOCALE = '../ecoute-sons/';   // maquette : le dossier local (hors dépôt)
@@ -531,10 +523,7 @@
         else h += '<span class="sous">' + biblio.sons.length + ' sons' + (biblio.source ? ' · ' + esc(biblio.source) : '') + '</span>';
         if (!MAQUETTE) h += '<label class="bouton second petit" style="display:inline-block;cursor:pointer">' + (biblio && !biblio.absente ? 'Réimporter' : 'Importer') +
             ' la bibliothèque<input type="file" id="snImportBiblio" webkitdirectory directory multiple style="display:none"></label>';
-        // Coller les choix de la page d'écoute (dans le bandeau de la bibliothèque)
-        h += '<details class="champ repli"><summary>Coller mes choix de la page d\'écoute</summary>' +
-            '<textarea id="snColler" rows="5" placeholder="Bruitages retenus&#10;Carte cristallisée : mixkit/2583&#10;…"></textarea>' +
-            '<button class="bouton second petit" id="snAppliquerColler">Appliquer</button></details></div>';
+        h += '</div>';
         h += '<div class="moments">';
         // Moments
         for (const m of MOMENTS_SONS) {
@@ -598,22 +587,6 @@
             else if (d.snRetirer) { delete courant.obj[d.snRetirer]; courant.modifie = true; dessinerSons(); }
             else if (d.snBiblioEcouter) { const s = parId(d.snBiblioEcouter); if (s) urlBiblio(s).then(u => ecouter(u, (courant.obj[courant.choisir] || {}).volume)).catch(err => message('Lecture impossible : ' + (err.message || err), 'ko')); }
             else if (d.snPrendre) { const s = parId(d.snPrendre), mid = courant.choisir; if (s && mid) occupe(async () => { await attribuerBiblio(mid, s); courant.choisir = null; }, 'Son attribué (à enregistrer dans le brouillon).'); }
-            else if (t.id === 'snAppliquerColler') occupe(async () => {
-                if (!biblio || biblio.absente) throw new Error('importe d\'abord la bibliothèque');
-                const lignes = $('snColler').value.split(/\r?\n/);
-                let n = 0; const inconnus = [];
-                for (const l of lignes) {
-                    const k = l.lastIndexOf(' : '); if (k < 0) continue;
-                    const titre = l.slice(0, k).trim().toLowerCase(), id = l.slice(k + 3).trim();
-                    const mid = TITRES_ECOUTE[titre];
-                    if (!mid || !/^mixkit\//.test(id)) continue;
-                    const s = parId(id);
-                    if (!s) { inconnus.push(id); continue; }
-                    await attribuerBiblio(mid, s); n++;
-                    message('Attribution : ' + n + '…');
-                }
-                message(n + ' son(s) attribué(s)' + (inconnus.length ? ' ; absents de la bibliothèque : ' + inconnus.join(', ') : '') + '. À enregistrer dans le brouillon.', n ? 'ok' : 'ko');
-            });
         };
         F.oninput = (e) => {
             const t = e.target;

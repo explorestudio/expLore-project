@@ -48,26 +48,24 @@
 .bouton.discret:hover { color: var(--texte); filter: none; }
 label.bouton { cursor: pointer; }
 
-/* ── Onglets de section de l'éditeur (Cartes, Quêtes de grappe, Sons) ──── */
-.onglets.sections { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 0; margin: 0 0 16px; }
-.onglets.sections button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
-                           background: var(--nav-fond); border: 1px solid var(--bord); border-radius: 10px;
-                           color: var(--texte-doux); font: inherit; font-size: 14.5px; font-weight: 500;
-                           cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.onglets.sections button:hover { background: var(--nav-survol); color: var(--texte); }
-.onglets.sections button.actif { background: var(--or-voile); color: var(--or-clair);
-                                 border-color: rgba(192, 138, 30, 0.45); font-weight: 600; }
-.onglets.sections button .compte-section { font-size: 11.5px; color: var(--texte-doux); font-weight: 400;
-                                           background: rgba(255, 255, 255, 0.06); border-radius: 20px; padding: 1px 8px; }
+/* ── Sous-menu de l'éditeur (Cartes, Quêtes de grappe, Sons du jeu) ───────
+   Le même composant que la navigation principale : un menu, pas des boutons
+   posés à côté. Placé sous l'en-tête, il découpe la page « Éditeur ». */
+.nav-principale button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 9px;
+                         background: none; border: 1px solid transparent; color: var(--texte-doux); font: inherit;
+                         font-size: 14px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s; }
+.nav-principale button:hover { background: var(--nav-survol); color: var(--texte); }
+.nav-principale button[aria-current="page"] { background: var(--or-voile); color: var(--or-clair);
+                                              border-color: rgba(192, 138, 30, 0.45); font-weight: 600; }
+.nav-principale button:focus-visible { outline: 2px solid var(--or-clair); outline-offset: 2px; }
+.nav-sections { margin: 0 0 16px; }
+.nav-principale .compte-section { font-size: 11.5px; color: var(--texte-doux); font-weight: 400;
+                                  background: rgba(255, 255, 255, 0.07); border-radius: 20px; padding: 1px 8px; }
 
-/* Bloc repliable présenté comme un bouton (ex. « Coller mes choix ») */
-details.repli > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-                          background: var(--nav-survol); border: 1px solid var(--bord); border-radius: 8px;
-                          padding: 5px 11px; font-size: 12.5px; color: var(--texte); }
-details.repli > summary::-webkit-details-marker { display: none; }
-details.repli > summary::before { content: '▸'; color: var(--texte-doux); }
-details.repli[open] > summary::before { content: '▾'; }
-details.repli[open] > summary { margin-bottom: 8px; }
+/* Rôle de la page, sous la barre : à quoi sert l'écran où l'on est. */
+.page-role { display: flex; align-items: baseline; gap: 10px; margin: -4px 0 16px; }
+.page-role b { font: 600 18px Georgia, serif; color: var(--texte); }
+.page-role span { color: var(--texte-doux); font-size: 13px; }
 
 /* Même largeur sur les trois pages : la navigation ne bouge pas d'une page à l'autre. */
 .viz-root, .racine { max-width: 1200px; }
