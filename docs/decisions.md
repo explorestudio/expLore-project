@@ -5,7 +5,19 @@ Les plus récentes en haut. David peut revenir sur n'importe laquelle.
 
 ---
 
-## 11/12/2026 — Bruitages : page d'écoute locale (sons Kenney, CC0)
+## 11/12/2026 — Bruitages : page d'écoute locale (Kenney, puis Mixkit)
+
+- **Mise à jour (même jour)** : Kenney ne convenait pas à David. La page
+  propose désormais 444 sons **Mixkit** (licence « Sound Effects Free » :
+  gratuits, jeux vidéo explicitement autorisés, pas d'attribution ;
+  interdit de redistribuer un son seul). 16 moments, dont un par type de
+  point (poussière, orbe, écho, parchemin, butin, ressources), ouvrir et
+  fermer séparés. 35 Mo, toujours hors dépôt.
+- **À trancher à l'intégration** : les sons retenus seront visibles dans
+  le dépôt public ; la licence interdit de les redistribuer seuls.
+
+Ancienne version :
+
 
 - **Quoi** : `jeu/ecoute-sons/index.html` (hors dépôt, dans `.gitignore`) :
   533 sons de 7 packs Kenney (licence CC0, aucune attribution exigée),
